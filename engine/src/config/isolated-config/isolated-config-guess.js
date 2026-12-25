@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction1/config/isolated-config, both guess flows
+// Spec: prototype/deliverable4/interaction2/config/isolated-config, both guess flows
 // Plays one guess: in one flow the client responds to it, in the other the
 // client makes it. It holds no game rules of its own.
 import { invalidResult, scenarioResult } from "./isolated-config-common.js";
@@ -6,20 +6,22 @@ import { distributeItems, validateSetSizes } from "../item-distribution.js";
 import {
   GuessAction,
   InvalidGuess,
+  acceptGuess,
   guessOutcomeSeenBy,
+  outcomeOfGuess,
 } from "../../action/guess/guess.js";
 import { InvalidResponse } from "../../action/guessing-response/guessing-response.js";
-import { startMainAction } from "../../action/action.js";
+import { requiredActions, startMainAction } from "../../action/action.js";
 import { SubsetKind, findSubset } from "../../shared/item-collection.js";
 import { pickRandomItems } from "../../shared/randomness.js";
 import { isInvalid } from "../../shared/verdict.js";
+import { positionsAfter } from "../../turn/sequential-main-turn.js";
 import {
-  currentResponder,
-  isGuessingResponseRoundOver,
-  outcomeOfGuessingResponseRound,
-  playGuessingResponseTurn,
-  randomResponse,
-  startGuessingResponseRound,
+  currentActor,
+  isSubTurnOver,
+  playChainedAction,
+  randomChainedMove,
+  startSubTurn,
 } from "../../turn/sub-turn.js";
 
 /** @typedef {import("../../shared/item-collection.js").Item} Item */
@@ -28,6 +30,7 @@ import {
 /** @typedef {import("../../action/guessing-response/guessing-response.js").Response} Response */
 /** @typedef {import("./isolated-config-common.js").ScenarioResult} ScenarioResult */
 /** @typedef {import("../item-distribution.js").SetSizes} SetSizes */
+/** @typedef {import("../../turn/sub-turn.js").SubTurn} SubTurn */
 /** @typedef {(playerSet: Item[], guess: Item[]) => Response} ClientResponse */
 /** @typedef {(partition: Partition) => Item[]} ClientGuess */
 /** @typedef {SetSizes & { flow: "GuessingResponse", clientResponseFor: ClientResponse }} GuessingResponseConfig */
@@ -108,51 +111,48 @@ function runGuessFlow(config, makeGuess, randomInteger) {
  */
 function playGuess(config, partition, guess, randomInteger) {
   const guessAction = startMainAction(GuessAction, GUESSER_POSITION, false);
-  const round = startGuessingResponseRound(
-    partition,
-    guessAction,
-    guess,
-    config.playerCount,
-  );
-  const finished = playResponses(round, config, partition, randomInteger);
-  return outcomeOfGuessingResponseRound(finished);
+  const accepted = acceptGuess(partition, guess);
+  const positions = positionsAfter(GUESSER_POSITION, config.playerCount);
+  const required = requiredActions(guessAction, positions);
+  const subTurn = startSubTurn(guessAction, accepted, required);
+  const finished = playResponses(subTurn, config, partition, randomInteger);
+  return outcomeOfGuess(guessAction, guess, finished.required, finished.moves);
 }
 
 /**
- * @param {import("../../turn/sub-turn.js").GuessingResponseRound} round
- *   Not changed.
+ * @param {SubTurn} subTurn Not changed.
  * @param {GuessingResponseConfig | GuessConfig} config
  * @param {Partition} partition
  * @param {RandomInteger} randomInteger
- * @returns {import("../../turn/sub-turn.js").GuessingResponseRound} The round once it is over.
+ * @returns {SubTurn} The sub turn once it is over.
  * @throws {InvalidResponse} When the client's response is refused.
  */
-function playResponses(round, config, partition, randomInteger) {
-  let current = round;
-  while (!isGuessingResponseRoundOver(current)) {
+function playResponses(subTurn, config, partition, randomInteger) {
+  let current = subTurn;
+  while (!isSubTurnOver(current)) {
     const response = nextResponse(current, config, partition, randomInteger);
-    current = playGuessingResponseTurn(current, partition, response);
+    current = playChainedAction(current, partition, response);
   }
   return current;
 }
 
 /**
- * @param {import("../../turn/sub-turn.js").GuessingResponseRound} round
+ * @param {SubTurn} subTurn
  * @param {GuessingResponseConfig | GuessConfig} config
  * @param {Partition} partition
  * @param {RandomInteger} randomInteger
  * @returns {Response} From the client, or at random from an opponent.
  */
-function nextResponse(round, config, partition, randomInteger) {
-  const position = currentResponder(round);
+function nextResponse(subTurn, config, partition, randomInteger) {
+  const position = currentActor(subTurn);
   const isClient =
     config.flow === "GuessingResponse" &&
     position === CLIENT_RESPONDER_POSITION;
   if (!isClient) {
-    return randomResponse(round, partition, randomInteger);
+    return randomChainedMove(subTurn, partition, randomInteger);
   }
   const { items } = findSubset(partition, SubsetKind.PlayerSet, position);
-  return config.clientResponseFor([...items], [...round.guess]);
+  return config.clientResponseFor([...items], [...subTurn.mainMove]);
 }
 
 /**

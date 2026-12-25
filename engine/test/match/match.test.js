@@ -1,0 +1,292 @@
+// Cases O, F, W, V, U and P: prototype/deliverable4/interaction2/match
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+
+import { FinalAnswerAction } from "../../src/action/final-answer/final-answer.js";
+import { GuessAction, Hidden } from "../../src/action/guess/guess.js";
+import { GuessingResponseAction } from "../../src/action/guessing-response/guessing-response.js";
+import { ActionOrigin, startMainAction } from "../../src/action/action.js";
+import { PlayerStatus } from "../../src/shared/player-status.js";
+import {
+  OutOfTime,
+  RemainingPlayersOutcome,
+  drawPositions,
+  isMatchOver,
+  matchSeenBy,
+  matchWithPlayedTurn,
+  matchWithStatus,
+  outcomeForRemainingPlayers,
+  startMatch,
+} from "../../src/match/match.js";
+import {
+  partitionOf,
+  tenItems,
+  threePlayerPartition,
+} from "../support/partitions.js";
+import { lowest, highest } from "../support/random-integers.js";
+import { SeededRandomSource } from "../support/random-sources.js";
+import { snapshotOf } from "../support/snapshot.js";
+import { answerOf, guessOf, submitAll } from "../support/matches.js";
+import { show, skip } from "../support/player-sets.js";
+import { runOutOfTime } from "../../src/turn/turn.js";
+import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.js";
+
+const { Active, Eliminated, Winner } = PlayerStatus;
+const P = threePlayerPartition;
+const mainActions = [GuessAction, FinalAnswerAction];
+
+const newMatch = (playerCount = 3) => startMatch(playerCount, mainActions);
+const statusesOf = (match) => match.players.map((player) => player.status);
+
+/** Calls `change` on `match`, checks that `match` did not change, and returns the result. */
+function unchangedBy(match, change) {
+  const before = snapshotOf(match);
+  const after = change(match);
+  assert.deepEqual(match, before);
+  return after;
+}
+
+describe("positions", () => {
+  test("O1 the lowest values keep the order in which the players joined", () => {
+    assert.deepEqual(drawPositions(3, lowest), [1, 2, 3]);
+  });
+
+  test("O2 the highest values give the first player position 3", () => {
+    assert.deepEqual(drawPositions(3, highest), [3, 1, 2]);
+  });
+
+  test("O3 the smallest match", () => {
+    assert.deepEqual(drawPositions(2, highest), [2, 1]);
+  });
+
+  test("O4 nobody is more likely to play first", () => {
+    const { randomInteger } = new SeededRandomSource();
+    const firsts = [0, 0, 0];
+    for (let draw = 0; draw < 3000; draw += 1) {
+      const positions = drawPositions(3, randomInteger);
+      firsts[positions.indexOf(1)] += 1;
+    }
+    assert.ok(
+      firsts.every((times) => times >= 800),
+      String(firsts),
+    );
+  });
+});
+
+describe("the match", () => {
+  test("F1 a new match has every player active and position 1 to play", () => {
+    const match = newMatch();
+    assert.deepEqual(statusesOf(match), [Active, Active, Active]);
+    assert.equal(match.currentPosition, 1);
+    assert.deepEqual(match.playedTurns, []);
+    assert.equal(match.subTurn, null);
+    assert.equal(isMatchOver(match), false);
+    assert.deepEqual(match.mainActions, mainActions);
+  });
+
+  test("F9 only that player gets the status", () => {
+    const match = matchWithStatus(newMatch(), 2, Eliminated);
+    assert.deepEqual(statusesOf(match), [Active, Eliminated, Active]);
+    assert.equal(isMatchOver(match), false);
+  });
+
+  test("F10 a Winner ends the match", () => {
+    const match = matchWithStatus(newMatch(), 3, Winner);
+    assert.deepEqual(statusesOf(match), [Active, Active, Winner]);
+    assert.equal(isMatchOver(match), true);
+  });
+
+  test("F11 a finished turn is kept, as the turn of the current player", () => {
+    const first = matchWithPlayedTurn(newMatch(), null, null, OutOfTime);
+    const match = { ...first, currentPosition: 2 };
+    const action = startMainAction(FinalAnswerAction, 2, false);
+    const after = matchWithPlayedTurn(match, action, [1, 3], "Lost");
+    assert.equal(after.playedTurns.length, 2);
+    assert.deepEqual(after.playedTurns[1], {
+      position: 2,
+      action,
+      move: [1, 3],
+      outcome: "Lost",
+    });
+  });
+
+  test("W3 the only player remaining wins", () => {
+    assert.equal(outcomeForRemainingPlayers(1), RemainingPlayersOutcome.Won);
+  });
+
+  test("W4 two players remaining are undecided", () => {
+    assert.equal(
+      outcomeForRemainingPlayers(2),
+      RemainingPlayersOutcome.Undecided,
+    );
+  });
+});
+
+describe("who knows what", () => {
+  test("V1 a new match shows only the viewer's own set", () => {
+    assert.deepEqual(matchSeenBy(newMatch(), P, 1), {
+      position: 1,
+      playerSet: [3, 4],
+      globalItemSet: tenItems,
+      finalAnswerSetSize: 2,
+      players: newMatch().players,
+      currentPosition: 1,
+      playedTurns: [],
+      finalAnswerSet: Hidden,
+    });
+  });
+
+  const views = (match, partition = P) =>
+    [1, 2, 3].map((viewer) => matchSeenBy(match, partition, viewer));
+  const played = (...moves) => submitAll(newMatch(), P, ...moves);
+
+  test("V2 the shown item is hidden from the others", () => {
+    const match = played(guessOf([7, 9]), skip, show(7));
+    const turns = views(match).map((view) => view.playedTurns[0]);
+    assert.deepEqual(
+      turns.map((turn) => turn.outcome.shownItem),
+      [7, Hidden, 7],
+    );
+    for (const turn of turns) {
+      assert.equal(turn.position, 1);
+      assert.deepEqual(turn.move, [7, 9]);
+      assert.deepEqual(turn.outcome.skippedBy, [2]);
+      assert.equal(turn.outcome.shownBy, 3);
+    }
+  });
+
+  test("V3 everyone sees a lost answer, not the Final Answer Set", () => {
+    for (const view of views(played(answerOf([1, 3])))) {
+      assert.deepEqual(view.playedTurns[0].move, [1, 3]);
+      assert.equal(view.playedTurns[0].outcome, "Lost");
+      assert.equal(view.players[0].status, Eliminated);
+      assert.equal(view.finalAnswerSet, Hidden);
+    }
+  });
+
+  test("V4 a correct answer reveals the Final Answer Set", () => {
+    for (const view of views(played(answerOf([1, 2])))) {
+      assert.deepEqual(view.finalAnswerSet, [1, 2]);
+    }
+  });
+
+  test("V5 the last player winning reveals it too", () => {
+    const match = played(answerOf([1, 3]), answerOf([1, 4]));
+    assert.equal(match.players[2].status, Winner);
+    for (const view of views(match)) {
+      assert.deepEqual(view.finalAnswerSet, [1, 2]);
+    }
+  });
+
+  test("V6 a view does not tell apart what the viewer cannot know", () => {
+    const other = partitionOf(tenItems, [1, 9], [3, 4], [5, 6], [7, 10]);
+    const [first, second] = [P, other].map((partition) => {
+      const match = submitAll(newMatch(), partition, guessOf([5, 7]), show(5));
+      return matchSeenBy(match, partition, 1);
+    });
+    assert.deepEqual(first, second);
+  });
+
+  test("V7 a player only gets copies", () => {
+    const match = played(guessOf([5, 7]), show(5));
+    const before = snapshotOf(match);
+    const view = matchSeenBy(match, P, 1);
+    view.players[0].status = Winner;
+    view.playedTurns[0].move.push(1);
+    view.playedTurns[0].action.actorPosition = 3;
+    view.playedTurns[0].outcome.skippedBy.push(9);
+    view.playerSet.push(1);
+    view.globalItemSet.push(11);
+    assert.deepEqual(match, before);
+    assert.deepEqual(matchSeenBy(match, P, 1).playerSet, [3, 4]);
+  });
+
+  test("V8 everyone sees a lost turn", () => {
+    const lost = runOutOfTime(SequentialMainTurn, newMatch(), P, lowest);
+    const match = submitAll(lost, P, guessOf([7, 9]), show(7));
+    const seen = views(match);
+    for (const view of seen) {
+      assert.deepEqual(view.playedTurns[0], {
+        position: 1,
+        action: null,
+        move: null,
+        outcome: OutOfTime,
+      });
+    }
+    assert.deepEqual(
+      seen.map((view) => view.playedTurns[1].outcome.shownItem),
+      [Hidden, 7, 7],
+    );
+  });
+
+  test("V9 the kind of a made-up action decides what each player sees", () => {
+    const Secret = Object.freeze({
+      origin: ActionOrigin.Main,
+      requires: null,
+      outcomeSeenBy: (outcome, viewer) => (viewer === 1 ? outcome : Hidden),
+    });
+    const action = { kind: Secret, actorPosition: 1 };
+    const match = matchWithPlayedTurn(newMatch(), action, "x", "secret");
+    const seen = [1, 2, 3].map(
+      (viewer) => matchSeenBy(match, P, viewer).playedTurns[0].outcome,
+    );
+    assert.deepEqual(seen, ["secret", Hidden, Hidden]);
+  });
+});
+
+describe("the match passed in stays as it was", () => {
+  test("U8 matchWithStatus gives a new match", () => {
+    const match = newMatch();
+    const after = unchangedBy(match, (given) =>
+      matchWithStatus(given, 2, Eliminated),
+    );
+    assert.deepEqual(statusesOf(after), [Active, Eliminated, Active]);
+    assert.deepEqual(statusesOf(match), [Active, Active, Active]);
+  });
+
+  test("U9 matchWithPlayedTurn gives a new match", () => {
+    const match = newMatch();
+    const after = unchangedBy(match, (given) =>
+      matchWithPlayedTurn(given, null, null, OutOfTime),
+    );
+    assert.deepEqual(after.playedTurns, [
+      { position: 1, action: null, move: null, outcome: OutOfTime },
+    ]);
+    assert.deepEqual(match.playedTurns, []);
+  });
+});
+
+describe("precondition failures", () => {
+  test("P1 a match needs at least 2 players", () => {
+    assert.throws(() => startMatch(1, mainActions), /at least 2 players/);
+  });
+
+  test("P3 zero players remain", () => {
+    assert.throws(
+      () => outcomeForRemainingPlayers(0),
+      /remaining count must be at least 1/,
+    );
+  });
+
+  test("P12 only a player with a Player Set can look", () => {
+    const noPlayerSets = partitionOf(tenItems, [1, 2]);
+    assert.throws(() => matchSeenBy(newMatch(), noPlayerSets, 1), {
+      message: /no Player Set/,
+    });
+  });
+
+  test("P15 positions need at least 2 players", () => {
+    assert.throws(() => drawPositions(1, lowest), /at least 2 players/);
+  });
+
+  test("P16 a match needs a main action", () => {
+    assert.throws(() => startMatch(3, []), /at least one main action/);
+  });
+
+  test("P17 a chained action is not a main action", () => {
+    assert.throws(
+      () => startMatch(3, [GuessingResponseAction]),
+      /every main action must have origin Main/,
+    );
+  });
+});

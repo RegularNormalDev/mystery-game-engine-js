@@ -1,13 +1,41 @@
-// Spec: prototype/deliverable4/interaction1/action
+// Spec: prototype/deliverable4/interaction2/action
 // What every action has in common: who must act, who submits the move, whether
 // there is a choice and what is required next. It never looks inside a move, so
-// a new kind of action needs no change here.
+// a new kind of action needs no change here. Each kind gives its own functions,
+// and main-turn, sub-turn and match only use those (D82).
 
 /** @typedef {import("../shared/randomness.js").RandomInteger} RandomInteger */
+/** @typedef {import("../shared/item-collection.js").Partition} Partition */
+/** @typedef {import("../shared/player-status.js").Status} Status */
 /**
+ * A kind is a fixed value of the module that defines it, like a name. Its
+ * functions are not data of a match. A main kind gives the first four, and a
+ * chained kind the last three.
+ *
  * @typedef {object} ActionKind
  * @property {"Main" | "Chained"} origin Picked by a player, or only required.
  * @property {ActionKind | null} requires The chained kind it requires next.
+ * @property {(partition: Partition, move: unknown) => unknown} [acceptMainMove]
+ *   The move, or the error of its module when it is not allowed.
+ * @property {(partition: Partition, action: Action, move: unknown, required: Action[], moves: PlayerMove[]) => unknown} [outcomeOf]
+ *   What the action leads to. Both lists are empty when it requires nothing.
+ * @property {(outcome: unknown) => Status} [statusAfter]
+ *   The status of the actor after it: Active when nothing changes.
+ * @property {(outcome: unknown, viewerPosition: number) => unknown} [outcomeSeenBy]
+ *   The outcome, with Hidden instead of what this player may not know.
+ * @property {(partition: Partition, position: number, mainMove: unknown) => unknown[]} [allowedMoves]
+ *   The moves this player can submit.
+ * @property {(partition: Partition, position: number, mainMove: unknown, move: unknown) => unknown} [acceptChainedMove]
+ *   The move, or the error of its module when it is not allowed.
+ * @property {(move: unknown) => boolean} [endsSubTurn]
+ *   True when nobody after this player has to act.
+ */
+/**
+ * A move, and the player it was submitted for.
+ *
+ * @typedef {object} PlayerMove
+ * @property {number} position
+ * @property {unknown} move
  */
 /**
  * @typedef {object} Action

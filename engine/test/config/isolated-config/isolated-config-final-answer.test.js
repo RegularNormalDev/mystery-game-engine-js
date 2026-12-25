@@ -1,5 +1,5 @@
 // Final answer flow, cases T, I and R1 to R2:
-// prototype/deliverable4/interaction1/config/isolated-config
+// prototype/deliverable4/interaction2/config/isolated-config
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -11,7 +11,7 @@ import {
 } from "../../../src/config/isolated-config/isolated-config.js";
 import { ScenarioStatus } from "../../../src/config/scenario-status.js";
 import { SubsetKind } from "../../../src/shared/item-collection.js";
-import { PlayerStatus } from "../../../src/turn/turn-flow.js";
+import { PlayerStatus } from "../../../src/shared/player-status.js";
 import {
   LowestRandomSource,
   SeededRandomSource,

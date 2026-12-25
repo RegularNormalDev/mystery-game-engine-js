@@ -1,5 +1,6 @@
-// Spec: prototype/deliverable4/interaction1/final-answer
+// Spec: prototype/deliverable4/interaction2/final-answer
 import { ActionOrigin } from "../action.js";
+import { PlayerStatus } from "../../shared/player-status.js";
 import {
   SubsetKind,
   findSubset,
@@ -9,19 +10,27 @@ import {
 /** @typedef {import("../../shared/item-collection.js").Item} Item */
 /** @typedef {import("../../shared/item-collection.js").Partition} Partition */
 /** @typedef {"Correct" | "Incorrect"} Correctness */
-/** @typedef {"Won" | "Lost" | "Undecided"} Outcome */
+/** @typedef {"Won" | "Lost"} Outcome */
+/** @typedef {import("../action.js").Action} Action */
+/** @typedef {import("../../shared/player-status.js").Status} Status */
 
-/** Giving a Final Answer: a main action that requires nothing next. */
+/**
+ * Giving a Final Answer: a main action that requires nothing next. main-turn
+ * and match use it only through its four functions.
+ */
 export const FinalAnswerAction = Object.freeze({
   origin: ActionOrigin.Main,
   requires: null,
+  acceptMainMove: acceptFinalAnswer,
+  outcomeOf: outcomeOfFinalAnswerAction,
+  statusAfter: statusAfterFinalAnswer,
+  outcomeSeenBy: finalAnswerOutcomeSeenBy,
 });
 
-/** What a final answer, or being the last one left, means for a player. */
+/** What a final answer means for the player who gives it. */
 export const FinalAnswerOutcome = Object.freeze({
   Won: "Won",
   Lost: "Lost",
-  Undecided: "Undecided",
 });
 
 /**
@@ -68,17 +77,34 @@ export const FinalAnswerCorrectness = Object.freeze({
  *   an unknown item or has another size.
  */
 export function evaluateFinalAnswer(partition, finalAnswer) {
-  const finalAnswerSet = findSubset(partition, SubsetKind.FinalAnswerSet);
-  assertFinalAnswerSet(finalAnswerSet, partition);
-
-  const { items } = finalAnswerSet;
-  assertValidAnswer(finalAnswer, partition.globalItemSet, items.length);
-
+  acceptFinalAnswer(partition, finalAnswer);
+  const { items } = findSubset(partition, SubsetKind.FinalAnswerSet);
   const answered = new Set(finalAnswer);
   if (!items.every((item) => answered.has(item))) {
     return FinalAnswerCorrectness.Incorrect;
   }
   return FinalAnswerCorrectness.Correct;
+}
+
+/**
+ * Accepts a valid answer, correct or incorrect: allowed does not mean correct.
+ *
+ * @example
+ * acceptFinalAnswer(partition, [1, 3, 8]); // [1, 3, 8], although incorrect
+ *
+ * @param {Partition} partition
+ * @param {Item[]} finalAnswer
+ * @returns {Item[]} The answer.
+ * @throws {Error} When the partition has no Final Answer Set.
+ * @throws {InvalidFinalAnswer} When the answer is empty, repeats an item, has
+ *   an unknown item or has another size.
+ */
+export function acceptFinalAnswer(partition, finalAnswer) {
+  const finalAnswerSet = findSubset(partition, SubsetKind.FinalAnswerSet);
+  assertFinalAnswerSet(finalAnswerSet, partition);
+  const expectedSize = finalAnswerSet.items.length;
+  assertValidAnswer(finalAnswer, partition.globalItemSet, expectedSize);
+  return finalAnswer;
 }
 
 /**
@@ -101,26 +127,50 @@ export function outcomeOfFinalAnswer(partition, finalAnswer) {
 }
 
 /**
- * The automatic win: the last player remaining needs no answer. It applies
- * only after an elimination, never after a correct answer.
+ * The outcome of the action: nobody else acts, so both lists are empty.
  *
  * @example
- * outcomeForRemainingPlayers(1); // "Won"
+ * outcomeOfFinalAnswerAction(partition, action, [1, 3, 9], [], []); // "Won"
  *
- * @param {number} remainingPlayerCount At least 1.
- * @returns {Outcome} "Won" or "Undecided".
- * @throws {Error} With no player remaining, which a match never reaches.
+ * @param {Partition} partition
+ * @param {Action} action
+ * @param {Item[]} finalAnswer The lists of required actions and moves that
+ *   every outcomeOf receives are empty here, so they are left out.
+ * @returns {Outcome} "Won" or "Lost".
  */
-export function outcomeForRemainingPlayers(remainingPlayerCount) {
-  if (remainingPlayerCount < 1) {
-    throw new Error(
-      `the remaining count must be at least 1: expected 1 or more players, got ${remainingPlayerCount}`,
-    );
+export function outcomeOfFinalAnswerAction(partition, action, finalAnswer) {
+  return outcomeOfFinalAnswer(partition, finalAnswer);
+}
+
+/**
+ * A correct answer wins and ends the match; an incorrect one eliminates, so
+ * nobody gives a second Final Answer.
+ *
+ * @example
+ * statusAfterFinalAnswer("Lost"); // "Eliminated"
+ *
+ * @param {Outcome} outcome
+ * @returns {Status}
+ */
+export function statusAfterFinalAnswer(outcome) {
+  if (outcome === FinalAnswerOutcome.Won) {
+    return PlayerStatus.Winner;
   }
-  if (remainingPlayerCount === 1) {
-    return FinalAnswerOutcome.Won;
-  }
-  return FinalAnswerOutcome.Undecided;
+  return PlayerStatus.Eliminated;
+}
+
+/**
+ * Nothing in the outcome of a Final Answer is hidden.
+ *
+ * @example
+ * finalAnswerOutcomeSeenBy("Won", 3); // "Won"
+ *
+ * @param {Outcome} outcome The viewer that every outcomeSeenBy receives is
+ *   left out: everyone sees the same.
+ * @returns {Outcome}
+ */
+export function finalAnswerOutcomeSeenBy(outcome) {
+  return outcome;
 }
 
 /**

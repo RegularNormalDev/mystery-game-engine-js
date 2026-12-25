@@ -15,7 +15,9 @@ export {
   GuessAction,
   Hidden,
   InvalidGuess,
+  acceptGuess,
   guessOutcomeSeenBy,
+  outcomeOfGuess,
 } from "./action/guess/guess.js";
 export {
   InvalidResponse,
@@ -25,29 +27,38 @@ export {
   matchingItems,
 } from "./action/guessing-response/guessing-response.js";
 
-// Turns: a whole match, and the sub turn of one guess.
+// A match, its turns, and the sub turn of a main action.
+export { PlayerStatus } from "./shared/player-status.js";
 export {
-  InvalidMainAction,
-  PlayerStatus,
   currentPlayer,
+  drawPositions,
   isMatchOver,
   matchSeenBy,
-  playFinalAnswerTurn,
-  playMainAction,
-  respondToGuess,
   startMatch,
-} from "./turn/turn-flow.js";
+} from "./match/match.js";
 export {
-  currentResponder,
-  isGuessingResponseRoundOver,
-  outcomeOfGuessingResponseRound,
-  playGuessingResponseTurn,
-  randomResponse,
-  startGuessingResponseRound,
+  InvalidActor,
+  createTimeLimits,
+  currentTimeLimit,
+  positionsToAct,
+  runOutOfTime,
+  submitMove,
+} from "./turn/turn.js";
+export {
+  SequentialMainTurn,
+  positionsAfter,
+} from "./turn/sequential-main-turn.js";
+export { InvalidMainAction } from "./turn/main-turn.js";
+export {
+  currentActor,
+  isSubTurnOver,
+  playChainedAction,
+  randomChainedMove,
+  startSubTurn,
 } from "./turn/sub-turn.js";
 
 // Sets of items and random picks.
-export { startMainAction } from "./action/action.js";
+export { requiredActions, startMainAction } from "./action/action.js";
 export {
   SubsetKind,
   createSubset,

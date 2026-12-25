@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction1/guess
+// Spec: prototype/deliverable4/interaction2/guess
 // Checks a player's guess, asks the others to respond and says who may know
 // what. It never reads the items of the Final Answer Set or of a Player Set,
 // so an outcome cannot reveal them.
@@ -6,7 +6,8 @@ import {
   GuessingResponseAction,
   ResponseType,
 } from "../guessing-response/guessing-response.js";
-import { ActionOrigin, requiredActions } from "../action.js";
+import { ActionOrigin } from "../action.js";
+import { PlayerStatus } from "../../shared/player-status.js";
 import {
   SubsetKind,
   findSubset,
@@ -18,7 +19,8 @@ import { isInvalid } from "../../shared/verdict.js";
 /** @typedef {import("../../shared/item-collection.js").Item} Item */
 /** @typedef {import("../../shared/item-collection.js").Partition} Partition */
 /** @typedef {import("../guessing-response/guessing-response.js").Response} Response */
-/** @typedef {{ position: number, response: Response }} PlayerResponse */
+/** @typedef {import("../action.js").PlayerMove} PlayerMove */
+/** @typedef {import("../../shared/player-status.js").Status} Status */
 /**
  * @typedef {object} GuessOutcome
  * @property {number} guesserPosition
@@ -28,10 +30,17 @@ import { isInvalid } from "../../shared/verdict.js";
  * @property {Item | "Hidden" | null} shownItem Null when everyone skipped.
  */
 
-/** Making a guess: a main action that requires the others to respond. */
+/**
+ * Making a guess: a main action that requires the others to respond. main-turn
+ * and match use it only through its four functions.
+ */
 export const GuessAction = Object.freeze({
   origin: ActionOrigin.Main,
   requires: GuessingResponseAction,
+  acceptMainMove: acceptGuess,
+  outcomeOf: outcomeOfGuessAction,
+  statusAfter: statusAfterGuess,
+  outcomeSeenBy: guessOutcomeSeenBy,
 });
 
 /** What a player sees instead of an item they may not know. */
@@ -82,21 +91,41 @@ export function acceptGuess(partition, guess) {
 }
 
 /**
- * The responses a guess asks for, from every player but the guesser.
+ * The outcome of the action, once its sub turn is over. The partition is not
+ * passed on, so the outcome cannot reveal a set.
  *
  * @example
- * requiredResponses(partition, guessAction, [3, 7], [1, 2, 3]);
+ * outcomeOfGuessAction(partition, guessAction, [3, 7], required, moves).shownBy;
  *
  * @param {Partition} partition
  * @param {Action} guessAction
  * @param {Item[]} guess
- * @param {number[]} positions Every player in sub turn order, eliminated ones included.
- * @returns {Action[]}
- * @throws {InvalidGuess} Before anyone is asked.
+ * @param {Action[]} required
+ * @param {PlayerMove[]} responses
+ * @returns {GuessOutcome}
+ * @throws {Error} When the responses are not one whole sub turn.
  */
-export function requiredResponses(partition, guessAction, guess, positions) {
-  acceptGuess(partition, guess);
-  return requiredActions(guessAction, positions);
+export function outcomeOfGuessAction(
+  partition,
+  guessAction,
+  guess,
+  required,
+  responses,
+) {
+  return outcomeOfGuess(guessAction, guess, required, responses);
+}
+
+/**
+ * Nobody wins, loses or is eliminated by a guess, also when its items are the
+ * items of the Final Answer Set.
+ *
+ * @example
+ * statusAfterGuess(outcome); // "Active"
+ *
+ * @returns {Status} Always Active: the outcome it receives does not matter.
+ */
+export function statusAfterGuess() {
+  return PlayerStatus.Active;
 }
 
 /**
@@ -105,30 +134,28 @@ export function requiredResponses(partition, guessAction, guess, positions) {
  *
  * @example
  * outcomeOfGuess(guessAction, [3, 7], required, [
- *   { position: 1, response: { type: "Show", item: 3 } },
+ *   { position: 1, move: { type: "Show", item: 3 } },
  * ]).shownBy; // 1
  *
  * @param {Action} guessAction
  * @param {Item[]} guess
- * @param {Action[]} required From requiredResponses.
- * @param {PlayerResponse[]} responses In the order given.
+ * @param {Action[]} required From requiredActions.
+ * @param {PlayerMove[]} responses A Response for each, in the order given.
  * @returns {GuessOutcome}
  * @throws {Error} When the responses are not one whole sub turn.
  */
 export function outcomeOfGuess(guessAction, guess, required, responses) {
-  const shown = responses.find(
-    ({ response }) => response.type === ResponseType.Show,
-  );
+  const shown = responses.find(({ move }) => move.type === ResponseType.Show);
   assertWholeSubTurn(required, responses, shown);
 
   return {
     guesserPosition: guessAction.actorPosition,
     guess: [...guess],
     skippedBy: responses
-      .filter(({ response }) => response.type === ResponseType.Skip)
+      .filter(({ move }) => move.type === ResponseType.Skip)
       .map(({ position }) => position),
     shownBy: shown?.position ?? null,
-    shownItem: shown?.response.item ?? null,
+    shownItem: shown?.move.item ?? null,
   };
 }
 
@@ -171,8 +198,8 @@ function guessFault(globalItemSet, guess, expectedSize) {
  * Nobody is left out, the guesser never responds and one item at most is shown.
  *
  * @param {Action[]} required
- * @param {PlayerResponse[]} responses
- * @param {PlayerResponse | undefined} shown The first response that shows.
+ * @param {PlayerMove[]} responses
+ * @param {PlayerMove | undefined} shown The first response that shows.
  */
 function assertWholeSubTurn(required, responses, shown) {
   const inOrder = responses.every(

@@ -1,5 +1,5 @@
 // What the flows share, and the choice between them:
-// prototype/deliverable4/interaction1/config/isolated-config
+// prototype/deliverable4/interaction2/config/isolated-config
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

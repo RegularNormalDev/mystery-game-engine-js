@@ -1,196 +1,184 @@
-// Guessing response round, cases G, I and P: prototype/deliverable4/interaction1/turn/sub-turn
+// Cases G, R, E, U, I and P: prototype/deliverable4/interaction2/turn/sub-turn
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { GuessAction, InvalidGuess } from "../../src/action/guess/guess.js";
-import { InvalidResponse } from "../../src/action/guessing-response/guessing-response.js";
-import { startMainAction } from "../../src/action/action.js";
+import { requiredActions, startMainAction } from "../../src/action/action.js";
 import {
-  currentResponder,
-  isGuessingResponseRoundOver,
-  outcomeOfGuessingResponseRound,
-  playGuessingResponseTurn,
-  positionsAfter,
-  randomResponse,
-  startGuessingResponseRound,
+  currentActor,
+  isSubTurnOver,
+  playChainedAction,
+  playForEliminated,
+  randomChainedMove,
+  startSubTurn,
 } from "../../src/turn/sub-turn.js";
+import { Ask, InvalidMove } from "../support/made-up-actions.js";
 import { partitionOf, tenItems } from "../support/partitions.js";
-import { show, skip } from "../support/player-sets.js";
+import { snapshotOf } from "../support/snapshot.js";
 
 const P = partitionOf(tenItems, [1, 2], [3, 4], [5, 6], [7, 8], [9, 10]);
+const lowest = (low) => low;
+const highest = (low, high) => high;
+const ask = startMainAction(Ask, 1, false);
 
-function start(guess, guesser = 1, playerCount = 4, partition = P) {
-  const action = startMainAction(GuessAction, guesser, false);
-  return startGuessingResponseRound(partition, action, guess, playerCount);
+/** The sub turn of `Ask` by position 1, with the others in this order. */
+function start(order = [2, 3, 4, 1]) {
+  return startSubTurn(ask, "m", requiredActions(ask, order));
 }
 
-function play(guess, ...responses) {
-  let round = start(guess);
-  for (const response of responses) {
-    round = playGuessingResponseTurn(round, P, response);
-  }
-  return round;
+/** Each move is played on the sub turn that the one before returned. */
+function play(subTurn, ...moves) {
+  return moves.reduce(
+    (current, move) => playChainedAction(current, P, move),
+    subTurn,
+  );
 }
 
-const asked = (round) => round.required.map((action) => action.actorPosition);
-
-function assertOutcome(round, shownBy, shownItem, skippedBy) {
-  assert.equal(isGuessingResponseRoundOver(round), true);
-  const outcome = outcomeOfGuessingResponseRound(round);
-  assert.equal(outcome.shownBy, shownBy);
-  assert.equal(outcome.shownItem, shownItem);
-  assert.deepEqual(outcome.skippedBy, skippedBy);
-}
-
-describe("who is asked", () => {
-  test("G1 the player after the guesser is asked first", () => {
-    const round = start([5, 1]);
-    assert.deepEqual(asked(round), [2, 3, 4]);
-    assert.equal(currentResponder(round), 2);
-    assert.equal(isGuessingResponseRoundOver(round), false);
-  });
-
-  test("G9 the order goes around once", () => {
-    assert.deepEqual(asked(start([7, 1], 2)), [3, 4, 1]);
-  });
-
-  test("G10 after the last position comes the first", () => {
-    assert.deepEqual(asked(start([5, 1], 4)), [1, 2, 3]);
-  });
-
-  test("G11 in the smallest game one player is asked", () => {
-    const smallest = partitionOf([1, 2, 3], [1], [2], [3]);
-    assert.deepEqual(asked(start([3], 1, 2, smallest)), [2]);
-  });
-
-  test("every position follows, ending with this one", () => {
-    assert.deepEqual(positionsAfter(2, 3), [3, 1, 2]);
-  });
-});
+const asked = (subTurn) =>
+  subTurn.required.map((action) => action.actorPosition);
+const movesOf = (subTurn) =>
+  subTurn.moves.map(({ position, move }) => [position, move]);
 
 describe("how it goes", () => {
-  test("G2 the first shown item ends the round", () => {
-    assertOutcome(play([5, 7], show(5)), 2, 5, []);
+  test("G1 the others must act, in order, and 2 is first", () => {
+    const subTurn = start();
+    assert.deepEqual(asked(subTurn), [2, 3, 4]);
+    assert.equal(currentActor(subTurn), 2);
+    assert.equal(isSubTurnOver(subTurn), false);
   });
 
-  test("G3 a skip passes the turn", () => {
-    const round = play([7, 1], skip);
-    assert.equal(isGuessingResponseRoundOver(round), false);
-    assert.equal(currentResponder(round), 3);
+  test("G2 a move that ends it leaves the others out", () => {
+    const subTurn = play(start(), "end");
+    assert.equal(isSubTurnOver(subTurn), true);
+    assert.deepEqual(movesOf(subTurn), [[2, "end"]]);
   });
 
-  test("G4 a later player can show", () => {
-    assertOutcome(play([7, 8], skip, show(8)), 3, 8, [2]);
+  test("G3 another move passes to the next player", () => {
+    const subTurn = play(start(), "a");
+    assert.equal(isSubTurnOver(subTurn), false);
+    assert.equal(currentActor(subTurn), 3);
   });
 
-  test("G5 the last player can show", () => {
-    assertOutcome(play([9, 1], skip, skip, show(9)), 4, 9, [2, 3]);
+  test("G4 it ends at the first move that ends it", () => {
+    const subTurn = play(start(), "b", "end");
+    assert.equal(isSubTurnOver(subTurn), true);
+    assert.deepEqual(movesOf(subTurn), [
+      [2, "b"],
+      [3, "end"],
+    ]);
   });
 
-  test("G6 the round ends after the last player skips", () => {
-    assertOutcome(play([1, 3], skip, skip, skip), null, null, [2, 3, 4]);
+  test("G5 it ends when everyone has acted", () => {
+    assert.equal(isSubTurnOver(play(start(), "a", "a", "a")), true);
   });
 
-  test("the round keeps its own copy of the guess", () => {
-    const guess = [5, 1];
-    const round = start(guess);
-    guess.push(4);
-    assert.deepEqual(round.guess, [5, 1]);
-  });
-});
-
-describe("a random response", () => {
-  test("G12 it picks among the allowed responses", () => {
-    const round = start([5, 6]);
-    assert.deepEqual(
-      randomResponse(round, P, (low) => low),
-      show(5),
-    );
-    assert.deepEqual(
-      randomResponse(round, P, (low, high) => high),
-      show(6),
-    );
-    assert.deepEqual(round.responses, []);
+  test("G6 the order is always the one received", () => {
+    const subTurn = start([4, 2, 3, 1]);
+    assert.deepEqual(asked(subTurn), [4, 2, 3]);
+    assert.equal(currentActor(subTurn), 4);
   });
 
-  test("G13 with one allowed response it gives that one", () => {
-    const lowest = (low) => low;
-    assert.deepEqual(randomResponse(start([5, 1]), P, lowest), show(5));
-    assert.deepEqual(randomResponse(start([7, 1]), P, lowest), skip);
+  test("G7 in the smallest match only position 2 acts", () => {
+    const subTurn = play(start([2, 1]), "a");
+    assert.equal(isSubTurnOver(subTurn), true);
   });
 });
 
-describe("the round passed in stays as it was", () => {
-  test("G14 a response gives a new round", () => {
-    const round = start([7, 1]);
-    const before = structuredClone(round);
-    const after = playGuessingResponseTurn(round, P, skip);
-    assert.deepEqual(after.responses, [{ position: 2, response: skip }]);
-    assert.equal(currentResponder(after), 3);
-    assert.deepEqual(round, before);
-    assert.equal(currentResponder(round), 2);
+describe("a random move", () => {
+  test("R1 one allowed move of the current actor; the sub turn does not change", () => {
+    const subTurn = start();
+    const before = snapshotOf(subTurn);
+    assert.equal(randomChainedMove(subTurn, P, lowest), "a");
+    assert.equal(randomChainedMove(subTurn, P, highest), "end");
+    assert.deepEqual(subTurn, before);
+  });
+
+  test("R2 position 4 has only one allowed move", () => {
+    assert.equal(randomChainedMove(play(start(), "a", "a"), P, highest), "a");
+  });
+});
+
+describe("eliminated players", () => {
+  const forEliminated = (subTurn, eliminated, randomInteger = lowest) =>
+    playForEliminated(subTurn, P, eliminated, randomInteger);
+
+  test("E1 the engine acts for an eliminated player", () => {
+    const subTurn = forEliminated(start(), [2]);
+    assert.deepEqual(movesOf(subTurn), [[2, "a"]]);
+    assert.equal(currentActor(subTurn), 3);
+  });
+
+  test("E2 the engine's move can end the sub turn", () => {
+    const subTurn = forEliminated(start(), [2], highest);
+    assert.deepEqual(movesOf(subTurn), [[2, "end"]]);
+    assert.equal(isSubTurnOver(subTurn), true);
+  });
+
+  test("E3 the engine acts for every eliminated player", () => {
+    const subTurn = forEliminated(start(), [2, 3, 4]);
+    assert.equal(isSubTurnOver(subTurn), true);
+    assert.equal(subTurn.moves.length, 3);
+  });
+
+  test("E4 it waits for a player who is still in the match", () => {
+    const subTurn = start();
+    assert.deepEqual(forEliminated(subTurn, [3]), subTurn);
+  });
+
+  test("E5 after a player's own move, the engine acts for the next", () => {
+    const subTurn = forEliminated(play(start(), "a"), [3]);
+    assert.deepEqual(movesOf(subTurn), [
+      [2, "a"],
+      [3, "a"],
+    ]);
+    assert.equal(currentActor(subTurn), 4);
+  });
+
+  test("E6 with nobody eliminated nothing changes", () => {
+    const subTurn = start();
+    assert.deepEqual(forEliminated(subTurn, []), subTurn);
+  });
+});
+
+describe("the sub turn passed in stays as it was", () => {
+  test("U1 a move gives a new sub turn", () => {
+    const subTurn = start();
+    const before = snapshotOf(subTurn);
+    const after = playChainedAction(subTurn, P, "a");
+    assert.equal(currentActor(after), 3);
+    assert.deepEqual(subTurn, before);
+    assert.equal(currentActor(subTurn), 2);
+  });
+
+  test("U2 playForEliminated gives a new sub turn", () => {
+    const subTurn = start();
+    const before = snapshotOf(subTurn);
+    playForEliminated(subTurn, P, [2], lowest);
+    assert.deepEqual(subTurn, before);
+    assert.deepEqual(subTurn.moves, []);
   });
 });
 
 describe("invalid input", () => {
-  const rejected = [
-    ["I2 a refused skip", [5, 1], skip],
-    ["I3 a refused show", [7, 1], show(7)],
-  ];
-
-  for (const [name, guess, response] of rejected) {
-    test(name, () => {
-      const round = start(guess);
-      assert.throws(
-        () => playGuessingResponseTurn(round, P, response),
-        InvalidResponse,
-      );
-      assert.equal(currentResponder(round), 2);
-      assert.deepEqual(round.responses, []);
-    });
-  }
-
-  test("I5 a bad guess starts no round", () => {
-    assert.throws(() => start([5, 99]), InvalidGuess);
+  test("I1 the error of the chained action propagates, and nothing is kept", () => {
+    const subTurn = start();
+    assert.throws(() => playChainedAction(subTurn, P, "c"), InvalidMove);
+    assert.deepEqual(subTurn.moves, []);
+    assert.equal(currentActor(subTurn), 2);
   });
 });
 
-const roundOver = { message: /round is already over/ };
-
 describe("precondition failures", () => {
-  test("P3 a round needs at least 2 players", () => {
-    assert.throws(() => start([3, 4], 1, 1), {
-      message: /at least 2 players/,
-    });
+  const over = /sub turn is already over/;
+
+  test("P1 nobody acts after a move that ended it", () => {
+    assert.throws(() => play(start(), "end", "a"), over);
   });
 
-  test("P4 no turn after an item was shown", () => {
-    const round = play([5, 7], show(5));
-    assert.throws(() => playGuessingResponseTurn(round, P, skip), roundOver);
+  test("P2 nobody acts after everyone has acted", () => {
+    assert.throws(() => play(start(), "a", "a", "a", "a"), over);
   });
 
-  test("P5 no turn after everyone skipped", () => {
-    const round = play([1, 3], skip, skip, skip);
-    assert.throws(() => playGuessingResponseTurn(round, P, skip), roundOver);
-  });
-
-  test("P6 a player without a Player Set cannot respond", () => {
-    let round = start([1, 3], 1, 5);
-    for (let turn = 0; turn < 3; turn += 1) {
-      round = playGuessingResponseTurn(round, P, skip);
-    }
-    assert.throws(() => playGuessingResponseTurn(round, P, skip), {
-      message: /no Player Set.*position 5/,
-    });
-  });
-
-  test("P7 an unfinished round has no outcome", () => {
-    assert.throws(() => outcomeOfGuessingResponseRound(start([5, 1])), {
-      message: /size\(responses\) is equal to size\(responders\)/,
-    });
-  });
-
-  test("P8 the guesser must be in the round", () => {
-    assert.throws(() => start([5, 1], 5), { message: /expected 1 to 4/ });
+  test("P3 a sub turn needs somebody to act", () => {
+    assert.throws(() => startSubTurn(ask, "m", []), /needs somebody to act/);
   });
 });

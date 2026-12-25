@@ -1,8 +1,8 @@
-// Cases T, I and P: prototype/deliverable4/interaction1/randomness
+// Cases T, I and P: prototype/deliverable4/interaction2/randomness
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { pickRandomItems } from "../../src/shared/randomness.js";
+import { pickRandomItems, randomOrderOf } from "../../src/shared/randomness.js";
 
 class LowestRandomSource {
   randomInteger = (low) => low;
@@ -59,6 +59,38 @@ describe("results", () => {
       picks.set(item, picks.get(item) + 1);
     }
     assert.ok([...picks.values()].every((times) => times >= 800));
+  });
+
+  test("T6 the lowest values keep the order, the highest values rotate it", () => {
+    const highest = (low, high) => high;
+    assert.deepEqual(
+      randomOrderOf([1, 2, 3], (low) => low),
+      [1, 2, 3],
+    );
+    assert.deepEqual(randomOrderOf([1, 2, 3], highest), [3, 1, 2]);
+  });
+
+  test("T7 every order comes up roughly one sixth of the time", () => {
+    const { randomInteger } = new SeededRandomSource();
+    const orders = new Map();
+    for (let round = 0; round < 6000; round += 1) {
+      const order = randomOrderOf([1, 2, 3], randomInteger).join(",");
+      orders.set(order, (orders.get(order) ?? 0) + 1);
+    }
+    assert.equal(orders.size, 6);
+    assert.ok([...orders.values()].every((times) => times >= 800));
+  });
+
+  test("T8 a list with one entry or none has only one order", () => {
+    const highest = (low, high) => high;
+    assert.deepEqual(randomOrderOf([4], highest), [4]);
+    assert.deepEqual(randomOrderOf([], highest), []);
+  });
+
+  test("T9 the list passed in stays as it was", () => {
+    const list = [1, 2, 3];
+    randomOrderOf(list, (low, high) => high);
+    assert.deepEqual(list, [1, 2, 3]);
   });
 
   test("the Global Item Set is not modified", () => {

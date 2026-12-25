@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction1/randomness
+// Spec: prototype/deliverable4/interaction2/randomness
 import { hasDuplicate } from "./item-collection.js";
 import { invalid } from "./verdict.js";
 
@@ -28,7 +28,23 @@ export function pickRandomItems(itemSet, count, randomInteger) {
   if (count >= itemSet.length) {
     return invalid("count must be smaller than the size of the set");
   }
-  return shuffleFirst([...itemSet], count, randomInteger);
+  return drawOneByOne(itemSet, count, randomInteger);
+}
+
+/**
+ * The whole list in random order, every order with the same chance. Used for
+ * the positions of the players. The list passed in is not changed.
+ *
+ * @example
+ * randomOrderOf([1, 2, 3], (low, high) => high); // [3, 1, 2]
+ *
+ * @template T
+ * @param {T[]} list
+ * @param {RandomInteger} randomInteger
+ * @returns {T[]}
+ */
+export function randomOrderOf(list, randomInteger) {
+  return drawOneByOne(list, list.length, randomInteger);
 }
 
 /**
@@ -53,17 +69,20 @@ function assertItemSet(itemSet) {
 }
 
 /**
- * Partial Fisher-Yates: only the positions that are returned get shuffled.
+ * Count different entries of the list, in the order in which they are drawn:
+ * a Fisher-Yates shuffle that stops after count entries.
  *
- * @param {Item[]} pool A copy, reordered in place.
- * @param {number} count
+ * @template T
+ * @param {T[]} list Not changed: the shuffle works on a copy.
+ * @param {number} count From 0 to the size of the list.
  * @param {RandomInteger} randomInteger
- * @returns {Item[]}
+ * @returns {T[]}
  */
-function shuffleFirst(pool, count, randomInteger) {
-  for (let position = 0; position < count; position += 1) {
-    const chosen = randomInteger(position, pool.length - 1);
-    [pool[position], pool[chosen]] = [pool[chosen], pool[position]];
+function drawOneByOne(list, count, randomInteger) {
+  const pool = [...list];
+  for (let index = 0; index < count; index += 1) {
+    const chosen = randomInteger(index, pool.length - 1);
+    [pool[index], pool[chosen]] = [pool[chosen], pool[index]];
   }
   return pool.slice(0, count);
 }

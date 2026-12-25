@@ -1,0 +1,295 @@
+// Spec: prototype/deliverable4/interaction2/match
+// The players and the finished turns of a match, when it is over, and what each
+// player may know of it. It knows no action by name: each kind says what the
+// others may see (D82), and main-turn decides what a move does.
+import { ActionOrigin } from "../action/action.js";
+import { Hidden } from "../action/guess/guess.js";
+import { SubsetKind, findSubset } from "../shared/item-collection.js";
+import { PlayerStatus } from "../shared/player-status.js";
+import { randomOrderOf } from "../shared/randomness.js";
+
+/** @typedef {import("../action/action.js").Action} Action */
+/** @typedef {import("../action/action.js").ActionKind} ActionKind */
+/** @typedef {import("../shared/item-collection.js").Item} Item */
+/** @typedef {import("../shared/item-collection.js").Partition} Partition */
+/** @typedef {import("../shared/randomness.js").RandomInteger} RandomInteger */
+/** @typedef {import("../shared/player-status.js").Status} Status */
+/** @typedef {import("../turn/sub-turn.js").SubTurn} SubTurn */
+/** @typedef {{ position: number, status: Status }} Player */
+/**
+ * @typedef {object} PlayedTurn
+ * @property {number} position Whose main turn it was.
+ * @property {Action | null} action Null when the time ran out.
+ * @property {unknown} move Null when the time ran out.
+ * @property {unknown} outcome What the kind of the action gives, or OutOfTime.
+ */
+/**
+ * @typedef {object} Match
+ * @property {ActionKind[]} mainActions The main kinds of this match.
+ * @property {Player[]} players In position order, from 1 to N.
+ * @property {number} currentPosition Whose main turn is played now.
+ * @property {SubTurn | null} subTurn The open sub turn.
+ * @property {PlayedTurn[]} playedTurns Every finished main turn, in order.
+ */
+/**
+ * @typedef {object} PlayerView
+ * @property {number} position
+ * @property {Item[]} playerSet
+ * @property {Item[]} globalItemSet
+ * @property {number} finalAnswerSetSize
+ * @property {Player[]} players
+ * @property {number} currentPosition
+ * @property {PlayedTurn[]} playedTurns
+ * @property {Item[] | "Hidden"} finalAnswerSet Hidden until there is a winner.
+ */
+
+/** The outcome of a main turn that was lost because the time ran out. */
+export const OutOfTime = "OutOfTime";
+
+/** Whether the players left after an elimination decide the match. */
+export const RemainingPlayersOutcome = Object.freeze({
+  Won: "Won",
+  Undecided: "Undecided",
+});
+
+/**
+ * A random position for each player, in the order in which they joined, so
+ * nobody is more likely to play first (D69).
+ *
+ * @example
+ * drawPositions(3, (low, high) => high); // [3, 1, 2]
+ *
+ * @param {number} playerCount At least 2.
+ * @param {RandomInteger} randomInteger
+ * @returns {number[]}
+ * @throws {Error} With fewer than 2 players.
+ */
+export function drawPositions(playerCount, randomInteger) {
+  assertPlayerCount(playerCount);
+  const positions = Array.from({ length: playerCount }, (_, i) => i + 1);
+  return randomOrderOf(positions, randomInteger);
+}
+
+/**
+ * Starts a match: every player active and position 1 to play. It has these
+ * main actions, and no others (D83).
+ *
+ * @example
+ * startMatch(3, [GuessAction, FinalAnswerAction]).currentPosition; // 1
+ *
+ * @param {number} playerCount At least 2.
+ * @param {ActionKind[]} mainActions At least one, each of origin Main.
+ * @returns {Match}
+ * @throws {Error} With fewer than 2 players, or without main actions.
+ */
+export function startMatch(playerCount, mainActions) {
+  assertPlayerCount(playerCount);
+  assertMainActions(mainActions);
+  const players = Array.from({ length: playerCount }, (_, index) => ({
+    position: index + 1,
+    status: PlayerStatus.Active,
+  }));
+  return {
+    mainActions: [...mainActions],
+    players,
+    currentPosition: 1,
+    subTurn: null,
+    playedTurns: [],
+  };
+}
+
+/**
+ * A match is over exactly when its one winner exists.
+ *
+ * @example
+ * isMatchOver(startMatch(3, mainActions)); // false
+ *
+ * @param {Match} match
+ * @returns {boolean}
+ */
+export function isMatchOver(match) {
+  return match.players.some((player) => player.status === PlayerStatus.Winner);
+}
+
+/**
+ * The automatic win, right after an elimination: the last player remaining
+ * needs no action (D85). It is a rule of the match, because any main action
+ * could eliminate a player.
+ *
+ * @example
+ * outcomeForRemainingPlayers(1); // "Won"
+ *
+ * @param {number} remainingPlayerCount At least 1.
+ * @returns {"Won" | "Undecided"}
+ * @throws {Error} With no player remaining, which a match never reaches.
+ */
+export function outcomeForRemainingPlayers(remainingPlayerCount) {
+  if (remainingPlayerCount < 1) {
+    throw new Error(
+      `the remaining count must be at least 1: expected 1 or more players, got ${remainingPlayerCount}`,
+    );
+  }
+  if (remainingPlayerCount === 1) {
+    return RemainingPlayersOutcome.Won;
+  }
+  return RemainingPlayersOutcome.Undecided;
+}
+
+/**
+ * @example
+ * playerAt(startMatch(3, mainActions), 2).status; // "Active"
+ *
+ * @param {Match} match
+ * @param {number} position
+ * @returns {Player}
+ */
+export function playerAt(match, position) {
+  return match.players[position - 1];
+}
+
+/**
+ * The player whose main turn it is. While a sub turn is open, it is the one
+ * who did the main action.
+ *
+ * @example
+ * currentPlayer(startMatch(3, mainActions)).position; // 1
+ *
+ * @param {Match} match
+ * @returns {Player}
+ */
+export function currentPlayer(match) {
+  return playerAt(match, match.currentPosition);
+}
+
+/**
+ * The same match, where the player at this position has this status.
+ *
+ * @example
+ * matchWithStatus(match, 2, "Eliminated").players[1].status; // "Eliminated"
+ *
+ * @param {Match} match Not changed.
+ * @param {number} position
+ * @param {Status} status
+ * @returns {Match} A new match.
+ */
+export function matchWithStatus(match, position, status) {
+  const players = match.players.map((player) =>
+    player.position === position ? { ...player, status } : player,
+  );
+  return { ...match, players };
+}
+
+/**
+ * The same match, with one more finished turn, of the current player.
+ *
+ * @example
+ * matchWithPlayedTurn(match, null, null, OutOfTime).playedTurns.length; // 1
+ *
+ * @param {Match} match Not changed.
+ * @param {Action | null} action Null when the time ran out.
+ * @param {unknown} move Copied. Null when the time ran out.
+ * @param {unknown} outcome
+ * @returns {Match} A new match.
+ */
+export function matchWithPlayedTurn(match, action, move, outcome) {
+  const turn = {
+    position: match.currentPosition,
+    action,
+    move: structuredClone(move),
+    outcome,
+  };
+  return { ...match, playedTurns: [...match.playedTurns, turn] };
+}
+
+/**
+ * What one player may know of the match. It holds only copies, so nobody can
+ * change the match through it.
+ *
+ * @example
+ * matchSeenBy(startMatch(3, mainActions), partition, 1).finalAnswerSet; // "Hidden"
+ *
+ * @param {Match} match
+ * @param {Partition} partition
+ * @param {number} viewerPosition
+ * @returns {PlayerView}
+ * @throws {Error} When the viewer has no Player Set.
+ */
+export function matchSeenBy(match, partition, viewerPosition) {
+  const playerSet = findSubset(partition, SubsetKind.PlayerSet, viewerPosition);
+  assertViewer(playerSet, viewerPosition);
+  const { items } = findSubset(partition, SubsetKind.FinalAnswerSet);
+  return {
+    position: viewerPosition,
+    playerSet: [...playerSet.items],
+    globalItemSet: [...partition.globalItemSet],
+    finalAnswerSetSize: items.length,
+    players: structuredClone(match.players),
+    currentPosition: match.currentPosition,
+    playedTurns: match.playedTurns.map((turn) =>
+      playedTurnSeenBy(turn, viewerPosition),
+    ),
+    finalAnswerSet: isMatchOver(match) ? [...items] : Hidden,
+  };
+}
+
+/**
+ * A copy of one finished turn, as this player may see it. The kind of its
+ * action hides what they may not know; everyone sees a lost turn.
+ *
+ * @example
+ * playedTurnSeenBy(match.playedTurns[0], 2).outcome;
+ *
+ * @param {PlayedTurn} turn
+ * @param {number} viewerPosition
+ * @returns {PlayedTurn}
+ */
+export function playedTurnSeenBy(turn, viewerPosition) {
+  const { action } = turn;
+  const outcome = structuredClone(turn.outcome);
+  return {
+    position: turn.position,
+    // The kind is shared: it is a frozen value, and holds functions.
+    action: action === null ? null : { ...action },
+    move: structuredClone(turn.move),
+    outcome:
+      action === null
+        ? outcome
+        : action.kind.outcomeSeenBy(outcome, viewerPosition),
+  };
+}
+
+/** @param {number} playerCount */
+function assertPlayerCount(playerCount) {
+  if (playerCount < 2) {
+    throw new Error(
+      `at least 2 players are needed: expected a count of 2 or more, got ${playerCount}`,
+    );
+  }
+}
+
+/** @param {ActionKind[]} mainActions */
+function assertMainActions(mainActions) {
+  if (mainActions.length === 0) {
+    throw new Error(
+      "a match needs at least one main action: expected a list of main action kinds, got none",
+    );
+  }
+  const origins = mainActions.map((kind) => kind.origin);
+  if (origins.some((origin) => origin !== ActionOrigin.Main)) {
+    throw new Error(
+      `every main action must have origin Main: expected Main for each, got ${JSON.stringify(origins)}`,
+    );
+  }
+}
+
+/**
+ * @param {object | null} playerSet
+ * @param {number} viewerPosition
+ */
+function assertViewer(playerSet, viewerPosition) {
+  if (playerSet === null) {
+    throw new Error(
+      `the viewer has no Player Set: expected a player of this match, got position ${viewerPosition}`,
+    );
+  }
+}

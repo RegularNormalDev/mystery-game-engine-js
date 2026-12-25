@@ -1,6 +1,16 @@
-// What the two flows with a guess have in common: their sizes and what is
-// printed about a finished round.
-import { isInvalid, validateSetSizes } from "mystery-game-engine";
+// What the two flows with a guess have in common: their sizes, the sub turn
+// that follows the guess, and what is printed about a finished round.
+import {
+  GuessAction,
+  acceptGuess,
+  isInvalid,
+  outcomeOfGuess,
+  positionsAfter,
+  requiredActions,
+  startMainAction,
+  startSubTurn,
+  validateSetSizes,
+} from "mystery-game-engine";
 
 import {
   DEBUG_FIELD,
@@ -19,6 +29,46 @@ import { text } from "../texts.js";
  * @property {number} playerSetSize
  */
 /** @typedef {{ subsets: { ownerPosition: number | null, items: number[] }[], remainingItemSet: number[] }} RoundSets */
+
+/** @typedef {ReturnType<typeof startSubTurn>} SubTurn */
+
+/** In both flows player 1 makes the guess. */
+const GUESSER_POSITION = 1;
+
+/**
+ * Player 1's guess, and the sub turn in which the others respond to it, in
+ * turn order.
+ *
+ * @example
+ * startGuessSubTurn(partition, [1, 2, 3], 4).mainMove; // [1, 2, 3]
+ *
+ * @param {Parameters<typeof acceptGuess>[0]} partition
+ * @param {number[]} guess
+ * @param {number} playerCount
+ * @returns {SubTurn}
+ * @throws {Error} The engine's InvalidGuess for a guess it refuses.
+ */
+export function startGuessSubTurn(partition, guess, playerCount) {
+  const guessAction = startMainAction(GuessAction, GUESSER_POSITION, false);
+  const accepted = acceptGuess(partition, guess);
+  const positions = positionsAfter(GUESSER_POSITION, playerCount);
+  const required = requiredActions(guessAction, positions);
+  return startSubTurn(guessAction, accepted, required);
+}
+
+/**
+ * What the guess led to, as the engine says it: who skipped and who showed.
+ *
+ * @example
+ * guessOutcomeOf(subTurn).shownBy; // 2
+ *
+ * @param {SubTurn} subTurn
+ * @returns {ReturnType<typeof outcomeOfGuess>}
+ */
+export function guessOutcomeOf(subTurn) {
+  const { mainAction, mainMove, required, moves } = subTurn;
+  return outcomeOfGuess(mainAction, mainMove, required, moves);
+}
 
 /** The menu settings of a flow with a guess. */
 export const GUESS_ROUND_FIELDS = [

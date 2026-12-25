@@ -2,25 +2,23 @@
 // respond at random. The engine checks the guess, judges every response and
 // says what the client may see.
 import {
-  GuessAction,
   InvalidGuess,
   ResponseType,
-  currentResponder,
+  currentActor,
   distributeItems,
   guessOutcomeSeenBy,
-  isGuessingResponseRoundOver,
-  outcomeOfGuessingResponseRound,
-  playGuessingResponseTurn,
-  randomResponse,
-  startGuessingResponseRound,
-  startMainAction,
+  isSubTurnOver,
+  playChainedAction,
+  randomChainedMove,
 } from "mystery-game-engine";
 
 import {
   announceOwnSet,
   formatSets,
   formatShown,
+  guessOutcomeOf,
   readRoundSizes,
+  startGuessSubTurn,
 } from "../shared/round/guess-round.js";
 import { readItems } from "../shared/round/read-items.js";
 import { text } from "../shared/texts.js";
@@ -29,7 +27,7 @@ import { text } from "../shared/texts.js";
 /** @typedef {import("../commands.js").Terminal} Terminal */
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
 /** @typedef {ReturnType<typeof distributeItems>} Partition */
-/** @typedef {ReturnType<typeof startGuessingResponseRound>} Round */
+/** @typedef {import("../shared/round/guess-round.js").SubTurn} Round */
 
 const CLIENT_POSITION = 1;
 
@@ -96,9 +94,8 @@ async function askForGuess(partition, playerCount, terminal) {
  * @returns {Round | null} Null when the engine refused the guess.
  */
 function tryGuess(partition, guess, playerCount, terminal) {
-  const action = startMainAction(GuessAction, CLIENT_POSITION, false);
   try {
-    return startGuessingResponseRound(partition, action, guess, playerCount);
+    return startGuessSubTurn(partition, guess, playerCount);
   } catch (error) {
     if (!(error instanceof InvalidGuess)) {
       throw error;
@@ -116,10 +113,10 @@ function tryGuess(partition, guess, playerCount, terminal) {
  */
 function playOpponentResponses(round, partition, { terminal, randomInteger }) {
   let current = round;
-  while (!isGuessingResponseRoundOver(current)) {
-    const position = currentResponder(current);
-    const response = randomResponse(current, partition, randomInteger);
-    current = playGuessingResponseTurn(current, partition, response);
+  while (!isSubTurnOver(current)) {
+    const position = currentActor(current);
+    const response = randomChainedMove(current, partition, randomInteger);
+    current = playChainedAction(current, partition, response);
     const key =
       response.type === ResponseType.Show
         ? "play.playerShows"
@@ -137,7 +134,7 @@ function playOpponentResponses(round, partition, { terminal, randomInteger }) {
  * @param {CommandContext} context
  */
 function reportEnd(round, partition, { terminal, debugLog }) {
-  const outcome = outcomeOfGuessingResponseRound(round);
+  const outcome = guessOutcomeOf(round);
   const { shownBy, shownItem } = guessOutcomeSeenBy(outcome, CLIENT_POSITION);
   terminal.print(formatSets(partition).join("\n"));
   terminal.print(formatShown(shownBy, shownItem));

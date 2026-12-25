@@ -1,4 +1,4 @@
-// Cases T, I, P and A: prototype/deliverable4/interaction1/guessing-response
+// Cases T, I, P and A: prototype/deliverable4/interaction2/guessing-response
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -155,6 +155,29 @@ describe("as an action", () => {
   test("A8 a response requires nothing next", () => {
     const action = { kind: GuessingResponseAction, actorPosition: 2 };
     assert.deepEqual(requiredActions(action, [1, 2]), []);
+  });
+
+  test("A9 the kind gives the allowed moves of a responder", () => {
+    const { allowedMoves } = GuessingResponseAction;
+    assert.deepEqual(allowedMoves(P, 1, [1, 7]), [skip]);
+    assert.deepEqual(allowedMoves(P, 1, [1, 4]), [show(4)]);
+    assert.deepEqual(
+      sorted(allowedMoves(P, 1, [3, 4]).map((r) => r.item)),
+      [3, 4],
+    );
+  });
+
+  test("A10 only a Show ends the sub turn", () => {
+    assert.equal(GuessingResponseAction.endsSubTurn(show(4)), true);
+    assert.equal(GuessingResponseAction.endsSubTurn(skip), false);
+  });
+
+  test("I10 the kind refuses a response as acceptResponse does", () => {
+    assertRejected(
+      () => GuessingResponseAction.acceptChainedMove(P, 1, [1, 4], skip),
+      InvalidResponse,
+      mustShow,
+    );
   });
 
   test("P2 a response cannot be picked without a guess", () => {

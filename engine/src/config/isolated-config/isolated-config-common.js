@@ -1,11 +1,11 @@
-// Spec: prototype/deliverable4/interaction1/config/isolated-config
+// Spec: prototype/deliverable4/interaction2/config/isolated-config
 // What the flows of isolated-config share: their result.
 import { ScenarioStatus } from "../scenario-status.js";
 
 /** @typedef {import("../../shared/item-collection.js").Item} Item */
 /** @typedef {import("../../shared/item-collection.js").Partition} Partition */
 /** @typedef {import("../../action/guess/guess.js").GuessOutcome} GuessOutcome */
-/** @typedef {import("../../turn/turn-flow.js").Status} PlayerState */
+/** @typedef {import("../../shared/player-status.js").Status} PlayerState */
 /**
  * A value a flow does not produce is null.
  *

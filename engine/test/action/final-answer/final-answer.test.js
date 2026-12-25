@@ -1,4 +1,4 @@
-// Cases T, W, I and P: prototype/deliverable4/interaction1/final-answer
+// Cases T, W, I, A, F and P: prototype/deliverable4/interaction2/final-answer
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -6,9 +6,9 @@ import {
   FinalAnswerOutcome,
   FinalAnswerCorrectness,
   InvalidFinalAnswer,
+  acceptFinalAnswer,
   evaluateFinalAnswer,
   outcomeOfFinalAnswer,
-  outcomeForRemainingPlayers,
   FinalAnswerAction,
 } from "../../../src/action/final-answer/final-answer.js";
 import {
@@ -21,9 +21,14 @@ import {
   requiredActions,
   startMainAction,
 } from "../../../src/action/action.js";
+import { PlayerStatus } from "../../../src/shared/player-status.js";
+import { isMatchOver } from "../../../src/match/match.js";
+import { pickRandomItems } from "../../../src/shared/randomness.js";
+import { answerOf, matchWith, playMain } from "../../support/matches.js";
+import { partitionOf, tenItems } from "../../support/partitions.js";
 
 const { Correct, Incorrect } = FinalAnswerCorrectness;
-const { Won, Lost, Undecided } = FinalAnswerOutcome;
+const { Won, Lost } = FinalAnswerOutcome;
 
 const globalItemSet = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -78,14 +83,6 @@ describe("game results", () => {
   test("W2 an incorrect answer loses", () => {
     assert.equal(outcomeOfFinalAnswer(P, [1, 3, 8]), Lost);
   });
-
-  test("W3 the only player remaining wins", () => {
-    assert.equal(outcomeForRemainingPlayers(1), Won);
-  });
-
-  test("W4 two players remaining are undecided", () => {
-    assert.equal(outcomeForRemainingPlayers(2), Undecided);
-  });
 });
 
 describe("invalid input", () => {
@@ -128,13 +125,6 @@ describe("precondition failures", () => {
       /no Final Answer Set/,
     );
   });
-
-  test("P3 zero players remain", () => {
-    assertPreconditionFails(
-      () => outcomeForRemainingPlayers(0),
-      /at least 1.*got 0/,
-    );
-  });
 });
 
 describe("as an action", () => {
@@ -162,10 +152,116 @@ describe("as an action", () => {
     assert.equal(activeOrPassive([[1], [2], [3]]), ActionChoice.Active);
   });
 
+  test("A5 an incorrect answer is accepted too: allowed is not correct", () => {
+    assert.deepEqual(acceptFinalAnswer(P, [1, 3, 9]), [1, 3, 9]);
+    assert.deepEqual(acceptFinalAnswer(P, [1, 3, 8]), [1, 3, 8]);
+  });
+
+  test("A6 the kind gives the outcome", () => {
+    const outcomeFor = (answer) =>
+      FinalAnswerAction.outcomeOf(P, action(), answer, [], []);
+    assert.equal(outcomeFor([1, 3, 9]), Won);
+    assert.equal(outcomeFor([1, 3, 8]), Lost);
+  });
+
+  test("A7 a won answer makes a Winner, a lost one eliminates", () => {
+    assert.equal(FinalAnswerAction.statusAfter(Won), PlayerStatus.Winner);
+    assert.equal(FinalAnswerAction.statusAfter(Lost), PlayerStatus.Eliminated);
+  });
+
+  test("A8 everyone sees the outcome of a Final Answer", () => {
+    for (const outcome of [Won, Lost]) {
+      for (const position of [1, 2, 3]) {
+        assert.equal(
+          FinalAnswerAction.outcomeSeenBy(outcome, position),
+          outcome,
+        );
+      }
+    }
+  });
+
+  test("I10 acceptFinalAnswer refuses what evaluateFinalAnswer refuses", () => {
+    const refused = [
+      [[1, 3], "size differs from the Final Answer Set"],
+      [[], "empty answer"],
+      [[1, 1, 3], "duplicate item"],
+      [[1, 3, 99], "item is not in the global item set"],
+    ];
+    for (const [answer, reason] of refused) {
+      assertInvalidAnswer(() => acceptFinalAnswer(P, answer), reason);
+      assertInvalidAnswer(
+        () => FinalAnswerAction.acceptMainMove(P, answer),
+        reason,
+      );
+    }
+  });
+
   test("P4 an eliminated player gives no Final Answer", () => {
     assert.throws(
       () => startMainAction(FinalAnswerAction, 1, true),
       /eliminated/,
     );
+  });
+});
+
+describe("in a match", () => {
+  const M = partitionOf(tenItems, [1, 2], [3, 4], [5, 6], [7, 8]);
+  const answered = (match, answer, partition = M) =>
+    playMain(match, partition, answerOf(answer));
+  const statusesOf = (match) => match.players.map((player) => player.status);
+  const { Active, Eliminated, Winner } = PlayerStatus;
+  const atPosition2 = () => ({ ...matchWith(3, 1), currentPosition: 2 });
+
+  test("F2 a correct answer makes the only Winner and ends the match", () => {
+    const match = answered(matchWith(3), [1, 2]);
+    assert.deepEqual(statusesOf(match), [Winner, Active, Active]);
+    assert.equal(isMatchOver(match), true);
+  });
+
+  test("F3 an incorrect answer eliminates, and the turn is kept as Lost", () => {
+    const match = answered(matchWith(3), [1, 3]);
+    assert.deepEqual(statusesOf(match), [Eliminated, Active, Active]);
+    assert.equal(isMatchOver(match), false);
+    assert.equal(match.playedTurns.at(-1).outcome, Lost);
+  });
+
+  test("F5 the last Active player wins without giving a Final Answer", () => {
+    const answer = pickRandomItems(tenItems, 2, (low, high) => high);
+    const match = answered(atPosition2(), answer);
+    assert.deepEqual(statusesOf(match), [Eliminated, Eliminated, Winner]);
+    assert.equal(
+      match.players.filter((player) => player.status === Winner).length,
+      1,
+    );
+  });
+
+  test("F6 with 2 players, one incorrect answer makes the other win", () => {
+    const match = answered(matchWith(2), [1, 3]);
+    assert.deepEqual(statusesOf(match), [Eliminated, Winner]);
+  });
+
+  test("F7 with 2 players, a correct answer leaves the other Active", () => {
+    const match = answered(matchWith(2), [2, 1]);
+    assert.deepEqual(statusesOf(match), [Winner, Active]);
+  });
+
+  test("F8 a correct answer makes only that player the Winner", () => {
+    const match = answered(atPosition2(), [1, 2]);
+    assert.deepEqual(statusesOf(match), [Eliminated, Winner, Active]);
+  });
+
+  test("F9 in the smallest game, an incorrect answer makes the other win", () => {
+    const smallest = partitionOf([1, 2, 3], [1], [2], [3]);
+    const match = answered(matchWith(2), [3], smallest);
+    assert.deepEqual(statusesOf(match), [Eliminated, Winner]);
+  });
+
+  test("F10 an invalid answer changes no status and keeps no turn", () => {
+    const match = matchWith(3);
+    for (const answer of [[], [1, 1], [1, 99], [1]]) {
+      assert.throws(() => answered(match, answer), InvalidFinalAnswer);
+    }
+    assert.deepEqual(statusesOf(match), [Active, Active, Active]);
+    assert.deepEqual(match.playedTurns, []);
   });
 });

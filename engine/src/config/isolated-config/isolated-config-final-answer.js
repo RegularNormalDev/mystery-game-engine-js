@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction1/config/isolated-config, final answer flow
+// Spec: prototype/deliverable4/interaction2/config/isolated-config, final answer flow
 // Builds and runs one match. It holds no game rules of its own.
 import { invalidResult, scenarioResult } from "./isolated-config-common.js";
 import {
@@ -6,25 +6,26 @@ import {
   drawFinalAnswerSet,
   validateCommonSizes,
 } from "../item-distribution.js";
-import { InvalidFinalAnswer } from "../../action/final-answer/final-answer.js";
+import {
+  FinalAnswerAction,
+  InvalidFinalAnswer,
+} from "../../action/final-answer/final-answer.js";
 import {
   SubsetKind,
   findSubset,
   partitionItemSet,
 } from "../../shared/item-collection.js";
 import { pickRandomItems } from "../../shared/randomness.js";
-import {
-  PlayerStatus,
-  isMatchOver,
-  playFinalAnswerTurn,
-  startMatch,
-} from "../../turn/turn-flow.js";
+import { PlayerStatus } from "../../shared/player-status.js";
+import { isMatchOver, startMatch } from "../../match/match.js";
+import { SequentialMainTurn } from "../../turn/sequential-main-turn.js";
+import { submitMove } from "../../turn/turn.js";
 import { firstBrokenRule, isInvalid } from "../../shared/verdict.js";
 
 /** @typedef {import("../../shared/item-collection.js").Item} Item */
 /** @typedef {import("../../shared/item-collection.js").Partition} Partition */
 /** @typedef {import("../../shared/randomness.js").RandomInteger} RandomInteger */
-/** @typedef {import("../../turn/turn-flow.js").Match} Match */
+/** @typedef {import("../../match/match.js").Match} Match */
 /** @typedef {import("./isolated-config-common.js").ScenarioResult} ScenarioResult */
 /** @typedef {import("../../shared/verdict.js").Check} ConfigCheck */
 /** @typedef {(finalAnswerSet: Item[]) => Item[]} ClientAnswer */
@@ -78,18 +79,17 @@ export function runFinalAnswerScenario(config, randomInteger) {
   if (isInvalid(check)) {
     return invalidResult(check.reason);
   }
-  const globalItemSet = buildGlobalItemSet(config.globalSize);
-  const partition = partitionWithFinalAnswerSet(
-    globalItemSet,
-    config,
-    randomInteger,
-  );
-  const draw = finalAnswerDrawer(globalItemSet, config, randomInteger);
-  const played = playClientFinalAnswerTurn(partition, config);
+  const partition = partitionWithFinalAnswerSet(config, randomInteger);
+  const played = playClientFinalAnswerTurn(partition, config, randomInteger);
   if (played.reason !== null) {
     return invalidResult(played.reason);
   }
-  const match = playOpponentFinalAnswerTurns(played.match, partition, draw);
+  const match = playOpponentFinalAnswerTurns(
+    played.match,
+    partition,
+    config,
+    randomInteger,
+  );
   return completedFinalAnswerMatch(match, partition);
 }
 
@@ -107,12 +107,12 @@ function finalAnswerDrawer(globalItemSet, config, randomInteger) {
 /**
  * Never Invalid: the config was validated.
  *
- * @param {Item[]} globalItemSet
  * @param {FinalAnswerConfig} config
  * @param {RandomInteger} randomInteger
  * @returns {Partition} It holds the Final Answer Set only.
  */
-function partitionWithFinalAnswerSet(globalItemSet, config, randomInteger) {
+function partitionWithFinalAnswerSet(config, randomInteger) {
+  const globalItemSet = buildGlobalItemSet(config.globalSize);
   const finalAnswerSet = drawFinalAnswerSet(
     globalItemSet,
     config.finalAnswerSetSize,
@@ -127,16 +127,18 @@ function partitionWithFinalAnswerSet(globalItemSet, config, randomInteger) {
  *
  * @param {Partition} partition
  * @param {FinalAnswerConfig} config
+ * @param {RandomInteger} randomInteger
  * @returns {{ match: Match, reason: null } | { match: null, reason: string }}
  *   The match after the answer, or why the answer cannot be judged.
  */
-function playClientFinalAnswerTurn(partition, config) {
+function playClientFinalAnswerTurn(partition, config, randomInteger) {
   const { items } = findSubset(partition, SubsetKind.FinalAnswerSet);
-  const match = startMatch(config.playerCount);
+  // The only main action of this flow.
+  const match = startMatch(config.playerCount, [FinalAnswerAction]);
   try {
     const answer = config.clientAnswerFor([...items]);
     return {
-      match: playFinalAnswerTurn(match, partition, answer),
+      match: playNextFinalAnswer(match, partition, answer, randomInteger),
       reason: null,
     };
   } catch (error) {
@@ -150,15 +152,42 @@ function playClientFinalAnswerTurn(partition, config) {
 /**
  * @param {Match} match Not changed.
  * @param {Partition} partition
- * @param {() => Item[]} drawAnswer
+ * @param {FinalAnswerConfig} config
+ * @param {RandomInteger} randomInteger
  * @returns {Match} The match once it is over.
  */
-function playOpponentFinalAnswerTurns(match, partition, drawAnswer) {
+function playOpponentFinalAnswerTurns(match, partition, config, randomInteger) {
+  const { globalItemSet } = partition;
+  const drawAnswer = finalAnswerDrawer(globalItemSet, config, randomInteger);
   let current = match;
   while (!isMatchOver(current)) {
-    current = playFinalAnswerTurn(current, partition, drawAnswer());
+    const answer = drawAnswer();
+    current = playNextFinalAnswer(current, partition, answer, randomInteger);
   }
   return current;
+}
+
+/**
+ * The Final Answer of the player whose main turn it is.
+ *
+ * @param {Match} match Not changed.
+ * @param {Partition} partition
+ * @param {Item[]} finalAnswer
+ * @param {RandomInteger} randomInteger
+ * @returns {Match} A new match.
+ * @throws {InvalidFinalAnswer} For an answer the rules do not allow.
+ */
+function playNextFinalAnswer(match, partition, finalAnswer, randomInteger) {
+  const chosen = { kind: FinalAnswerAction, move: finalAnswer };
+  const { currentPosition } = match;
+  return submitMove(
+    SequentialMainTurn,
+    match,
+    partition,
+    currentPosition,
+    chosen,
+    randomInteger,
+  );
 }
 
 /**

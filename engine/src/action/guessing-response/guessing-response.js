@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction1/guessing-response
+// Spec: prototype/deliverable4/interaction2/guessing-response
 // How a player may respond to a guess. Who responds, and when, is decided
 // elsewhere.
 import { ActionOrigin } from "../action.js";
@@ -12,10 +12,16 @@ import { SubsetKind, findSubset } from "../../shared/item-collection.js";
  * @property {Item} [item] Only for Show, so only one item can ever be shown.
  */
 
-/** Responding to a guess: a chained action that requires nothing next. */
+/**
+ * Responding to a guess: a chained action that requires nothing next. sub-turn
+ * runs the responses through its three functions, so it holds no guess rule.
+ */
 export const GuessingResponseAction = Object.freeze({
   origin: ActionOrigin.Chained,
   requires: null,
+  allowedMoves: allowedResponsesFor,
+  acceptChainedMove: acceptResponse,
+  endsSubTurn: isItemShown,
 });
 
 export const ResponseType = Object.freeze({ Show: "Show", Skip: "Skip" });
@@ -104,6 +110,35 @@ export function acceptResponse(partition, responderPosition, guess, response) {
     response,
     matching,
   );
+}
+
+/**
+ * The responses this player may give to the guess.
+ *
+ * @example
+ * allowedResponsesFor(partition, 2, [5, 7]); // [{ type: "Show", item: 5 }]
+ *
+ * @param {Partition} partition
+ * @param {number} responderPosition
+ * @param {Item[]} guess
+ * @returns {Response[]}
+ * @throws {Error} When the responder has no Player Set.
+ */
+export function allowedResponsesFor(partition, responderPosition, guess) {
+  return allowedResponses(matchingItems(partition, responderPosition, guess));
+}
+
+/**
+ * A Show ends the sub turn: the players after the responder are not asked.
+ *
+ * @example
+ * isItemShown({ type: "Skip" }); // false
+ *
+ * @param {Response} response
+ * @returns {boolean}
+ */
+export function isItemShown(response) {
+  return response.type === ResponseType.Show;
 }
 
 /**

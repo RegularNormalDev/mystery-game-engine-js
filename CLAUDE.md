@@ -37,6 +37,7 @@ Implement a delivery one interaction at a time, in order. Start only when the us
 - **TDD**: write the test for a behaviour before the behaviour.
 - **DDD**: use the prototype's ubiquitous language, and keep the domain separate from I/O and presentation.
 - **XP**: small steps, the simplest design that passes the tests, refactor when the design shows friction.
+- **Functional core, imperative shell**: the rules are pure functions over plain records. They receive what they need, return the result, and change nothing they receive. Only the stateful shell around them holds state: `GameSession` from delivery 4, interaction 3, and until then the configs and the client. See `engine/CLAUDE.md`.
 
 ## Quality checks
 

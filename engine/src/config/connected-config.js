@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction1/config/connected-config
+// Spec: prototype/deliverable4/interaction2/config/connected-config
 // Only for testing: plays whole matches between a client and random opponents.
 // It holds no game rules.
 import { distributeItems, validateSetSizes } from "./item-distribution.js";
@@ -11,26 +11,22 @@ import { GuessAction, InvalidGuess } from "../action/guess/guess.js";
 import { InvalidResponse } from "../action/guessing-response/guessing-response.js";
 import { pickRandomItems } from "../shared/randomness.js";
 import { isInvalid } from "../shared/verdict.js";
-import { currentResponder, randomResponse } from "../turn/sub-turn.js";
-import {
-  InvalidMainAction,
-  PlayerStatus,
-  isMatchOver,
-  matchSeenBy,
-  playMainAction,
-  respondToGuess,
-  startMatch,
-} from "../turn/turn-flow.js";
+import { PlayerStatus } from "../shared/player-status.js";
+import { isMatchOver, matchSeenBy, startMatch } from "../match/match.js";
+import { InvalidMainAction } from "../turn/main-turn.js";
+import { SequentialMainTurn } from "../turn/sequential-main-turn.js";
+import { currentActor, randomChainedMove } from "../turn/sub-turn.js";
+import { positionsToAct, submitMove } from "../turn/turn.js";
 
 /** @typedef {import("../shared/item-collection.js").Item} Item */
 /** @typedef {import("../shared/item-collection.js").Partition} Partition */
 /** @typedef {import("../shared/randomness.js").RandomInteger} RandomInteger */
 /** @typedef {import("../action/guessing-response/guessing-response.js").Response} Response */
-/** @typedef {import("../turn/turn-flow.js").Match} Match */
-/** @typedef {import("../turn/turn-flow.js").ChosenAction} ChosenAction */
-/** @typedef {import("../turn/turn-flow.js").PlayedTurn} PlayedTurn */
-/** @typedef {import("../turn/turn-flow.js").PlayerView} PlayerView */
-/** @typedef {import("../turn/turn-flow.js").Status} Status */
+/** @typedef {import("../match/match.js").Match} Match */
+/** @typedef {import("../turn/main-turn.js").ChosenAction} ChosenAction */
+/** @typedef {import("../match/match.js").PlayedTurn} PlayedTurn */
+/** @typedef {import("../match/match.js").PlayerView} PlayerView */
+/** @typedef {import("../shared/player-status.js").Status} Status */
 /** @typedef {import("./item-distribution.js").SetSizes} SetSizes */
 /**
  * @typedef {SetSizes & {
@@ -77,7 +73,7 @@ export function runMatchScenario(config, randomInteger) {
     return invalidMatch(check.reason);
   }
   const partition = distributeItems(config, randomInteger);
-  let match = startMatch(config.playerCount);
+  let match = startMatch(config.playerCount, [GuessAction, FinalAnswerAction]);
   try {
     while (!isMatchOver(match)) {
       match = playNextMove(match, config, partition, randomInteger);
@@ -185,12 +181,19 @@ export function randomOpponentAction(
  * @returns {Match} The match after this move.
  */
 function playNextMove(match, config, partition, randomInteger) {
-  if (match.subTurn === null) {
-    const chosen = mainActionInMatch(match, config, partition, randomInteger);
-    return playMainAction(match, partition, chosen, randomInteger);
-  }
-  const response = responseInMatch(match, config, partition, randomInteger);
-  return respondToGuess(match, partition, response, randomInteger);
+  const [position] = positionsToAct(SequentialMainTurn, match);
+  const move =
+    match.subTurn === null
+      ? mainActionInMatch(match, config, partition, randomInteger)
+      : responseInMatch(match, config, partition, randomInteger);
+  return submitMove(
+    SequentialMainTurn,
+    match,
+    partition,
+    position,
+    move,
+    randomInteger,
+  );
 }
 
 /**
@@ -221,11 +224,11 @@ function mainActionInMatch(match, config, partition, randomInteger) {
  * @returns {Response} Of the player who is asked now.
  */
 function responseInMatch(match, config, partition, randomInteger) {
-  if (currentResponder(match.subTurn) !== CLIENT_POSITION) {
-    return randomResponse(match.subTurn, partition, randomInteger);
+  if (currentActor(match.subTurn) !== CLIENT_POSITION) {
+    return randomChainedMove(match.subTurn, partition, randomInteger);
   }
   const view = matchSeenBy(match, partition, CLIENT_POSITION);
-  return config.clientResponseFor(view, [...match.subTurn.guess]);
+  return config.clientResponseFor(view, [...match.subTurn.mainMove]);
 }
 
 /**

@@ -40,7 +40,7 @@ A file name is unique in `src/` and says what the file holds, so it is clear wit
 | `shared/terminal/`     | Input and output devices: `key-reader`, `key-queue`, `key-terminal`, `line-terminal`                                                                                           |
 | `shared/menu/`         | The arrow-key screens: `menu-widget`, `flow-screen`                                                                                                                            |
 | `shared/command-line/` | Reading typed options: `arguments`, `combinations`                                                                                                                             |
-| `shared/round/`        | Playing a round: `guess-round` (sizes, settings and results of the flows with a guess), `read-items`                                                                           |
+| `shared/round/`        | Playing a round: `guess-round` (sizes, settings, the sub turn after the guess and results of the flows with a guess), `read-items`                                             |
 
 Code for one flow goes in that flow's folder. Only code several flows use goes in `shared/`, which never imports from a flow folder.
 

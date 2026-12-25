@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction1/config/item-distribution
+// Spec: prototype/deliverable4/interaction2/config/item-distribution
 // Checks the set sizes, draws the Final Answer Set and gives each player a
 // Player Set. A real match needs these rules too.
 import {

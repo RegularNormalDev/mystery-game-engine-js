@@ -1,4 +1,4 @@
-// Whole matches, cases M, K, O, MI and R: prototype/deliverable4/interaction1/config/connected-config
+// Whole matches, cases M, K, O, MI and R: prototype/deliverable4/interaction2/config/connected-config
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -237,7 +237,7 @@ describe("invalid input", () => {
   test("MI5 a chained action cannot be picked", () => {
     const chosen = { kind: GuessingResponseAction, move: [5, 7] };
     const { result } = play([chosen]);
-    assertInvalid(result, "a main action is a guess or a Final Answer");
+    assertInvalid(result, "this main action is not available");
   });
 
   test("an error of the client is not an invalid move", () => {

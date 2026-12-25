@@ -1,8 +1,10 @@
 // An interactive final-answer match: the client is player 1, opponents answer at random.
 // The engine decides every outcome; this file only asks and reports.
 import {
+  FinalAnswerAction,
   InvalidFinalAnswer,
   PlayerStatus,
+  SequentialMainTurn,
   SubsetKind,
   buildGlobalItemSet,
   createSubset,
@@ -11,8 +13,8 @@ import {
   isMatchOver,
   partitionItemSet,
   pickRandomItems,
-  playFinalAnswerTurn,
   startMatch,
+  submitMove,
   validateFinalAnswerConfig,
 } from "mystery-game-engine";
 
@@ -92,7 +94,7 @@ function drawFinalAnswerMatch(sizes, { terminal, randomInteger, debugLog }) {
   return {
     partition,
     finalAnswerSet,
-    match: startMatch(sizes.playerCount),
+    match: startMatch(sizes.playerCount, [FinalAnswerAction]),
     answeredPositions: new Set(),
   };
 }
@@ -133,7 +135,8 @@ function partitionWithFinalAnswerSet(globalItemSet, finalAnswerSet) {
  * @param {CommandContext} context
  * @returns {Promise<boolean>} False when input ended.
  */
-async function playClientFinalAnswerTurn(state, { terminal }) {
+async function playClientFinalAnswerTurn(state, context) {
+  const { terminal } = context;
   for (;;) {
     const line = await terminal.ask(text("finalAnswer.prompt"));
     if (line === null) {
@@ -144,7 +147,7 @@ async function playClientFinalAnswerTurn(state, { terminal }) {
       terminal.print(text("play.notNumbers"));
       continue;
     }
-    if (tryFinalAnswerTurn(state, answer, terminal)) {
+    if (tryFinalAnswerTurn(state, answer, context)) {
       return true;
     }
   }
@@ -153,13 +156,13 @@ async function playClientFinalAnswerTurn(state, { terminal }) {
 /**
  * @param {PlayState} state
  * @param {number[]} answer
- * @param {import("../commands.js").Terminal} terminal
+ * @param {CommandContext} context
  * @returns {boolean} False when the engine rejected the answer as invalid.
  */
-function tryFinalAnswerTurn(state, answer, terminal) {
+function tryFinalAnswerTurn(state, answer, { terminal, randomInteger }) {
   const position = currentPlayer(state.match).position;
   try {
-    state.match = playFinalAnswerTurn(state.match, state.partition, answer);
+    state.match = playNextFinalAnswer(state, answer, randomInteger);
   } catch (error) {
     if (!(error instanceof InvalidFinalAnswer)) {
       throw error;
@@ -184,9 +187,31 @@ function playOpponentFinalAnswerTurns(state, { terminal, randomInteger }) {
       finalAnswerSet.length,
       randomInteger,
     );
-    state.match = playFinalAnswerTurn(state.match, partition, answer);
+    state.match = playNextFinalAnswer(state, answer, randomInteger);
     reportTurn(state, position, answer, terminal);
   }
+}
+
+/**
+ * The Final Answer of the player whose main turn it is.
+ *
+ * @param {PlayState} state Its match is not changed.
+ * @param {number[]} answer
+ * @param {CommandContext["randomInteger"]} randomInteger
+ * @returns {PlayState["match"]} The match after the answer.
+ */
+function playNextFinalAnswer(state, answer, randomInteger) {
+  const { match, partition } = state;
+  const chosen = { kind: FinalAnswerAction, move: answer };
+  const position = match.currentPosition;
+  return submitMove(
+    SequentialMainTurn,
+    match,
+    partition,
+    position,
+    chosen,
+    randomInteger,
+  );
 }
 
 /**

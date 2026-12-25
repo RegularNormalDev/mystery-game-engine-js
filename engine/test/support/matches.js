@@ -1,32 +1,62 @@
-// Plays the moves of a match test without spelling out every response.
+// Matches of guesses and Final Answers for the in-match cases of guess,
+// final-answer and match.
+import { FinalAnswerAction } from "../../src/action/final-answer/final-answer.js";
 import { GuessAction } from "../../src/action/guess/guess.js";
+import { matchWithStatus, startMatch } from "../../src/match/match.js";
+import { PlayerStatus } from "../../src/shared/player-status.js";
+import { playMainAction, playSubTurnMove } from "../../src/turn/main-turn.js";
 import {
-  allowedResponses,
-  matchingItems,
-} from "../../src/action/guessing-response/guessing-response.js";
-import { currentResponder } from "../../src/turn/sub-turn.js";
-import { playMainAction, respondToGuess } from "../../src/turn/turn-flow.js";
+  SequentialMainTurn,
+  positionsAfter,
+} from "../../src/turn/sequential-main-turn.js";
+import { positionsToAct, submitMove } from "../../src/turn/turn.js";
+import { lowest } from "./random-integers.js";
 
-const lowest = (low) => low;
+export const mainActions = [GuessAction, FinalAnswerAction];
+export const guessOf = (move) => ({ kind: GuessAction, move });
+export const answerOf = (move) => ({ kind: FinalAnswerAction, move });
 
-/** The current player guesses, and each asked player shows their first match. */
-export function guessTurn(match, partition, guess) {
-  const chosen = { kind: GuessAction, move: guess };
-  let after = playMainAction(match, partition, chosen, lowest);
-  while (after.subTurn !== null) {
-    const position = currentResponder(after.subTurn);
-    const matching = matchingItems(partition, position, guess);
-    const [response] = allowedResponses(matching);
-    after = respondToGuess(after, partition, response, lowest);
-  }
-  return after;
+/** A match of guesses and Final Answers where these positions are eliminated. */
+export function matchWith(playerCount, ...eliminated) {
+  return eliminated.reduce(
+    (match, position) =>
+      matchWithStatus(match, position, PlayerStatus.Eliminated),
+    startMatch(playerCount, mainActions),
+  );
 }
 
-/** Plays `turns` guess turns of `guess`, each on the match the one before returned. */
-export function guessTurns(match, partition, guess, turns) {
-  let after = match;
-  for (let turn = 0; turn < turns; turn += 1) {
-    after = guessTurn(after, partition, guess);
-  }
-  return after;
+/** Through main-turn: the current player does this main action, and the others respond in the order after them. */
+export function playMain(match, partition, chosen, randomInteger = lowest) {
+  const positions = positionsAfter(match.currentPosition, match.players.length);
+  return playMainAction(match, partition, chosen, positions, randomInteger);
+}
+
+/** Through main-turn: each response is played on the match the one before returned. */
+export function respond(match, partition, ...responses) {
+  return responses.reduce(
+    (current, response) =>
+      playSubTurnMove(current, partition, response, lowest),
+    match,
+  );
+}
+
+/** Through turn, with SequentialMainTurn: the move of whoever must act now. */
+export function submit(match, partition, move, randomInteger = lowest) {
+  const [position] = positionsToAct(SequentialMainTurn, match);
+  return submitMove(
+    SequentialMainTurn,
+    match,
+    partition,
+    position,
+    move,
+    randomInteger,
+  );
+}
+
+/** Through turn: each move is played on the match the one before returned. */
+export function submitAll(match, partition, ...moves) {
+  return moves.reduce(
+    (current, move) => submit(current, partition, move),
+    match,
+  );
 }

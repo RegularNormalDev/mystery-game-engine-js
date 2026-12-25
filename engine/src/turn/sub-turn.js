@@ -1,191 +1,184 @@
-// Spec: prototype/deliverable4/interaction1/turn/sub-turn
-// The responses to one guess, one player at a time, until an item is shown or
-// everyone has skipped. It does not know who is eliminated.
-import { outcomeOfGuess, requiredResponses } from "../action/guess/guess.js";
+// Spec: prototype/deliverable4/interaction2/turn/sub-turn
+// The other players do a chained action, one at a time, until a move ends it
+// or everyone has acted. It is the same for every chained action: the kind
+// says which moves are allowed and which end it (D80). It receives its order
+// (D81), and knows no action by name.
 import {
-  ResponseType,
-  acceptResponse,
-  allowedResponses,
-  matchingItems,
-} from "../action/guessing-response/guessing-response.js";
-import { automaticMove } from "../action/action.js";
+  MoveSubmitter,
+  automaticMove,
+  moveSubmitter,
+} from "../action/action.js";
 
 /** @typedef {import("../action/action.js").Action} Action */
-/** @typedef {import("../shared/item-collection.js").Item} Item */
+/** @typedef {import("../action/action.js").PlayerMove} PlayerMove */
 /** @typedef {import("../shared/item-collection.js").Partition} Partition */
 /** @typedef {import("../shared/randomness.js").RandomInteger} RandomInteger */
-/** @typedef {import("../action/guess/guess.js").PlayerResponse} PlayerResponse */
-/** @typedef {import("../action/guess/guess.js").GuessOutcome} GuessOutcome */
-/** @typedef {import("../action/guess/guess.js").InvalidGuess} InvalidGuess */
-/** @typedef {import("../action/guessing-response/guessing-response.js").Response} Response */
-/** @typedef {import("../action/guessing-response/guessing-response.js").InvalidResponse} InvalidResponse */
 /**
- * @typedef {object} GuessingResponseRound
- * @property {Action} guessAction
- * @property {Item[]} guess
- * @property {Action[]} required The responses the guess asks for, in order.
- * @property {PlayerResponse[]} responses One for each player who has responded.
+ * @typedef {object} SubTurn
+ * @property {Action} mainAction The action that requires the others.
+ * @property {unknown} mainMove Its move, such as the items of a guess.
+ * @property {Action[]} required A chained action for each player who may have
+ *   to act, in order.
+ * @property {PlayerMove[]} moves One for each player who has acted, in order.
  */
 
 /**
- * The sub turn of one guess: the others respond, one at a time, from the player
- * after the guesser and going around once.
+ * Starts the sub turn of a main action.
  *
  * @example
- * startGuessingResponseRound(partition, guessAction, [4, 7], 3);
+ * startSubTurn(guessAction, [5, 7], requiredActions(guessAction, [2, 3, 1]));
  *
- * @param {Partition} partition
- * @param {Action} guessAction
- * @param {Item[]} guess
- * @param {number} playerCount At least 2.
- * @returns {GuessingResponseRound}
- * @throws {Error} With fewer than 2 players or a guesser outside them.
- * @throws {InvalidGuess} Then there is no round, and nobody is asked.
+ * @param {Action} mainAction
+ * @param {unknown} mainMove Copied.
+ * @param {Action[]} required From requiredActions; at least one.
+ * @returns {SubTurn}
+ * @throws {Error} When nobody has to act.
  */
-export function startGuessingResponseRound(
-  partition,
-  guessAction,
-  guess,
-  playerCount,
-) {
-  const positions = positionsAfter(guessAction.actorPosition, playerCount);
-  const required = requiredResponses(partition, guessAction, guess, positions);
-  return { guessAction, guess: [...guess], required, responses: [] };
+export function startSubTurn(mainAction, mainMove, required) {
+  if (required.length === 0) {
+    throw new Error(
+      "a sub turn needs somebody to act: expected at least one required action, got none",
+    );
+  }
+  const copied = structuredClone(mainMove);
+  return { mainAction, mainMove: copied, required, moves: [] };
 }
 
 /**
- * Every position, starting after this one and going around once. It ends with
- * this one: guess leaves the guesser out of who must respond.
+ * Over at a move that ends it, or after the last player.
  *
  * @example
- * positionsAfter(2, 3); // [3, 1, 2]
+ * isSubTurnOver(startSubTurn(guessAction, [5, 7], required)); // false
  *
- * @param {number} position From 1 to the player count.
- * @param {number} playerCount At least 2.
- * @returns {number[]}
- * @throws {Error} With fewer than 2 players or a position outside them.
- */
-export function positionsAfter(position, playerCount) {
-  assertPositionInRound(position, playerCount);
-  return Array.from(
-    { length: playerCount },
-    (_, index) => ((position + index) % playerCount) + 1,
-  );
-}
-
-/**
- * A round ends at the first shown item, or after the last required response.
- *
- * @example
- * isGuessingResponseRoundOver(round); // false before anyone responds
- *
- * @param {GuessingResponseRound} round
+ * @param {SubTurn} subTurn
  * @returns {boolean}
  */
-export function isGuessingResponseRoundOver(round) {
-  const last = round.responses.at(-1);
+export function isSubTurnOver(subTurn) {
+  const last = subTurn.moves.at(-1);
   if (last === undefined) {
     return false;
   }
+  const chainedKind = subTurn.mainAction.kind.requires;
   return (
-    last.response.type === ResponseType.Show ||
-    round.responses.length === round.required.length
+    chainedKind.endsSubTurn(last.move) ||
+    subTurn.moves.length === subTurn.required.length
   );
 }
 
 /**
- * The position of the player who is asked now.
+ * The chained action that has to be done now.
  *
  * @example
- * currentResponder(round); // 2 when position 1 has just guessed
+ * currentAction(subTurn).actorPosition; // 2
  *
- * @param {GuessingResponseRound} round
+ * @param {SubTurn} subTurn Not over.
+ * @returns {Action}
+ * @throws {Error} When the sub turn is over.
+ */
+export function currentAction(subTurn) {
+  assertNotOver(subTurn);
+  return subTurn.required[subTurn.moves.length];
+}
+
+/**
+ * The position of the player who must act now.
+ *
+ * @example
+ * currentActor(subTurn); // 2 when position 1 has just guessed
+ *
+ * @param {SubTurn} subTurn Not over.
  * @returns {number}
- * @throws {Error} When the round is over.
+ * @throws {Error} When the sub turn is over.
  */
-export function currentResponder(round) {
-  assertRoundNotOver(round);
-  return round.required[round.responses.length].actorPosition;
+export function currentActor(subTurn) {
+  return currentAction(subTurn).actorPosition;
 }
 
 /**
- * Applies the current player's response. A skip passes the turn. It gives a
- * new round, and the round passed in stays as it was (D63).
+ * The move of the current actor. It gives a new sub turn, and the one passed
+ * in stays as it was.
  *
  * @example
- * round = playGuessingResponseTurn(round, partition, { type: "Skip" });
+ * subTurn = playChainedAction(subTurn, partition, { type: "Skip" });
  *
- * @param {GuessingResponseRound} round Not changed.
- * @param {Partition} partition Holds the Player Sets.
- * @param {Response} response
- * @returns {GuessingResponseRound} The round with this response added.
- * @throws {Error} When the round is over or the player has no Player Set.
- * @throws {InvalidResponse} Then there is no new round.
+ * @param {SubTurn} subTurn Not changed.
+ * @param {Partition} partition
+ * @param {unknown} move
+ * @returns {SubTurn} A new sub turn.
+ * @throws {Error} When the sub turn is over.
+ * @throws {Error} The error of the chained action for a move it does not
+ *   allow, such as InvalidResponse. Then there is no new sub turn.
  */
-export function playGuessingResponseTurn(round, partition, response) {
-  const position = currentResponder(round);
-  const accepted = acceptResponse(partition, position, round.guess, response);
-  const responses = [...round.responses, { position, response: accepted }];
-  return { ...round, responses };
+export function playChainedAction(subTurn, partition, move) {
+  const { kind, actorPosition } = currentAction(subTurn);
+  const { mainMove } = subTurn;
+  const accepted = kind.acceptChainedMove(
+    partition,
+    actorPosition,
+    mainMove,
+    move,
+  );
+  const done = { position: actorPosition, move: accepted };
+  return { ...subTurn, moves: [...subTurn.moves, done] };
 }
 
 /**
- * One allowed response of the player who is asked now, for a player who does
- * not choose. The round does not change.
+ * One allowed move of the current actor, for a player who does not choose:
+ * an eliminated player, or one whose time ran out. The sub turn does not change.
  *
  * @example
- * randomResponse(round, partition, (low) => low);
+ * randomChainedMove(subTurn, partition, (low) => low);
  *
- * @param {GuessingResponseRound} round
+ * @param {SubTurn} subTurn
  * @param {Partition} partition
  * @param {RandomInteger} randomInteger
- * @returns {Response}
+ * @returns {unknown}
+ * @throws {Error} When the sub turn is over.
  */
-export function randomResponse(round, partition, randomInteger) {
-  const position = currentResponder(round);
-  const matching = matchingItems(partition, position, round.guess);
-  return automaticMove(allowedResponses(matching), randomInteger);
+export function randomChainedMove(subTurn, partition, randomInteger) {
+  const { kind, actorPosition } = currentAction(subTurn);
+  const allowed = kind.allowedMoves(partition, actorPosition, subTurn.mainMove);
+  return automaticMove(allowed, randomInteger);
 }
 
 /**
- * What the guess gets back. The round only collects; guess decides.
+ * The engine acts at once for eliminated players, until a player who is still
+ * in the match must act, or the sub turn is over.
  *
  * @example
- * outcomeOfGuessingResponseRound(round).shownBy;
+ * playForEliminated(subTurn, partition, [2], randomInteger);
  *
- * @param {GuessingResponseRound} round
- * @returns {GuessOutcome}
- * @throws {Error} When the round is not over.
+ * @param {SubTurn} subTurn Not changed.
+ * @param {Partition} partition
+ * @param {number[]} eliminated The positions of those players.
+ * @param {RandomInteger} randomInteger
+ * @returns {SubTurn} The same sub turn, or a new one.
  */
-export function outcomeOfGuessingResponseRound(round) {
-  const { guessAction, guess, required, responses } = round;
-  return outcomeOfGuess(guessAction, guess, required, responses);
+export function playForEliminated(
+  subTurn,
+  partition,
+  eliminated,
+  randomInteger,
+) {
+  let current = subTurn;
+  while (!isSubTurnOver(current)) {
+    const isEliminated = eliminated.includes(currentActor(current));
+    if (moveSubmitter(isEliminated) === MoveSubmitter.Actor) {
+      return current;
+    }
+    const move = randomChainedMove(current, partition, randomInteger);
+    current = playChainedAction(current, partition, move);
+  }
+  return current;
 }
 
-/**
- * @param {number} position
- * @param {number} playerCount
- */
-function assertPositionInRound(position, playerCount) {
-  if (playerCount < 2) {
-    throw new Error(
-      `at least 2 players are needed: expected a count of 2 or more, got ${playerCount}`,
-    );
-  }
-  if (position < 1 || position > playerCount) {
-    throw new Error(
-      `the position must be in the round: expected 1 to ${playerCount}, got ${position}`,
-    );
-  }
-}
-
-/** @param {GuessingResponseRound} round */
-function assertRoundNotOver(round) {
-  if (!isGuessingResponseRoundOver(round)) {
+/** @param {SubTurn} subTurn */
+function assertNotOver(subTurn) {
+  if (!isSubTurnOver(subTurn)) {
     return;
   }
-  const received = JSON.stringify(round.responses);
+  const received = JSON.stringify(subTurn.moves);
   throw new Error(
-    `the guessing response round is already over: expected a round with a player to ask, got ${received}`,
+    `the sub turn is already over: expected a sub turn with a player to act, got ${received}`,
   );
 }

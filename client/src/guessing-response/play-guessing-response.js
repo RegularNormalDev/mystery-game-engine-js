@@ -2,20 +2,16 @@
 // client is player 2, asked first. The engine sets the round up, judges every
 // response and says what the client may see.
 import {
-  GuessAction,
   Hidden,
   InvalidResponse,
   ResponseType,
-  currentResponder,
+  currentActor,
   distributeItems,
   guessOutcomeSeenBy,
-  isGuessingResponseRoundOver,
-  outcomeOfGuessingResponseRound,
+  isSubTurnOver,
   pickRandomItems,
-  playGuessingResponseTurn,
-  randomResponse,
-  startGuessingResponseRound,
-  startMainAction,
+  playChainedAction,
+  randomChainedMove,
 } from "mystery-game-engine";
 
 import { formatItems } from "../shared/formatting.js";
@@ -24,7 +20,9 @@ import {
   announceOwnSet,
   formatSets,
   formatShown,
+  guessOutcomeOf,
   readRoundSizes,
+  startGuessSubTurn,
 } from "../shared/round/guess-round.js";
 import { text } from "../shared/texts.js";
 
@@ -33,12 +31,11 @@ import { text } from "../shared/texts.js";
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
 /** @typedef {{ type: string, item?: number }} Response */
 
-const GUESSER_POSITION = 1;
 const CLIENT_POSITION = 2;
 /**
  * @typedef {object} PlayState
  * @property {ReturnType<typeof distributeItems>} partition
- * @property {ReturnType<typeof startGuessingResponseRound>} round
+ * @property {import("../shared/round/guess-round.js").SubTurn} round
  */
 
 /**
@@ -82,13 +79,7 @@ function drawRound(sizes, { terminal, randomInteger, debugLog }) {
   const { subsets, remainingItemSet } = partition;
   debugLog("play.start", { sizes, guess, subsets, remainingItemSet });
   announceRound(partition, guess, terminal);
-  const guessAction = startMainAction(GuessAction, GUESSER_POSITION, false);
-  const round = startGuessingResponseRound(
-    partition,
-    guessAction,
-    guess,
-    sizes.playerCount,
-  );
+  const round = startGuessSubTurn(partition, guess, sizes.playerCount);
   return { partition, round };
 }
 
@@ -112,10 +103,10 @@ function announceRound(partition, guess, terminal) {
  */
 async function playResponseTurns(state, { terminal, randomInteger }) {
   const { partition } = state;
-  while (!isGuessingResponseRoundOver(state.round)) {
-    const position = currentResponder(state.round);
+  while (!isSubTurnOver(state.round)) {
+    const position = currentActor(state.round);
     if (position !== CLIENT_POSITION) {
-      const response = randomResponse(state.round, partition, randomInteger);
+      const response = randomChainedMove(state.round, partition, randomInteger);
       playAndReport(state, position, response, terminal);
     } else if (!(await playClientResponseTurn(state, terminal))) {
       return false;
@@ -177,11 +168,7 @@ function tryResponse(state, response, terminal) {
  * @param {Terminal} terminal
  */
 function playAndReport(state, position, response, terminal) {
-  state.round = playGuessingResponseTurn(
-    state.round,
-    state.partition,
-    response,
-  );
+  state.round = playChainedAction(state.round, state.partition, response);
   terminal.print(
     text(responseKey(state.round, response), {
       position,
@@ -202,7 +189,7 @@ function responseKey(round, { type }) {
   if (type !== ResponseType.Show) {
     return "play.playerSkips";
   }
-  const outcome = outcomeOfGuessingResponseRound(round);
+  const outcome = guessOutcomeOf(round);
   const { shownItem } = guessOutcomeSeenBy(outcome, CLIENT_POSITION);
   return shownItem === Hidden
     ? "guessingResponse.playerShowsHidden"
@@ -217,7 +204,7 @@ function responseKey(round, { type }) {
  * @param {CommandContext} context
  */
 function reportEnd({ partition, round }, { terminal, debugLog }) {
-  const outcome = outcomeOfGuessingResponseRound(round);
+  const outcome = guessOutcomeOf(round);
   const { shownBy, shownItem } = guessOutcomeSeenBy(outcome, CLIENT_POSITION);
   terminal.print(formatSets(partition).join("\n"));
   terminal.print(
