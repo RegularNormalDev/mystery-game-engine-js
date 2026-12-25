@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable3/interaction4/config/isolated-config
+// Spec: prototype/deliverable4/interaction1/config/isolated-config
 // Runs one flow per scenario, at different scales.
 import { invalidResult } from "./isolated-config-common.js";
 import { runFinalAnswerScenario } from "./isolated-config-final-answer.js";

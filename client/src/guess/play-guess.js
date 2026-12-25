@@ -57,8 +57,8 @@ export async function playGuess(options, context) {
     terminal.print(text("guess.noGuess"));
     return;
   }
-  playOpponentResponses(round, partition, context);
-  reportEnd(round, partition, context);
+  const finished = playOpponentResponses(round, partition, context);
+  reportEnd(finished, partition, context);
 }
 
 /**
@@ -109,21 +109,24 @@ function tryGuess(partition, guess, playerCount, terminal) {
 }
 
 /**
- * @param {Round} round
+ * @param {Round} round The engine gives a new round for each response.
  * @param {Partition} partition
  * @param {CommandContext} context
+ * @returns {Round} The finished round.
  */
 function playOpponentResponses(round, partition, { terminal, randomInteger }) {
-  while (!isGuessingResponseRoundOver(round)) {
-    const position = currentResponder(round);
-    const response = randomResponse(round, partition, randomInteger);
-    playGuessingResponseTurn(round, partition, response);
+  let current = round;
+  while (!isGuessingResponseRoundOver(current)) {
+    const position = currentResponder(current);
+    const response = randomResponse(current, partition, randomInteger);
+    current = playGuessingResponseTurn(current, partition, response);
     const key =
       response.type === ResponseType.Show
         ? "play.playerShows"
         : "play.playerSkips";
     terminal.print(text(key, { position, item: response.item }));
   }
+  return current;
 }
 
 /**

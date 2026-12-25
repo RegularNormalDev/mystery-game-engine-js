@@ -16,7 +16,7 @@ This repository implements, in JavaScript, the game specified as pseudocode in `
 
 ## The prototype
 
-- `prototype/` is a git submodule of `RegularNormalDev/engine-game-vibe-pseudocoding` that follows its `delivery3` branch (see `.gitmodules`). Treat it as read-only: never edit files in it or move it by hand. A GitHub Action keeps it up to date.
+- `prototype/` is a git submodule of `RegularNormalDev/engine-game-vibe-pseudocoding` that follows its `delivery4` branch (see `.gitmodules`). Treat it as read-only: never edit files in it or move it by hand. A GitHub Action keeps it up to date.
 - The pseudocode is the source of truth. If a rule must change, it changes in the prototype repository first.
 - `prototype/CLAUDE.md` applies to the prototype repository only. Its rule against creating source code does not apply here.
 
@@ -29,7 +29,7 @@ Implement a delivery one interaction at a time, in order. Start only when the us
 - Name things as `prototype/vocabulary.md` says; interaction 5 of delivery 2 renamed earlier names to match it.
 - Do not build ahead for later interactions (YAGNI).
 - Turn each module's given / when / then test cases into tests.
-- Deliveries 1 and 2 are finished. Delivery 3 starts from the output of delivery 2; its specification is `prototype/deliverable3/`.
+- Deliveries 1 to 3 are finished. Delivery 4 starts from the output of delivery 3; its specification is `prototype/deliverable4/`. The specifications of earlier deliveries are on their own branches of the prototype repository (`delivery1` to `delivery3`), not in the submodule.
 
 ## Engineering principles
 
@@ -76,7 +76,7 @@ When the user asks to commit, to open a pull request, or to approve one, run `np
 ## Git flow
 
 - `main` holds releases. `develop` integrates finished work.
-- Each feature has its own branch from `develop`. Delivery 1 used one branch per interaction; deliveries 2 and 3 are each built whole on one branch, with a commit per interaction.
+- Each feature has its own branch from `develop`. Delivery 1 used one branch per interaction; deliveries 2 to 4 are each built whole on one branch, with a commit per interaction.
 
 | Delivery 1    | Branch                      |
 | ------------- | --------------------------- |
@@ -88,6 +88,7 @@ When the user asks to commit, to open a pull request, or to approve one, run `np
 | Client        | `feature/client`            |
 | Delivery 2    | `feature/guessing-response` |
 | Delivery 3    | `feature/delivery3`         |
+| Delivery 4    | `feature/delivery4`         |
 | Quality tools | `feature/quality-gates`     |
 | CI            | `feature/ci-report`         |
 

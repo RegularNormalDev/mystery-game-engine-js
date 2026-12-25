@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable3/interaction4/config/connected-config
+// Spec: prototype/deliverable4/interaction1/config/connected-config
 // Only for testing: plays whole matches between a client and random opponents.
 // It holds no game rules.
 import { distributeItems, validateSetSizes } from "./item-distribution.js";
@@ -77,10 +77,10 @@ export function runMatchScenario(config, randomInteger) {
     return invalidMatch(check.reason);
   }
   const partition = distributeItems(config, randomInteger);
-  const match = startMatch(config.playerCount);
+  let match = startMatch(config.playerCount);
   try {
     while (!isMatchOver(match)) {
-      playNextMove(match, config, partition, randomInteger);
+      match = playNextMove(match, config, partition, randomInteger);
     }
   } catch (error) {
     return refusedMatch(error);
@@ -178,19 +178,19 @@ export function randomOpponentAction(
 /**
  * A main action, or a response while a sub turn is open.
  *
- * @param {Match} match Changed in place.
+ * @param {Match} match Not changed.
  * @param {MatchConfig} config
  * @param {Partition} partition
  * @param {RandomInteger} randomInteger
+ * @returns {Match} The match after this move.
  */
 function playNextMove(match, config, partition, randomInteger) {
   if (match.subTurn === null) {
     const chosen = mainActionInMatch(match, config, partition, randomInteger);
-    playMainAction(match, partition, chosen, randomInteger);
-    return;
+    return playMainAction(match, partition, chosen, randomInteger);
   }
   const response = responseInMatch(match, config, partition, randomInteger);
-  respondToGuess(match, partition, response, randomInteger);
+  return respondToGuess(match, partition, response, randomInteger);
 }
 
 /**

@@ -1,4 +1,4 @@
-// Whole matches, cases M, K, O, MI and R: prototype/deliverable3/interaction4/config/connected-config
+// Whole matches, cases M, K, O, MI and R: prototype/deliverable4/interaction1/config/connected-config
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 

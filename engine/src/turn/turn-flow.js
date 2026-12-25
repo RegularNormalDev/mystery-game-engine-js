@@ -1,6 +1,7 @@
-// Spec: prototype/deliverable3/interaction4/turn/turn-flow
+// Spec: prototype/deliverable4/interaction1/turn/turn-flow
 // The main turns of a match: on each one a player guesses or gives a Final
 // Answer, until there is one winner. It also says what each player may know.
+// Every move gives a new match, and the match passed in stays as it was (D63).
 import {
   FinalAnswerAction,
   FinalAnswerOutcome,
@@ -162,32 +163,50 @@ export function currentPlayer(match) {
  * @example
  * advanceTurn(startMatch(3)).currentPosition; // 2
  *
- * @param {Match} match Changed in place.
- * @returns {Match}
+ * @param {Match} match Not changed.
+ * @returns {Match} A new match.
  */
 export function advanceTurn(match) {
   // Always found: a match that is not over has at least 2 active players.
-  match.currentPosition = positionsAfter(
+  const currentPosition = positionsAfter(
     match.currentPosition,
     match.players.length,
   ).find(
     (position) => playerAt(match, position).status === PlayerStatus.Active,
   );
-  return match;
+  return { ...match, currentPosition };
+}
+
+/**
+ * The same match, where the player at this position has this status.
+ *
+ * @example
+ * matchWithStatus(startMatch(3), 2, "Eliminated").players[1].status;
+ *
+ * @param {Match} match Not changed.
+ * @param {number} position
+ * @param {Status} status
+ * @returns {Match} A new match.
+ */
+function matchWithStatus(match, position, status) {
+  const players = match.players.map((player) =>
+    player.position === position ? { ...player, status } : player,
+  );
+  return { ...match, players };
 }
 
 /**
  * Plays the main action the current player picked.
  *
  * @example
- * playMainAction(match, partition, { kind: GuessAction, move: [5, 7] }, randomInteger);
+ * match = playMainAction(match, partition, { kind: GuessAction, move: [5, 7] }, randomInteger);
  *
- * @param {Match} match Changed in place.
+ * @param {Match} match Not changed.
  * @param {Partition} partition
  * @param {ChosenAction} chosen
  * @param {RandomInteger} randomInteger Used by the engine for eliminated players.
- * @returns {Match}
- * @throws {InvalidMainAction | InvalidGuess | InvalidFinalAnswer} Before anything changes.
+ * @returns {Match} A new match.
+ * @throws {InvalidMainAction | InvalidGuess | InvalidFinalAnswer} Then there is no new match.
  */
 export function playMainAction(match, partition, chosen, randomInteger) {
   if (chosen.kind === GuessAction) {
@@ -209,26 +228,27 @@ export function playMainAction(match, partition, chosen, randomInteger) {
  * @example
  * playFinalAnswerTurn(startMatch(2), partition, [1, 3]); // incorrect: 2 wins
  *
- * @param {Match} match Changed in place.
+ * @param {Match} match Not changed.
  * @param {Partition} partition Handed to final-answer; the match owns no set.
  * @param {Item[]} finalAnswer
- * @returns {Match}
+ * @returns {Match} A new match.
  * @throws {Error} When the match is over or waits for a response.
- * @throws {InvalidFinalAnswer} Before anything changes.
+ * @throws {InvalidFinalAnswer} Then there is no new match.
  */
 export function playFinalAnswerTurn(match, partition, finalAnswer) {
   const action = startMainTurn(match, FinalAnswerAction);
   const outcome = outcomeOfFinalAnswer(partition, finalAnswer);
-  match.playedTurns.push({ action, move: [...finalAnswer], outcome });
-  const player = currentPlayer(match);
+  const turn = { action, move: [...finalAnswer], outcome };
+  const afterAnswer = withPlayedTurn(match, turn);
   if (outcome === FinalAnswerOutcome.Won) {
-    player.status = PlayerStatus.Winner;
     // No automatic win for anyone else, so there is never a second winner.
-    return match;
+    return matchWithStatus(
+      afterAnswer,
+      match.currentPosition,
+      PlayerStatus.Winner,
+    );
   }
-  player.status = PlayerStatus.Eliminated;
-  crownLastActivePlayer(match);
-  return isMatchOver(match) ? match : advanceTurn(match);
+  return eliminateCurrentPlayer(afterAnswer);
 }
 
 /**
@@ -238,38 +258,42 @@ export function playFinalAnswerTurn(match, partition, finalAnswer) {
  * @example
  * startGuessTurn(startMatch(3), partition, [5, 7], randomInteger).subTurn;
  *
- * @param {Match} match Changed in place.
+ * @param {Match} match Not changed.
  * @param {Partition} partition
  * @param {Item[]} guess
  * @param {RandomInteger} randomInteger
- * @returns {Match}
+ * @returns {Match} A new match.
  * @throws {Error} When the match is over or waits for a response.
- * @throws {InvalidGuess} Before anything changes.
+ * @throws {InvalidGuess} Then there is no new match.
  */
 export function startGuessTurn(match, partition, guess, randomInteger) {
   const guessAction = startMainTurn(match, GuessAction);
-  match.subTurn = startGuessingResponseRound(
+  const round = startGuessingResponseRound(
     partition,
     guessAction,
     guess,
     match.players.length,
   );
-  return continueGuessTurn(match, partition, randomInteger);
+  return continueGuessTurn(
+    { ...match, subTurn: round },
+    partition,
+    randomInteger,
+  );
 }
 
 /**
  * The response of the player who is asked now.
  *
  * @example
- * respondToGuess(match, partition, { type: "Skip" }, randomInteger);
+ * match = respondToGuess(match, partition, { type: "Skip" }, randomInteger);
  *
- * @param {Match} match Changed in place.
+ * @param {Match} match Not changed.
  * @param {Partition} partition
  * @param {Response} response
  * @param {RandomInteger} randomInteger
- * @returns {Match}
+ * @returns {Match} A new match.
  * @throws {Error} When nobody has guessed.
- * @throws {InvalidResponse} Before anything changes.
+ * @throws {InvalidResponse} Then there is no new match.
  */
 export function respondToGuess(match, partition, response, randomInteger) {
   if (match.subTurn === null) {
@@ -277,8 +301,12 @@ export function respondToGuess(match, partition, response, randomInteger) {
       `there is no guess to respond to: expected an open sub turn, got ${match.subTurn}`,
     );
   }
-  playGuessingResponseTurn(match.subTurn, partition, response);
-  return continueGuessTurn(match, partition, randomInteger);
+  const round = playGuessingResponseTurn(match.subTurn, partition, response);
+  return continueGuessTurn(
+    { ...match, subTurn: round },
+    partition,
+    randomInteger,
+  );
 }
 
 /**
@@ -351,36 +379,50 @@ function startMainTurn(match, kind) {
 
 /**
  * Runs after the guess and after each response, until a player must respond or
- * the sub turn is over.
+ * the sub turn is over. Exported for its test only (U5); clients use
+ * `startGuessTurn` and `respondToGuess`.
  *
- * @param {Match} match Changed in place.
+ * @example
+ * continueGuessTurn(match, partition, randomInteger).subTurn;
+ *
+ * @param {Match} match Not changed. Its sub turn is open.
  * @param {Partition} partition
  * @param {RandomInteger} randomInteger
- * @returns {Match}
+ * @returns {Match} A new match.
  */
-function continueGuessTurn(match, partition, randomInteger) {
-  while (!isGuessingResponseRoundOver(match.subTurn)) {
-    const responder = playerAt(match, currentResponder(match.subTurn));
+export function continueGuessTurn(match, partition, randomInteger) {
+  let round = match.subTurn;
+  while (!isGuessingResponseRoundOver(round)) {
+    const responder = playerAt(match, currentResponder(round));
     const isEliminated = responder.status === PlayerStatus.Eliminated;
     if (moveSubmitter(isEliminated) === MoveSubmitter.Actor) {
-      return match;
+      return { ...match, subTurn: round };
     }
-    const response = randomResponse(match.subTurn, partition, randomInteger);
-    playGuessingResponseTurn(match.subTurn, partition, response);
+    const response = randomResponse(round, partition, randomInteger);
+    round = playGuessingResponseTurn(round, partition, response);
   }
-  return finishGuessTurn(match);
+  return finishGuessTurn(match, round);
 }
 
 /**
- * @param {Match} match Changed in place.
- * @returns {Match}
+ * @param {Match} match Not changed.
+ * @param {GuessingResponseRound} round The finished round of its guess.
+ * @returns {Match} A new match.
  */
-function finishGuessTurn(match) {
-  const { guessAction, guess } = match.subTurn;
-  const outcome = outcomeOfGuessingResponseRound(match.subTurn);
-  match.playedTurns.push({ action: guessAction, move: guess, outcome });
-  match.subTurn = null;
-  return advanceTurn(match);
+function finishGuessTurn(match, round) {
+  const { guessAction, guess } = round;
+  const outcome = outcomeOfGuessingResponseRound(round);
+  const turn = { action: guessAction, move: guess, outcome };
+  return advanceTurn(withPlayedTurn({ ...match, subTurn: null }, turn));
+}
+
+/**
+ * @param {Match} match Not changed.
+ * @param {PlayedTurn} turn
+ * @returns {Match} A new match that also keeps this turn.
+ */
+function withPlayedTurn(match, turn) {
+  return { ...match, playedTurns: [...match.playedTurns, turn] };
 }
 
 /** @param {Match} match */
@@ -417,12 +459,36 @@ function assertViewer(playerSet, viewerPosition) {
   }
 }
 
-/** @param {Match} match */
+/**
+ * After an incorrect answer: the last active player wins, or the turn passes.
+ *
+ * @param {Match} match Not changed. It is still the eliminated player's turn.
+ * @returns {Match} A new match.
+ */
+function eliminateCurrentPlayer(match) {
+  const afterElimination = matchWithStatus(
+    match,
+    match.currentPosition,
+    PlayerStatus.Eliminated,
+  );
+  return (
+    crownLastActivePlayer(afterElimination) ?? advanceTurn(afterElimination)
+  );
+}
+
+/**
+ * The last active player wins at once, without answering (D6).
+ *
+ * @param {Match} match Not changed. Nobody in it is a Winner.
+ * @returns {Match | null} A new match with that winner, or null when several
+ *   players are still active.
+ */
 function crownLastActivePlayer(match) {
   const active = match.players.filter(
     (player) => player.status === PlayerStatus.Active,
   );
-  if (outcomeForRemainingPlayers(active.length) === FinalAnswerOutcome.Won) {
-    active[0].status = PlayerStatus.Winner;
+  if (outcomeForRemainingPlayers(active.length) !== FinalAnswerOutcome.Won) {
+    return null;
   }
+  return matchWithStatus(match, active[0].position, PlayerStatus.Winner);
 }

@@ -111,11 +111,11 @@ function announceRound(partition, guess, terminal) {
  * @returns {Promise<boolean>} False when input ended.
  */
 async function playResponseTurns(state, { terminal, randomInteger }) {
-  const { partition, round } = state;
-  while (!isGuessingResponseRoundOver(round)) {
-    const position = currentResponder(round);
+  const { partition } = state;
+  while (!isGuessingResponseRoundOver(state.round)) {
+    const position = currentResponder(state.round);
     if (position !== CLIENT_POSITION) {
-      const response = randomResponse(round, partition, randomInteger);
+      const response = randomResponse(state.round, partition, randomInteger);
       playAndReport(state, position, response, terminal);
     } else if (!(await playClientResponseTurn(state, terminal))) {
       return false;
@@ -169,15 +169,24 @@ function tryResponse(state, response, terminal) {
 }
 
 /**
- * @param {PlayState} state
+ * Keeps the new round the engine gives, in the client's own state.
+ *
+ * @param {PlayState} state Its round is replaced.
  * @param {number} position
  * @param {Response} response
  * @param {Terminal} terminal
  */
-function playAndReport({ partition, round }, position, response, terminal) {
-  playGuessingResponseTurn(round, partition, response);
+function playAndReport(state, position, response, terminal) {
+  state.round = playGuessingResponseTurn(
+    state.round,
+    state.partition,
+    response,
+  );
   terminal.print(
-    text(responseKey(round, response), { position, item: response.item }),
+    text(responseKey(state.round, response), {
+      position,
+      item: response.item,
+    }),
   );
 }
 

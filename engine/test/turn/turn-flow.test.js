@@ -1,4 +1,4 @@
-// Main turns, cases F, M, V, I and P: prototype/deliverable3/interaction4/turn/turn-flow
+// Main turns, cases F, M, V, U, I and P: prototype/deliverable4/interaction1/turn/turn-flow
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -15,12 +15,17 @@ import {
   GuessingResponseAction,
   InvalidResponse,
 } from "../../src/action/guessing-response/guessing-response.js";
+import { startMainAction } from "../../src/action/action.js";
 import { pickRandomItems } from "../../src/shared/randomness.js";
-import { currentResponder } from "../../src/turn/sub-turn.js";
+import {
+  currentResponder,
+  startGuessingResponseRound,
+} from "../../src/turn/sub-turn.js";
 import {
   InvalidMainAction,
   PlayerStatus,
   advanceTurn,
+  continueGuessTurn,
   currentPlayer,
   isMatchOver,
   matchSeenBy,
@@ -30,7 +35,7 @@ import {
   startGuessTurn,
   startMatch,
 } from "../../src/turn/turn-flow.js";
-import { guessTurn } from "../support/matches.js";
+import { guessTurn, guessTurns } from "../support/matches.js";
 import { partitionOf, tenItems } from "../support/partitions.js";
 import { show, skip } from "../support/player-sets.js";
 
@@ -93,13 +98,14 @@ describe("turns with a Final Answer", () => {
   test("F4 advanceTurn skips eliminated players and keeps the order", () => {
     const match = withEliminated(3, 1);
     match.currentPosition = 2;
-    assert.equal(current(advanceTurn(match)), 3);
-    assert.equal(current(advanceTurn(match)), 2);
+    const next = advanceTurn(match);
+    assert.equal(current(next), 3);
+    assert.equal(current(advanceTurn(next)), 2);
   });
 
   test("F5 the last position wins without being asked", () => {
-    const match = answer(startMatch(3), incorrect);
-    answer(match, pickRandomItems([1, 3, 9], 2, lowest));
+    const afterFirst = answer(startMatch(3), incorrect);
+    const match = answer(afterFirst, pickRandomItems([1, 3, 9], 2, lowest));
     assert.deepEqual(statusesOf(match), [Eliminated, Eliminated, Winner]);
     assert.equal(isMatchOver(match), true);
   });
@@ -136,19 +142,16 @@ describe("turns with a guess", () => {
   });
 
   test("M3 guessing the Final Answer Set wins nothing", () => {
-    const match = guess(startMatch(3), [1, 2]);
-    respond(respond(match, skip), skip);
+    const match = respond(respond(guess(startMatch(3), [1, 2]), skip), skip);
     assert.equal(match.playedTurns[0].outcome.shownBy, null);
     assert.equal(isMatchOver(match), false);
     assert.equal(current(match), 2);
   });
 
   test("M4 the turns go around", () => {
-    const match = startMatch(3);
-    for (let turn = 0; turn < 3; turn += 1) {
-      guessTurn(match, P, [9, 10]);
-    }
+    const match = guessTurns(startMatch(3), P, [9, 10], 3);
     assert.equal(current(match), 1);
+    assert.equal(match.playedTurns.length, 3);
   });
 
   test("M5 the engine responds for an eliminated player", () => {
@@ -188,10 +191,10 @@ describe("turns with a guess", () => {
       [7, 8],
       [9, 10],
     );
-    const match = withEliminated(4, 1, 2);
-    match.currentPosition = 3;
-    startGuessTurn(match, partition, [5, 1], lowest);
-    respondToGuess(match, partition, skip, lowest);
+    const given = withEliminated(4, 1, 2);
+    given.currentPosition = 3;
+    const asked = startGuessTurn(given, partition, [5, 1], lowest);
+    const match = respondToGuess(asked, partition, skip, lowest);
     const [turn] = match.playedTurns;
     assert.deepEqual(turn.outcome.skippedBy, [4, 1]);
     assert.equal(turn.outcome.shownBy, 2);
@@ -215,43 +218,34 @@ describe("both main actions in one match", () => {
   });
 
   test("M11 eliminated players are skipped", () => {
-    const match = eliminatedAfterAGuess();
-    guessTurn(match, P, [9, 10]);
-    guessTurn(match, P, [9, 10]);
+    const match = guessTurns(eliminatedAfterAGuess(), P, [9, 10], 2);
     assert.equal(current(match), 3);
   });
 
   test("M12 after the last position comes the first", () => {
-    const match = guessTurn(startMatch(3), P, [9, 10]);
-    guessTurn(match, P, [9, 10]);
-    answer(match, incorrect);
+    const match = answer(guessTurns(startMatch(3), P, [9, 10], 2), incorrect);
     assert.equal(match.players[2].status, Eliminated);
     assert.equal(current(match), 1);
   });
 
   test("M13 a match can be won after many turns", () => {
-    const match = startMatch(3);
-    for (let turn = 0; turn < 6; turn += 1) {
-      guessTurn(match, P, [9, 10]);
-    }
-    answer(match, [1, 2]);
+    const match = answer(guessTurns(startMatch(3), P, [9, 10], 6), [1, 2]);
     assert.deepEqual(statusesOf(match), [Winner, Active, Active]);
     assert.equal(match.playedTurns.length, 7);
   });
 
   test("M14 in the smallest game the other wins at once", () => {
     const smallest = partitionOf([1, 2, 3], [1], [2], [3]);
-    const match = guessTurn(startMatch(2), smallest, [1]);
-    guessTurn(match, smallest, [1]);
-    answer(match, [3], smallest);
+    const match = answer(
+      guessTurns(startMatch(2), smallest, [1], 2),
+      [3],
+      smallest,
+    );
     assert.deepEqual(statusesOf(match), [Eliminated, Winner]);
   });
 
   test("M15 there is no limit of turns", () => {
-    const match = startMatch(3);
-    for (let turn = 0; turn < 300; turn += 1) {
-      guessTurn(match, P, [9, 10]);
-    }
+    const match = guessTurns(startMatch(3), P, [9, 10], 300);
     assert.equal(isMatchOver(match), false);
     assert.equal(match.playedTurns.length, 300);
   });
@@ -272,8 +266,7 @@ describe("who knows what", () => {
   });
 
   test("V2 the shown item is hidden from the others", () => {
-    const match = respond(guess(startMatch(3), [7, 9]), skip);
-    respond(match, show(7));
+    const match = respond(respond(guess(startMatch(3), [7, 9]), skip), show(7));
     const turns = views(match).map((view) => view.playedTurns[0]);
     assert.deepEqual(
       turns.map((turn) => turn.outcome.shownItem),
@@ -331,6 +324,81 @@ describe("who knows what", () => {
     view.globalItemSet.push(11);
     assert.deepEqual(structuredClone(match), before);
     assert.deepEqual(matchSeenBy(match, P, 1).playerSet, [3, 4]);
+  });
+});
+
+describe("the match passed in stays as it was", () => {
+  /** Calls `move` on `match`, checks that `match` did not change, and returns the result. */
+  function unchangedBy(match, move) {
+    const before = structuredClone(match);
+    const after = move(match);
+    assert.deepEqual(match, before);
+    return after;
+  }
+
+  test("U1 advanceTurn gives a new match", () => {
+    const match = withEliminated(3, 1);
+    match.currentPosition = 2;
+    const after = unchangedBy(match, advanceTurn);
+    assert.equal(current(after), 3);
+    assert.equal(current(match), 2);
+  });
+
+  test("U2 a Final Answer gives a new match", () => {
+    const match = startMatch(3);
+    const after = unchangedBy(match, (given) =>
+      playFinalAnswerTurn(given, P, incorrect),
+    );
+    assert.deepEqual(statusesOf(after), [Eliminated, Active, Active]);
+    assert.equal(after.playedTurns.length, 1);
+    assert.equal(current(after), 2);
+    assert.deepEqual(statusesOf(match), [Active, Active, Active]);
+    assert.deepEqual(match.playedTurns, []);
+    assert.equal(current(match), 1);
+  });
+
+  test("U3 a guess gives a new match", () => {
+    const match = startMatch(3);
+    const after = unchangedBy(match, (given) =>
+      startGuessTurn(given, P, [5, 7], lowest),
+    );
+    assert.equal(currentResponder(after.subTurn), 2);
+    assert.equal(match.subTurn, null);
+  });
+
+  test("U4 a response gives a new match", () => {
+    const match = guess(startMatch(3), [7, 9]);
+    const after = unchangedBy(match, (given) => respond(given, skip));
+    assert.deepEqual(after.subTurn.responses, [
+      { position: 2, response: skip },
+    ]);
+    assert.equal(currentResponder(after.subTurn), 3);
+    assert.deepEqual(match.subTurn.responses, []);
+    assert.equal(currentResponder(match.subTurn), 2);
+  });
+
+  test("U5 continueGuessTurn gives a new match", () => {
+    const guessAction = startMainAction(GuessAction, 1, false);
+    const match = withEliminated(3, 2);
+    match.subTurn = startGuessingResponseRound(P, guessAction, [5, 9], 3);
+    const after = unchangedBy(match, (given) =>
+      continueGuessTurn(given, P, lowest),
+    );
+    assert.equal(after.playedTurns[0].outcome.shownItem, 5);
+    assert.equal(after.subTurn, null);
+    assert.equal(current(after), 3);
+    assert.deepEqual(match.subTurn.responses, []);
+    assert.deepEqual(match.playedTurns, []);
+  });
+
+  test("U6 a move can be tried without spoiling the match", () => {
+    const match = startMatch(3);
+    const guessed = unchangedBy(match, (given) => guess(given, [5, 7]));
+    const answered = unchangedBy(match, (given) => answer(given, [1, 2]));
+    assert.equal(currentResponder(guessed.subTurn), 2);
+    assert.deepEqual(statusesOf(guessed), [Active, Active, Active]);
+    assert.deepEqual(statusesOf(answered), [Winner, Active, Active]);
+    assert.equal(answered.subTurn, null);
   });
 });
 

@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable3/interaction4/turn/sub-turn
+// Spec: prototype/deliverable4/interaction1/turn/sub-turn
 // The responses to one guess, one player at a time, until an item is shown or
 // everyone has skipped. It does not know who is eliminated.
 import { outcomeOfGuess, requiredResponses } from "../action/guess/guess.js";
@@ -109,23 +109,24 @@ export function currentResponder(round) {
 }
 
 /**
- * Applies the current player's response. A skip passes the turn.
+ * Applies the current player's response. A skip passes the turn. It gives a
+ * new round, and the round passed in stays as it was (D63).
  *
  * @example
- * playGuessingResponseTurn(round, partition, { type: "Skip" });
+ * round = playGuessingResponseTurn(round, partition, { type: "Skip" });
  *
- * @param {GuessingResponseRound} round Changed in place.
+ * @param {GuessingResponseRound} round Not changed.
  * @param {Partition} partition Holds the Player Sets.
  * @param {Response} response
- * @returns {GuessingResponseRound}
+ * @returns {GuessingResponseRound} The round with this response added.
  * @throws {Error} When the round is over or the player has no Player Set.
- * @throws {InvalidResponse} Before anything changes.
+ * @throws {InvalidResponse} Then there is no new round.
  */
 export function playGuessingResponseTurn(round, partition, response) {
   const position = currentResponder(round);
   const accepted = acceptResponse(partition, position, round.guess, response);
-  round.responses.push({ position, response: accepted });
-  return round;
+  const responses = [...round.responses, { position, response: accepted }];
+  return { ...round, responses };
 }
 
 /**

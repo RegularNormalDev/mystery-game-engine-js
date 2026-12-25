@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable3/interaction4/config/isolated-config
+// Spec: prototype/deliverable4/interaction1/config/isolated-config
 // What the flows of isolated-config share: their result.
 import { ScenarioStatus } from "../scenario-status.js";
 

@@ -55,7 +55,7 @@ Claude Code can also test the client through the Playwright MCP server defined i
 
 ## The `prototype/` folder
 
-`prototype/` is a git submodule that points to the `delivery3` branch of the prototype repository. Its pseudocode is the source of truth: change rules there first, then implement them here.
+`prototype/` is a git submodule that points to the `delivery4` branch of the prototype repository. Its pseudocode is the source of truth: change rules there first, then implement them here.
 
 ## Clone
 

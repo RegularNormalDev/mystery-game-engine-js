@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable3/interaction4/config/isolated-config, final answer flow
+// Spec: prototype/deliverable4/interaction1/config/isolated-config, final answer flow
 // Builds and runs one match. It holds no game rules of its own.
 import { invalidResult, scenarioResult } from "./isolated-config-common.js";
 import {
@@ -85,12 +85,11 @@ export function runFinalAnswerScenario(config, randomInteger) {
     randomInteger,
   );
   const draw = finalAnswerDrawer(globalItemSet, config, randomInteger);
-  const match = startMatch(config.playerCount);
-  const reason = playClientFinalAnswerTurn(match, partition, config);
-  if (reason !== null) {
-    return invalidResult(reason);
+  const played = playClientFinalAnswerTurn(partition, config);
+  if (played.reason !== null) {
+    return invalidResult(played.reason);
   }
-  playOpponentFinalAnswerTurns(match, partition, draw);
+  const match = playOpponentFinalAnswerTurns(played.match, partition, draw);
   return completedFinalAnswerMatch(match, partition);
 }
 
@@ -123,35 +122,43 @@ function partitionWithFinalAnswerSet(globalItemSet, config, randomInteger) {
 }
 
 /**
- * Position 1 is the client, and the only player whose answer can be invalid.
+ * Starts the match and plays its first turn. Position 1 is the client, and the
+ * only player whose answer can be invalid.
  *
- * @param {Match} match Changed in place.
  * @param {Partition} partition
  * @param {FinalAnswerConfig} config
- * @returns {string | null} Why the answer cannot be judged, if it cannot.
+ * @returns {{ match: Match, reason: null } | { match: null, reason: string }}
+ *   The match after the answer, or why the answer cannot be judged.
  */
-function playClientFinalAnswerTurn(match, partition, config) {
+function playClientFinalAnswerTurn(partition, config) {
   const { items } = findSubset(partition, SubsetKind.FinalAnswerSet);
+  const match = startMatch(config.playerCount);
   try {
-    playFinalAnswerTurn(match, partition, config.clientAnswerFor([...items]));
-    return null;
+    const answer = config.clientAnswerFor([...items]);
+    return {
+      match: playFinalAnswerTurn(match, partition, answer),
+      reason: null,
+    };
   } catch (error) {
     if (!(error instanceof InvalidFinalAnswer)) {
       throw error;
     }
-    return error.reason;
+    return { match: null, reason: error.reason };
   }
 }
 
 /**
- * @param {Match} match Changed in place.
+ * @param {Match} match Not changed.
  * @param {Partition} partition
  * @param {() => Item[]} drawAnswer
+ * @returns {Match} The match once it is over.
  */
 function playOpponentFinalAnswerTurns(match, partition, drawAnswer) {
-  while (!isMatchOver(match)) {
-    playFinalAnswerTurn(match, partition, drawAnswer());
+  let current = match;
+  while (!isMatchOver(current)) {
+    current = playFinalAnswerTurn(current, partition, drawAnswer());
   }
+  return current;
 }
 
 /**

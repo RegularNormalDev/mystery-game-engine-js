@@ -159,7 +159,7 @@ async function playClientFinalAnswerTurn(state, { terminal }) {
 function tryFinalAnswerTurn(state, answer, terminal) {
   const position = currentPlayer(state.match).position;
   try {
-    playFinalAnswerTurn(state.match, state.partition, answer);
+    state.match = playFinalAnswerTurn(state.match, state.partition, answer);
   } catch (error) {
     if (!(error instanceof InvalidFinalAnswer)) {
       throw error;
@@ -176,15 +176,15 @@ function tryFinalAnswerTurn(state, answer, terminal) {
  * @param {CommandContext} context
  */
 function playOpponentFinalAnswerTurns(state, { terminal, randomInteger }) {
-  const { partition, finalAnswerSet, match } = state;
-  while (!isMatchOver(match)) {
-    const position = currentPlayer(match).position;
+  const { partition, finalAnswerSet } = state;
+  while (!isMatchOver(state.match)) {
+    const position = currentPlayer(state.match).position;
     const answer = pickRandomItems(
       partition.globalItemSet,
       finalAnswerSet.length,
       randomInteger,
     );
-    playFinalAnswerTurn(match, partition, answer);
+    state.match = playFinalAnswerTurn(state.match, partition, answer);
     reportTurn(state, position, answer, terminal);
   }
 }

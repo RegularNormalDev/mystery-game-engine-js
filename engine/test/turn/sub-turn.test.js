@@ -1,4 +1,4 @@
-// Guessing response round, cases G, I and P: prototype/deliverable3/interaction4/turn/sub-turn
+// Guessing response round, cases G, I and P: prototype/deliverable4/interaction1/turn/sub-turn
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -25,9 +25,9 @@ function start(guess, guesser = 1, playerCount = 4, partition = P) {
 }
 
 function play(guess, ...responses) {
-  const round = start(guess);
+  let round = start(guess);
   for (const response of responses) {
-    playGuessingResponseTurn(round, P, response);
+    round = playGuessingResponseTurn(round, P, response);
   }
   return round;
 }
@@ -120,6 +120,18 @@ describe("a random response", () => {
   });
 });
 
+describe("the round passed in stays as it was", () => {
+  test("G14 a response gives a new round", () => {
+    const round = start([7, 1]);
+    const before = structuredClone(round);
+    const after = playGuessingResponseTurn(round, P, skip);
+    assert.deepEqual(after.responses, [{ position: 2, response: skip }]);
+    assert.equal(currentResponder(after), 3);
+    assert.deepEqual(round, before);
+    assert.equal(currentResponder(round), 2);
+  });
+});
+
 describe("invalid input", () => {
   const rejected = [
     ["I2 a refused skip", [5, 1], skip],
@@ -163,9 +175,9 @@ describe("precondition failures", () => {
   });
 
   test("P6 a player without a Player Set cannot respond", () => {
-    const round = start([1, 3], 1, 5);
+    let round = start([1, 3], 1, 5);
     for (let turn = 0; turn < 3; turn += 1) {
-      playGuessingResponseTurn(round, P, skip);
+      round = playGuessingResponseTurn(round, P, skip);
     }
     assert.throws(() => playGuessingResponseTurn(round, P, skip), {
       message: /no Player Set.*position 5/,

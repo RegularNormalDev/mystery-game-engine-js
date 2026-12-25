@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable3/interaction4/action
+// Spec: prototype/deliverable4/interaction1/action
 // What every action has in common: who must act, who submits the move, whether
 // there is a choice and what is required next. It never looks inside a move, so
 // a new kind of action needs no change here.

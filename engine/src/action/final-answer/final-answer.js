@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable3/interaction4/final-answer
+// Spec: prototype/deliverable4/interaction1/final-answer
 import { ActionOrigin } from "../action.js";
 import {
   SubsetKind,

@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable3/interaction4/config/isolated-config, both guess flows
+// Spec: prototype/deliverable4/interaction1/config/isolated-config, both guess flows
 // Plays one guess: in one flow the client responds to it, in the other the
 // client makes it. It holds no game rules of its own.
 import { invalidResult, scenarioResult } from "./isolated-config-common.js";
@@ -114,23 +114,26 @@ function playGuess(config, partition, guess, randomInteger) {
     guess,
     config.playerCount,
   );
-  playResponses(round, config, partition, randomInteger);
-  return outcomeOfGuessingResponseRound(round);
+  const finished = playResponses(round, config, partition, randomInteger);
+  return outcomeOfGuessingResponseRound(finished);
 }
 
 /**
  * @param {import("../../turn/sub-turn.js").GuessingResponseRound} round
- *   Changed in place until it is over.
+ *   Not changed.
  * @param {GuessingResponseConfig | GuessConfig} config
  * @param {Partition} partition
  * @param {RandomInteger} randomInteger
+ * @returns {import("../../turn/sub-turn.js").GuessingResponseRound} The round once it is over.
  * @throws {InvalidResponse} When the client's response is refused.
  */
 function playResponses(round, config, partition, randomInteger) {
-  while (!isGuessingResponseRoundOver(round)) {
-    const response = nextResponse(round, config, partition, randomInteger);
-    playGuessingResponseTurn(round, partition, response);
+  let current = round;
+  while (!isGuessingResponseRoundOver(current)) {
+    const response = nextResponse(current, config, partition, randomInteger);
+    current = playGuessingResponseTurn(current, partition, response);
   }
+  return current;
 }
 
 /**

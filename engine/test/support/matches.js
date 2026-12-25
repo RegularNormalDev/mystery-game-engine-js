@@ -12,12 +12,21 @@ const lowest = (low) => low;
 /** The current player guesses, and each asked player shows their first match. */
 export function guessTurn(match, partition, guess) {
   const chosen = { kind: GuessAction, move: guess };
-  playMainAction(match, partition, chosen, lowest);
-  while (match.subTurn !== null) {
-    const position = currentResponder(match.subTurn);
+  let after = playMainAction(match, partition, chosen, lowest);
+  while (after.subTurn !== null) {
+    const position = currentResponder(after.subTurn);
     const matching = matchingItems(partition, position, guess);
     const [response] = allowedResponses(matching);
-    respondToGuess(match, partition, response, lowest);
+    after = respondToGuess(after, partition, response, lowest);
   }
-  return match;
+  return after;
+}
+
+/** Plays `turns` guess turns of `guess`, each on the match the one before returned. */
+export function guessTurns(match, partition, guess, turns) {
+  let after = match;
+  for (let turn = 0; turn < turns; turn += 1) {
+    after = guessTurn(after, partition, guess);
+  }
+  return after;
 }
