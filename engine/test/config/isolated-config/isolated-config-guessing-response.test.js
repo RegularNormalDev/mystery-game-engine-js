@@ -1,5 +1,5 @@
 // Guessing response flow, cases G, GI, R3 and R4:
-// prototype/deliverable4/interaction2/config/isolated-config
+// prototype/deliverable4/interaction3/config/isolated-config
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 

@@ -5,6 +5,18 @@ import { test } from "node:test";
 import * as engine from "mystery-game-engine";
 
 const publicApi = [
+  "IsolatedRole",
+  "completeGame",
+  "isolatedGame",
+  "setSizesOf",
+  "validateGameSettings",
+  "positionOfPlayer",
+  "sendMove",
+  "startGameSession",
+  "viewFor",
+  "availableMainActions",
+  "InvalidMove",
+  "validateMainAction",
   "FinalAnswerAction",
   "FinalAnswerOutcome",
   "FinalAnswerCorrectness",

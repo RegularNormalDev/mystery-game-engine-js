@@ -1,6 +1,8 @@
-// Cases T, I, P and A: prototype/deliverable4/interaction2/guessing-response
+// Cases T, I, P and A: prototype/deliverable4/interaction3/guessing-response
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+
+import { InvalidMove as GenericInvalidMove } from "../../../src/action/action.js";
 
 import {
   InvalidResponse,
@@ -185,5 +187,18 @@ describe("as an action", () => {
       () => startMainAction(GuessingResponseAction, 1, false),
       /must be Main/,
     );
+  });
+});
+
+describe("the error contract", () => {
+  test("InvalidResponse is an InvalidMove that gives its reason", () => {
+    const error = new InvalidResponse(
+      "a matching item must be shown",
+      { type: "Skip" },
+      [4],
+    );
+    assert.ok(error instanceof GenericInvalidMove);
+    assert.equal(typeof error.reason, "string");
+    assert.equal(error.name, "InvalidResponse");
   });
 });

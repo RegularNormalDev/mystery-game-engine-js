@@ -1,4 +1,4 @@
-// Cases G, R, E, U, I and P: prototype/deliverable4/interaction2/turn/sub-turn
+// Cases G, R, E, U, I and P: prototype/deliverable4/interaction3/turn/sub-turn
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 

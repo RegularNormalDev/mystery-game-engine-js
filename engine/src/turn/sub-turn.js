@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction2/turn/sub-turn
+// Spec: prototype/deliverable4/interaction3/turn/sub-turn
 // The other players do a chained action, one at a time, until a move ends it
 // or everyone has acted. It is the same for every chained action: the kind
 // says which moves are allowed and which end it (D80). It receives its order

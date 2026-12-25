@@ -1,5 +1,5 @@
 // Final answer flow, cases T, I and R1 to R2:
-// prototype/deliverable4/interaction2/config/isolated-config
+// prototype/deliverable4/interaction3/config/isolated-config
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -169,7 +169,8 @@ describe("scale runs", () => {
     const report = scale(new SeededRandomSource().randomInteger);
     assert.deepEqual(
       report.map((row) => row.reason),
-      [tooFewItems, tooFewItems, tooFewPlayers, null],
+      // The number of players is checked first (item-distribution, D89).
+      [tooFewPlayers, tooFewItems, tooFewPlayers, null],
     );
   });
 

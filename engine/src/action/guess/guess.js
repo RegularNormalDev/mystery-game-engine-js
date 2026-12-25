@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction2/guess
+// Spec: prototype/deliverable4/interaction3/guess
 // Checks a player's guess, asks the others to respond and says who may know
 // what. It never reads the items of the Final Answer Set or of a Player Set,
 // so an outcome cannot reveal them.
@@ -6,7 +6,7 @@ import {
   GuessingResponseAction,
   ResponseType,
 } from "../guessing-response/guessing-response.js";
-import { ActionOrigin } from "../action.js";
+import { ActionOrigin, InvalidMove } from "../action.js";
 import { PlayerStatus } from "../../shared/player-status.js";
 import {
   SubsetKind,
@@ -14,12 +14,17 @@ import {
   validateItems,
 } from "../../shared/item-collection.js";
 import { isInvalid } from "../../shared/verdict.js";
+import { Hidden } from "../../shared/hidden.js";
+import { pickRandomItems } from "../../shared/randomness.js";
+
+export { Hidden };
 
 /** @typedef {import("../action.js").Action} Action */
 /** @typedef {import("../../shared/item-collection.js").Item} Item */
 /** @typedef {import("../../shared/item-collection.js").Partition} Partition */
 /** @typedef {import("../guessing-response/guessing-response.js").Response} Response */
 /** @typedef {import("../action.js").PlayerMove} PlayerMove */
+/** @typedef {import("../../shared/randomness.js").RandomInteger} RandomInteger */
 /** @typedef {import("../../shared/player-status.js").Status} Status */
 /**
  * @typedef {object} GuessOutcome
@@ -37,17 +42,17 @@ import { isInvalid } from "../../shared/verdict.js";
 export const GuessAction = Object.freeze({
   origin: ActionOrigin.Main,
   requires: GuessingResponseAction,
+  // A match with only guesses would never end.
+  canEndMatch: false,
   acceptMainMove: acceptGuess,
   outcomeOf: outcomeOfGuessAction,
   statusAfter: statusAfterGuess,
   outcomeSeenBy: guessOutcomeSeenBy,
+  randomMainMove: randomGuess,
 });
 
-/** What a player sees instead of an item they may not know. */
-export const Hidden = "Hidden";
-
 /** A guess that cannot be made. It changes nothing, and nobody is asked. */
-export class InvalidGuess extends Error {
+export class InvalidGuess extends InvalidMove {
   /**
    * @example
    * new InvalidGuess("duplicate item", [3, 3], 2).reason; // "duplicate item"
@@ -59,10 +64,10 @@ export class InvalidGuess extends Error {
   constructor(reason, guess, expectedSize) {
     const received = JSON.stringify(guess);
     super(
+      reason,
       `${reason}: expected ${expectedSize} distinct global items, got ${received}`,
     );
     this.name = "InvalidGuess";
-    this.reason = reason;
   }
 }
 
@@ -243,4 +248,22 @@ function assertFinalAnswerSet(finalAnswerSet, partition) {
   throw new Error(
     `the partition has no Final Answer Set: expected a FinalAnswerSet subset, got ${received}`,
   );
+}
+
+/**
+ * A guess the Engine makes: any items of the Global Item Set, like the guess
+ * of a player, so it may bluff too. Only the size of the Final Answer Set is
+ * used, never its items.
+ *
+ * @example
+ * randomGuess(partition, (low) => low); // [1, 2]
+ *
+ * @param {Partition} partition
+ * @param {RandomInteger} randomInteger
+ * @returns {Item[]}
+ */
+export function randomGuess(partition, randomInteger) {
+  const finalAnswerSet = findSubset(partition, SubsetKind.FinalAnswerSet);
+  const size = finalAnswerSet.items.length;
+  return pickRandomItems(partition.globalItemSet, size, randomInteger);
 }

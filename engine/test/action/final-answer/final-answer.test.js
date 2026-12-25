@@ -1,4 +1,4 @@
-// Cases T, W, I, A, F and P: prototype/deliverable4/interaction2/final-answer
+// Cases T, W, I, A, F and P: prototype/deliverable4/interaction3/final-answer
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -17,13 +17,16 @@ import {
 } from "../../../src/shared/item-collection.js";
 import {
   ActionChoice,
+  InvalidMove,
   activeOrPassive,
   requiredActions,
   startMainAction,
+  validateMainAction,
 } from "../../../src/action/action.js";
 import { PlayerStatus } from "../../../src/shared/player-status.js";
 import { isMatchOver } from "../../../src/match/match.js";
 import { pickRandomItems } from "../../../src/shared/randomness.js";
+import { highest, lowest } from "../../support/random-integers.js";
 import { answerOf, matchWith, playMain } from "../../support/matches.js";
 import { partitionOf, tenItems } from "../../support/partitions.js";
 
@@ -204,6 +207,26 @@ describe("as an action", () => {
   });
 });
 
+describe("when the Engine gives the Final Answer", () => {
+  test("A9 any items of the Global Item Set, of the size of the Final Answer Set", () => {
+    const answers = [lowest, highest].map((randomInteger) =>
+      FinalAnswerAction.randomMainMove(P, randomInteger),
+    );
+    assert.deepEqual(answers, [
+      [1, 2, 3],
+      [9, 1, 2],
+    ]);
+    for (const answer of answers) {
+      assert.deepEqual(acceptFinalAnswer(P, answer), answer);
+    }
+  });
+
+  test("A10 a complete main action that can end a match", () => {
+    assert.equal(validateMainAction(FinalAnswerAction).status, "Valid");
+    assert.equal(FinalAnswerAction.canEndMatch, true);
+  });
+});
+
 describe("in a match", () => {
   const M = partitionOf(tenItems, [1, 2], [3, 4], [5, 6], [7, 8]);
   const answered = (match, answer, partition = M) =>
@@ -263,5 +286,14 @@ describe("in a match", () => {
     }
     assert.deepEqual(statusesOf(match), [Active, Active, Active]);
     assert.deepEqual(match.playedTurns, []);
+  });
+});
+
+describe("the error contract", () => {
+  test("InvalidFinalAnswer is an InvalidMove that gives its reason", () => {
+    const error = new InvalidFinalAnswer("empty answer", [], 2);
+    assert.ok(error instanceof InvalidMove);
+    assert.equal(typeof error.reason, "string");
+    assert.equal(error.name, "InvalidFinalAnswer");
   });
 });

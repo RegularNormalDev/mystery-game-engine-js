@@ -1,5 +1,21 @@
 // The engine's public API. Clients import "mystery-game-engine" and reach the
 // engine only through these names; everything else is internal.
+
+// A game: its settings, and the session that plays it (the one door, D86).
+export {
+  IsolatedRole,
+  completeGame,
+  isolatedGame,
+  setSizesOf,
+  validateGameSettings,
+} from "./game-settings/game-settings.js";
+export {
+  positionOfPlayer,
+  sendMove,
+  startGameSession,
+  viewFor,
+} from "./game-session/game-session.js";
+
 // Final answer: judge one answer.
 export {
   FinalAnswerAction,
@@ -30,6 +46,7 @@ export {
 // A match, its turns, and the sub turn of a main action.
 export { PlayerStatus } from "./shared/player-status.js";
 export {
+  availableMainActions,
   currentPlayer,
   drawPositions,
   isMatchOver,
@@ -58,7 +75,12 @@ export {
 } from "./turn/sub-turn.js";
 
 // Sets of items and random picks.
-export { requiredActions, startMainAction } from "./action/action.js";
+export {
+  InvalidMove,
+  requiredActions,
+  startMainAction,
+  validateMainAction,
+} from "./action/action.js";
 export {
   SubsetKind,
   createSubset,
@@ -71,7 +93,7 @@ export {
   buildGlobalItemSet,
   distributeItems,
   validateSetSizes,
-} from "./config/item-distribution.js";
+} from "./item-distribution/item-distribution.js";
 
 // Scenarios, for testing: one flow on its own, or whole matches.
 export { ScenarioStatus } from "./config/scenario-status.js";

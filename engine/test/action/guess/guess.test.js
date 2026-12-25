@@ -1,4 +1,4 @@
-// Cases T, I and P: prototype/deliverable4/interaction2/guess
+// Cases T, I and P: prototype/deliverable4/interaction3/guess
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -18,10 +18,12 @@ import {
 } from "../../../src/action/guessing-response/guessing-response.js";
 import {
   ActionChoice,
+  InvalidMove,
   activeOrPassive,
   automaticMove,
   requiredActions,
   startMainAction,
+  validateMainAction,
 } from "../../../src/action/action.js";
 import { PlayerStatus } from "../../../src/shared/player-status.js";
 import {
@@ -34,6 +36,7 @@ import {
   threePlayerPartition,
 } from "../../support/partitions.js";
 import { show, skip } from "../../support/player-sets.js";
+import { highest, lowest } from "../../support/random-integers.js";
 import {
   guessOf,
   matchWith,
@@ -185,6 +188,34 @@ describe("as a main action", () => {
       GuessAction.outcomeSeenBy(outcomeT9(), 2),
       guessOutcomeSeenBy(outcomeT9(), 2),
     );
+  });
+});
+
+describe("when the Engine makes the guess", () => {
+  test("T22 any items of the Global Item Set", () => {
+    const guesses = [lowest, highest].map((randomInteger) =>
+      GuessAction.randomMainMove(P, randomInteger),
+    );
+    assert.deepEqual(guesses, [
+      [1, 2],
+      [10, 1],
+    ]);
+    for (const guess of guesses) {
+      assert.deepEqual(acceptGuess(P, guess), guess);
+    }
+  });
+
+  test("T23 the size follows the Final Answer Set", () => {
+    // Neither end, so the size does not come from the lowest or highest pick.
+    const random = (low, high) => Math.floor((low + high) / 2);
+    const guess = GuessAction.randomMainMove(Q, random);
+    assert.equal(new Set(guess).size, 3);
+    assert.ok(guess.every((item) => tenItems.includes(item)));
+  });
+
+  test("T24 a complete main action that cannot end a match", () => {
+    assert.equal(validateMainAction(GuessAction).status, "Valid");
+    assert.equal(GuessAction.canEndMatch, false);
   });
 });
 
@@ -397,5 +428,14 @@ describe("precondition failures", () => {
   test("P6 the guesser does not respond", () => {
     const responses = [playerResponse(2, skip), playerResponse(1, show(3))];
     assert.throws(judge([3, 4], responses), inOrder);
+  });
+});
+
+describe("the error contract", () => {
+  test("InvalidGuess is an InvalidMove that gives its reason", () => {
+    const error = new InvalidGuess("duplicate item", [3, 3], 2);
+    assert.ok(error instanceof InvalidMove);
+    assert.equal(typeof error.reason, "string");
+    assert.equal(error.name, "InvalidGuess");
   });
 });

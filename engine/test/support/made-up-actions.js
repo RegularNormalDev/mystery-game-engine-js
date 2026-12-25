@@ -1,28 +1,48 @@
 // Made-up action kinds, so the cases of match, sub-turn and main-turn do not
-// depend on a real action (prototype/deliverable4/interaction2).
-import { ActionOrigin } from "../../src/action/action.js";
+// depend on a real action (prototype/deliverable4/interaction3).
+import { ActionOrigin, InvalidMove } from "../../src/action/action.js";
 import { PlayerStatus } from "../../src/shared/player-status.js";
 
-/** What a made-up kind raises for a move it does not allow. */
-export class InvalidMove extends Error {
+export { InvalidMove };
+
+/** Its own error, more specific, like InvalidGuess: it follows the contract of InvalidMove. */
+export class InvalidReply extends InvalidMove {
   /** @param {unknown} move */
   constructor(move) {
-    super(`this move is not allowed: got ${JSON.stringify(move)}`);
-    this.name = "InvalidMove";
-    this.reason = "this move is not allowed";
+    super(
+      "this reply is not allowed",
+      `this reply is not allowed: got ${JSON.stringify(move)}`,
+    );
+    this.name = "InvalidReply";
   }
 }
 
 /**
  * @param {unknown[]} allowed
  * @param {unknown} move
+ * @param {new (move: unknown) => InvalidMove} [Refused]
  */
-function acceptOneOf(allowed, move) {
+function acceptOneOf(allowed, move, Refused = RefusedMove) {
   if (!allowed.includes(move)) {
-    throw new InvalidMove(move);
+    throw new Refused(move);
   }
   return move;
 }
+
+/** What a made-up main kind raises for a move it does not allow. */
+class RefusedMove extends InvalidMove {
+  /** @param {unknown} move */
+  constructor(move) {
+    super(
+      "this move is not allowed",
+      `this move is not allowed: got ${JSON.stringify(move)}`,
+    );
+  }
+}
+
+/** The first of these moves for the lowest random number. */
+const randomOneOf = (moves) => (partition, randomInteger) =>
+  moves[randomInteger(0, moves.length - 1)];
 
 const seenByEveryone = (outcome) => outcome;
 
@@ -33,7 +53,11 @@ export const Reply = Object.freeze({
   allowedMoves: (partition, position) =>
     position === 4 ? ["a"] : ["a", "b", "end"],
   acceptChainedMove: (partition, position, mainMove, move) =>
-    acceptOneOf(Reply.allowedMoves(partition, position, mainMove), move),
+    acceptOneOf(
+      Reply.allowedMoves(partition, position, mainMove),
+      move,
+      InvalidReply,
+    ),
   endsSubTurn: (move) => move === "end",
 });
 
@@ -47,6 +71,8 @@ const statusOfDeclare = {
 export const Declare = Object.freeze({
   origin: ActionOrigin.Main,
   requires: null,
+  canEndMatch: true,
+  randomMainMove: randomOneOf(["stay", "win", "lose"]),
   acceptMainMove: (partition, move) =>
     acceptOneOf(["win", "lose", "stay"], move),
   outcomeOf: (partition, action, move) => move,
@@ -58,6 +84,8 @@ export const Declare = Object.freeze({
 export const Ask = Object.freeze({
   origin: ActionOrigin.Main,
   requires: Reply,
+  canEndMatch: false,
+  randomMainMove: randomOneOf(["m"]),
   acceptMainMove: (partition, move) => acceptOneOf(["m"], move),
   outcomeOf: (partition, action, move, required, moves) =>
     moves.map((done) => done.move),
@@ -69,6 +97,8 @@ export const Ask = Object.freeze({
 export const Dare = Object.freeze({
   origin: ActionOrigin.Main,
   requires: Reply,
+  canEndMatch: true,
+  randomMainMove: randomOneOf(["m"]),
   acceptMainMove: (partition, move) => acceptOneOf(["m"], move),
   outcomeOf: (partition, action, move, required, moves) =>
     moves.some((done) => done.move === "end") ? "win" : "lose",

@@ -1,4 +1,4 @@
-// Cases T and P: prototype/deliverable4/interaction2/action
+// Cases T, I and P: prototype/deliverable4/interaction3/action
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -11,7 +11,9 @@ import {
   moveSubmitter,
   requiredActions,
   startMainAction,
+  validateMainAction,
 } from "../../src/action/action.js";
+import * as complete from "../support/made-up-actions.js";
 import { ScriptedRandomSource } from "../support/random-sources.js";
 
 // Made-up kinds, so no case depends on a real action.
@@ -96,6 +98,66 @@ describe("who submits the move", () => {
       automaticMove(moves, source.randomInteger);
       assert.equal(source.calls, 1);
     }
+  });
+});
+
+describe("a kind that a client wrote", () => {
+  const isValid = (kind) => validateMainAction(kind).status === "Valid";
+  const without = (kind, name) =>
+    Object.fromEntries(Object.entries(kind).filter(([key]) => key !== name));
+
+  test("T13 a complete main action without a chained action", () => {
+    assert.equal(isValid(complete.Declare), true);
+  });
+
+  test("T14 a complete main action and its complete chained action", () => {
+    assert.equal(isValid(complete.Ask), true);
+  });
+
+  test("T15 canEndMatch: false is an answer, so nothing is missing", () => {
+    assert.equal(isValid({ ...complete.Declare, canEndMatch: false }), true);
+  });
+
+  const reasonFor = (kind) => validateMainAction(kind).reason;
+
+  test("I1 a chained action cannot be picked", () => {
+    assert.equal(reasonFor(complete.Reply), "only a main action can be picked");
+  });
+
+  test("I2 a main action without one of its properties is incomplete", () => {
+    const names = [
+      "canEndMatch",
+      "acceptMainMove",
+      "outcomeOf",
+      "statusAfter",
+      "outcomeSeenBy",
+      "randomMainMove",
+    ];
+    for (const name of names) {
+      const reason = reasonFor(without(complete.Declare, name));
+      assert.equal(reason, "the main action is incomplete", name);
+    }
+  });
+
+  test("I3 only a chained action can be required", () => {
+    const kind = { ...complete.Ask, requires: complete.Declare };
+    assert.equal(reasonFor(kind), "only a chained action can be required");
+  });
+
+  test("I4 a chained action without one of its functions is incomplete", () => {
+    for (const name of ["allowedMoves", "acceptChainedMove", "endsSubTurn"]) {
+      const kind = { ...complete.Ask, requires: without(complete.Reply, name) };
+      assert.equal(reasonFor(kind), "the chained action is incomplete", name);
+    }
+  });
+
+  test("I5 a chained action cannot require another one yet", () => {
+    const reply = { ...complete.Reply, requires: complete.Reply };
+    const kind = { ...complete.Ask, requires: reply };
+    assert.equal(
+      reasonFor(kind),
+      "a chained action cannot require another one yet",
+    );
   });
 });
 

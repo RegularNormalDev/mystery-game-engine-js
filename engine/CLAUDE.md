@@ -15,7 +15,7 @@ One module per prototype module, with the same name. Read `prototype/vocabulary.
 | `turn: sub-turn`             | `turn/sub-turn.js`                              | `turn/sub-turn.test.js`                              | Delivery 3, interaction 4 |
 | `config: isolated-config`    | `config/isolated-config/*.js`                   | `config/isolated-config/*.test.js`                   | Delivery 1, interaction 4 |
 | `config: connected-config`   | `config/connected-config.js`                    | `config/connected-config.test.js`                    | Delivery 3, interaction 4 |
-| `config: item-distribution`  | `config/item-distribution.js`                   | `config/item-distribution.test.js`                   | Delivery 3, interaction 4 |
+| `item-distribution`          | `item-distribution/item-distribution.js`        | `item-distribution/item-distribution.test.js`        | Delivery 3, interaction 4 |
 | `item-collection`            | `shared/item-collection.js`                     | `shared/item-collection.test.js`                     | Delivery 2, interaction 1 |
 | `guessing-response`          | `action/guessing-response/guessing-response.js` | `action/guessing-response/guessing-response.test.js` | Delivery 2, interaction 2 |
 | `action`                     | `action/action.js`                              | `action/action.test.js`                              | Delivery 3, interaction 1 |
@@ -24,6 +24,8 @@ One module per prototype module, with the same name. Read `prototype/vocabulary.
 | `turn: turn`                 | `turn/turn.js`                                  | `turn/turn.test.js`                                  | Delivery 4, interaction 2 |
 | `turn: main-turn`            | `turn/main-turn.js`                             | `turn/main-turn.test.js`                             | Delivery 4, interaction 2 |
 | `turn: sequential-main-turn` | `turn/sequential-main-turn.js`                  | `turn/sequential-main-turn.test.js`                  | Delivery 4, interaction 2 |
+| `game-settings`              | `game-settings/game-settings.js`                | `game-settings/game-settings.test.js`                | Delivery 4, interaction 3 |
+| `game-session`               | `game-session/game-session.js`                  | `game-session/game-session.test.js`                  | Delivery 4, interaction 3 |
 
 ## Folders
 
@@ -37,11 +39,14 @@ One module per prototype module, with the same name. Read `prototype/vocabulary.
 | `action/guessing-response/` | Only the guessing response                                                                                                                                                                                      |
 | `match/`                    | Only the match: its players, its played turns and what each player sees                                                                                                                                         |
 | `turn/`                     | The rules of turns: `turn` (the blueprint every turn type follows), `main-turn` (one main action of any kind), `sequential-main-turn` ("I go, you go") and `sub-turn` (the chained actions after a main action) |
-| `config/`                   | `item-distribution`, and the two configs, which are only for testing and do not use each other                                                                                                                  |
+| `config/`                   | The two configs, which are only for testing and do not use each other                                                                                                                                           |
+| `item-distribution/`        | Only the item distribution: the set sizes, and which items each set gets                                                                                                                                        |
+| `game-settings/`            | Only the game settings: the blocks a client chooses, and which are refused. The only file that names the main actions and the turn type of the Engine                                                           |
+| `game-session/`             | Only the game session: the one stateful shell, and the door a client uses                                                                                                                                       |
 | `config/isolated-config/`   | Only the isolated config                                                                                                                                                                                        |
-| `shared/`                   | What several modules use                                                                                                                                                                                        |
+| `shared/`                   | What several modules use, such as `hidden` (what a player sees instead of what they may not know) and `copy` (`copyOf`, the copies of D64)                                                                      |
 
-A folder under `action/` imports `action.js`, `shared/` and other action folders, never `match/`, `turn/` or `config/`. `match/` imports code from `action/` and `shared/`, never from `turn/` (it only names the `SubTurn` type). No file in `match/` or `turn/` names an action kind outside a JSDoc example: each kind carries its own functions (D82).
+A folder under `action/` imports `action.js`, `shared/` and other action folders, never `match/`, `turn/` or `config/`. `match/` imports code from `action/`, `shared/` and `turn/sub-turn.js` (for the view of an open sub turn), never from the rest of `turn/`. No file in `match/`, `turn/` or `game-session/` names an action kind or a turn type outside a JSDoc example: each kind carries its own functions (D82), and `game-settings/` names them. `game-session/` is the top of the Engine: no other module imports it, and it imports no config.
 
 Test helpers live in `test/support/`.
 
@@ -52,14 +57,15 @@ Code that several modules need lives in a small file named after its domain conc
 The engine is a Node library named `mystery-game-engine`. Its only entry is `src/index.js`, set in the `exports` field of `package.json`, so clients cannot import internal files.
 
 - Clients (such as `client/`) import from `"mystery-game-engine"` only.
-- `src/index.js` re-exports what a client needs. Helpers used only inside the engine (`advanceTurn`, `outcomeForRemainingPlayers`, `playMainAction`, `matchWithStatus`) stay internal: a client plays a match through `positionsToAct`, `submitMove` and `runOutOfTime` with a turn type, and plays a sub turn on its own through the `sub-turn` functions. `isInvalid` from `verdict` is public, so a client can tell that the engine rejected an input without borrowing the status words of scenarios.
+- `src/index.js` re-exports what a client needs. The door is `game-settings` and `game-session` (D86): `startGameSession`, `sendMove`, `viewFor` and `positionOfPlayer`. Until the configs and the client move onto the session in interaction 4, they still play through `positionsToAct`, `submitMove` and `runOutOfTime` with a turn type, and the `sub-turn` functions, so those stay exported. Helpers used only inside the engine (`advanceTurn`, `outcomeForRemainingPlayers`, `playMainAction`, `matchWithStatus`) stay internal. `isInvalid` from `verdict` is public, so a client can tell that the engine rejected an input without borrowing the status words of scenarios.
 - `randomOpponentAction` (from `connected-config`) and `randomChainedMove` are exported so a client can drive the turn functions itself against random opponents.
 - Adding or removing an export is a deliberate API change: update `test/index.test.js` in the same commit.
 
 ## From pseudocode to JavaScript
 
 - Keep the pseudocode's names, in camelCase for functions and PascalCase for records and errors.
-- `InvalidFinalAnswer`, `InvalidGuess`, `InvalidResponse`, `InvalidMainAction` and `InvalidActor` are `Error` subclasses with a `reason` property.
+- `InvalidMove` is the generic error about a move, an `Error` subclass with a `reason` property (D92). `InvalidFinalAnswer`, `InvalidGuess`, `InvalidResponse`, `InvalidMainAction` and `InvalidActor` extend it. `game-session` catches only `InvalidMove`; any other error is a mistake in the code, and is never hidden.
+- An invalid input that is not a move (settings, sizes, a kind written by a client, an unknown player ID) returns `invalid(reason)` from `shared/verdict.js`.
 - An action kind is a frozen object that carries its own functions (`acceptMainMove`, `outcomeOf`, `statusAfter`, `outcomeSeenBy` for a main kind; `allowedMoves`, `acceptChainedMove`, `endsSubTurn` for a chained kind). So is a turn type (`positionsToAct`, `playMove`, `playOutOfTime`, `nextTurn`).
 - An `assert` precondition throws an `Error`.
 - Randomness is injected as `randomInteger(low, high)`, with both ends inclusive.
@@ -73,9 +79,10 @@ The rules are pure functions over plain records (prototype D62). In JavaScript t
 - Copies (D64): what a player gets, such as a `PlayerView`, shares nothing with the match, so a player cannot change it. Records that a move does not change may be shared between the old and the new match, because nothing changes them. Freezing them against hacking is left out for now.
 - Order (D65): a list keeps the order in which it was made, because a random number picks a place in the list, not an item. Order only does not matter when items are compared.
 - The only input that is not pure is the injected `randomInteger`. No clock (the current time is passed in), no I/O, no module-level state.
-- Only the shell keeps state: `GameSession` from delivery 4, interaction 3. Until then the configs and the client keep the match between moves.
-- Tests: every function that returns a new match or sub turn has a `U` case. It takes a deep copy of what it passes in before the call (`snapshotOf` in `test/support/snapshot.js`: `structuredClone` cannot copy an action kind, which holds functions), and `deepEqual`s it after.
-- To check purity by hand: `grep -rnE "\.push\(|\.(status|currentPosition|subTurn) =[^=]" engine/src/match engine/src/turn` finds nothing.
+- Only the shell keeps state: `GameSession` (`game-session/`). The session is changed only in `replaceMatch`. Until interaction 4, the configs and the client still keep their own match between moves.
+- `copyOf` (`shared/copy.js`) makes the copies a client gets: `structuredClone` cannot copy an action kind or a turn type, which hold functions. They are frozen, so a copy keeps them as they are.
+- Tests: every function that returns a new match or sub turn has a `U` case. It takes a deep copy of what it passes in before the call (`snapshotOf` in `test/support/snapshot.js`, which is `copyOf`), and `deepEqual`s it after.
+- To check purity by hand: `grep -rnE "\.push\(|\.(status|currentPosition|subTurn) =[^=]" engine/src/match engine/src/turn engine/src/game-settings` finds nothing, and `grep -nE "session\.[a-zA-Z]+ =[^=]" engine/src/game-session` finds only the two lines of `replaceMatch`.
 
 ## Code style
 

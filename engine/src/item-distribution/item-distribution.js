@@ -1,6 +1,6 @@
-// Spec: prototype/deliverable4/interaction2/config/item-distribution
+// Spec: prototype/deliverable4/interaction3/item-distribution
 // Checks the set sizes, draws the Final Answer Set and gives each player a
-// Player Set. A real match needs these rules too.
+// Player Set. It moved out of config, because a real match needs it (D58).
 import {
   SubsetKind,
   createSubset,
@@ -23,13 +23,18 @@ import { firstBrokenRule, isInvalid } from "../shared/verdict.js";
  * @property {number} playerSetSize Items in each Player Set.
  */
 
+/** The most players a game can have (D89). The number of items has no maximum. */
+export const MaxPlayers = 8;
+
 /** @type {Rule[]} */
 const commonRules = [
+  // First, because the global size can come from the number of players.
+  [(sizes) => sizes.playerCount < 2, "at least 2 players are needed"],
+  [(sizes) => sizes.playerCount > MaxPlayers, "at most 8 players can play"],
   [
     (sizes) => sizes.globalSize < 3,
     "global item set must have at least 3 items",
   ],
-  [(sizes) => sizes.playerCount < 2, "at least 2 players are needed"],
   [
     (sizes) => sizes.finalAnswerSetSize < 1,
     "final answer set must not be empty",

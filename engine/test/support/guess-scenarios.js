@@ -50,6 +50,13 @@ export const invalidSizes = [
   ],
 ];
 
+/** Enough items, but one player more than the maximum. */
+export const tooManyPlayers = [
+  "nine players",
+  { playerCount: 9, globalSize: 20 },
+  "at most 8 players can play",
+];
+
 /**
  * Plays the smallest game once for each guess, 1 to 3.
  *

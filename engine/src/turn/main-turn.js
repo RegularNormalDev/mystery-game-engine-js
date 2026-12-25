@@ -1,12 +1,17 @@
-// Spec: prototype/deliverable4/interaction2/turn/main-turn
+// Spec: prototype/deliverable4/interaction3/turn/main-turn
 // Plays one main action of any kind: checks its move, waits for its sub turn
 // if it has one, and applies its outcome to the match. It knows no action by
 // name: each kind says how its move is checked, what it leads to and what it
 // does to its player (D82). It does not decide who must act or who is next.
-import { requiredActions, startMainAction } from "../action/action.js";
+import {
+  InvalidMove,
+  requiredActions,
+  startMainAction,
+} from "../action/action.js";
 import {
   OutOfTime,
   RemainingPlayersOutcome,
+  availableMainActions,
   currentPlayer,
   isMatchOver,
   matchWithPlayedTurn,
@@ -35,7 +40,7 @@ import {
  */
 
 /** A pick that is not one of the available main actions. It changes nothing. */
-export class InvalidMainAction extends Error {
+export class InvalidMainAction extends InvalidMove {
   /**
    * @example
    * new InvalidMainAction("this main action is not available", kind);
@@ -45,24 +50,12 @@ export class InvalidMainAction extends Error {
    */
   constructor(reason, kind) {
     const received = JSON.stringify({ origin: kind?.origin });
-    super(`${reason}: expected a main action of the match, got ${received}`);
+    super(
+      reason,
+      `${reason}: expected a main action of the match, got ${received}`,
+    );
     this.name = "InvalidMainAction";
-    this.reason = reason;
   }
-}
-
-/**
- * What the current player can pick. Today every main action of the match; a
- * later condition can leave one out, and the main turn stays the same (D70).
- *
- * @example
- * availableMainActions(startMatch(3, [GuessAction])); // [GuessAction]
- *
- * @param {Match} match
- * @returns {ActionKind[]}
- */
-export function availableMainActions(match) {
-  return match.mainActions;
 }
 
 /**

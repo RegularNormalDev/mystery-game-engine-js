@@ -1,7 +1,7 @@
-// Spec: prototype/deliverable4/interaction2/guessing-response
+// Spec: prototype/deliverable4/interaction3/guessing-response
 // How a player may respond to a guess. Who responds, and when, is decided
 // elsewhere.
-import { ActionOrigin } from "../action.js";
+import { ActionOrigin, InvalidMove } from "../action.js";
 import { SubsetKind, findSubset } from "../../shared/item-collection.js";
 
 /** @typedef {import("../../shared/item-collection.js").Item} Item */
@@ -27,7 +27,7 @@ export const GuessingResponseAction = Object.freeze({
 export const ResponseType = Object.freeze({ Show: "Show", Skip: "Skip" });
 
 /** A response the rules do not allow. It changes nothing. */
-export class InvalidResponse extends Error {
+export class InvalidResponse extends InvalidMove {
   /**
    * @example
    * new InvalidResponse("a matching item must be shown", { type: "Skip" }, [4]);
@@ -39,9 +39,8 @@ export class InvalidResponse extends Error {
   constructor(reason, response, matching) {
     const allowed = JSON.stringify(allowedResponses(matching));
     const received = JSON.stringify(response);
-    super(`${reason}: expected one of ${allowed}, got ${received}`);
+    super(reason, `${reason}: expected one of ${allowed}, got ${received}`);
     this.name = "InvalidResponse";
-    this.reason = reason;
   }
 }
 

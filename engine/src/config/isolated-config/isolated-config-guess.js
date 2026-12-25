@@ -1,8 +1,11 @@
-// Spec: prototype/deliverable4/interaction2/config/isolated-config, both guess flows
+// Spec: prototype/deliverable4/interaction3/config/isolated-config, both guess flows
 // Plays one guess: in one flow the client responds to it, in the other the
 // client makes it. It holds no game rules of its own.
 import { invalidResult, scenarioResult } from "./isolated-config-common.js";
-import { distributeItems, validateSetSizes } from "../item-distribution.js";
+import {
+  distributeItems,
+  validateSetSizes,
+} from "../../item-distribution/item-distribution.js";
 import {
   GuessAction,
   InvalidGuess,
@@ -29,7 +32,7 @@ import {
 /** @typedef {import("../../shared/randomness.js").RandomInteger} RandomInteger */
 /** @typedef {import("../../action/guessing-response/guessing-response.js").Response} Response */
 /** @typedef {import("./isolated-config-common.js").ScenarioResult} ScenarioResult */
-/** @typedef {import("../item-distribution.js").SetSizes} SetSizes */
+/** @typedef {import("../../item-distribution/item-distribution.js").SetSizes} SetSizes */
 /** @typedef {import("../../turn/sub-turn.js").SubTurn} SubTurn */
 /** @typedef {(playerSet: Item[], guess: Item[]) => Response} ClientResponse */
 /** @typedef {(partition: Partition) => Item[]} ClientGuess */

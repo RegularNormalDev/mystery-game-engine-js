@@ -1,6 +1,7 @@
-// Spec: prototype/deliverable4/interaction2/final-answer
-import { ActionOrigin } from "../action.js";
+// Spec: prototype/deliverable4/interaction3/final-answer
+import { ActionOrigin, InvalidMove } from "../action.js";
 import { PlayerStatus } from "../../shared/player-status.js";
+import { pickRandomItems } from "../../shared/randomness.js";
 import {
   SubsetKind,
   findSubset,
@@ -13,6 +14,7 @@ import {
 /** @typedef {"Won" | "Lost"} Outcome */
 /** @typedef {import("../action.js").Action} Action */
 /** @typedef {import("../../shared/player-status.js").Status} Status */
+/** @typedef {import("../../shared/randomness.js").RandomInteger} RandomInteger */
 
 /**
  * Giving a Final Answer: a main action that requires nothing next. main-turn
@@ -21,10 +23,13 @@ import {
 export const FinalAnswerAction = Object.freeze({
   origin: ActionOrigin.Main,
   requires: null,
+  // Its player wins or is eliminated.
+  canEndMatch: true,
   acceptMainMove: acceptFinalAnswer,
   outcomeOf: outcomeOfFinalAnswerAction,
   statusAfter: statusAfterFinalAnswer,
   outcomeSeenBy: finalAnswerOutcomeSeenBy,
+  randomMainMove: randomFinalAnswer,
 });
 
 /** What a final answer means for the player who gives it. */
@@ -37,7 +42,7 @@ export const FinalAnswerOutcome = Object.freeze({
  * An answer that cannot be judged. It is an error and not a game result, so it
  * changes no state and eliminates no one.
  */
-export class InvalidFinalAnswer extends Error {
+export class InvalidFinalAnswer extends InvalidMove {
   /**
    * @example
    * new InvalidFinalAnswer("empty answer", [], 3).reason; // "empty answer"
@@ -49,10 +54,10 @@ export class InvalidFinalAnswer extends Error {
   constructor(reason, finalAnswer, expectedSize) {
     const received = JSON.stringify(finalAnswer);
     super(
+      reason,
       `${reason}: expected ${expectedSize} distinct items, got ${received}`,
     );
     this.name = "InvalidFinalAnswer";
-    this.reason = reason;
   }
 }
 
@@ -220,4 +225,21 @@ function assertFinalAnswerSet(finalAnswerSet, partition) {
   throw new Error(
     `the partition has no Final Answer Set: expected a FinalAnswerSet subset, got ${received}`,
   );
+}
+
+/**
+ * A Final Answer the Engine gives: any items of the Global Item Set, correct
+ * or not. It looks at the Final Answer Set only for its size.
+ *
+ * @example
+ * randomFinalAnswer(partition, (low) => low); // [1, 2, 3]
+ *
+ * @param {Partition} partition
+ * @param {RandomInteger} randomInteger
+ * @returns {Item[]}
+ */
+export function randomFinalAnswer(partition, randomInteger) {
+  const finalAnswerSet = findSubset(partition, SubsetKind.FinalAnswerSet);
+  const size = finalAnswerSet.items.length;
+  return pickRandomItems(partition.globalItemSet, size, randomInteger);
 }

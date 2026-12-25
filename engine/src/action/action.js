@@ -1,20 +1,24 @@
-// Spec: prototype/deliverable4/interaction2/action
+// Spec: prototype/deliverable4/interaction3/action
 // What every action has in common: who must act, who submits the move, whether
 // there is a choice and what is required next. It never looks inside a move, so
 // a new kind of action needs no change here. Each kind gives its own functions,
 // and main-turn, sub-turn and match only use those (D82).
+import { VALID, invalid } from "../shared/verdict.js";
 
 /** @typedef {import("../shared/randomness.js").RandomInteger} RandomInteger */
 /** @typedef {import("../shared/item-collection.js").Partition} Partition */
 /** @typedef {import("../shared/player-status.js").Status} Status */
+/** @typedef {import("../shared/verdict.js").Check} Check */
 /**
  * A kind is a fixed value of the module that defines it, like a name. Its
- * functions are not data of a match. A main kind gives the first four, and a
- * chained kind the last three.
+ * functions are not data of a match. A main kind gives `canEndMatch` and the
+ * first five functions, and a chained kind the last three.
  *
  * @typedef {object} ActionKind
  * @property {"Main" | "Chained"} origin Picked by a player, or only required.
  * @property {ActionKind | null} requires The chained kind it requires next.
+ * @property {boolean} [canEndMatch] True when statusAfter can give Winner or
+ *   Eliminated: the last player left wins.
  * @property {(partition: Partition, move: unknown) => unknown} [acceptMainMove]
  *   The move, or the error of its module when it is not allowed.
  * @property {(partition: Partition, action: Action, move: unknown, required: Action[], moves: PlayerMove[]) => unknown} [outcomeOf]
@@ -23,6 +27,8 @@
  *   The status of the actor after it: Active when nothing changes.
  * @property {(outcome: unknown, viewerPosition: number) => unknown} [outcomeSeenBy]
  *   The outcome, with Hidden instead of what this player may not know.
+ * @property {(partition: Partition, randomInteger: RandomInteger) => unknown} [randomMainMove]
+ *   An allowed move, picked at random, for when the Engine plays it.
  * @property {(partition: Partition, position: number, mainMove: unknown) => unknown[]} [allowedMoves]
  *   The moves this player can submit.
  * @property {(partition: Partition, position: number, mainMove: unknown, move: unknown) => unknown} [acceptChainedMove]
@@ -42,6 +48,41 @@
  * @property {ActionKind} kind
  * @property {number} actorPosition
  */
+
+// What each kind must give, so that the other modules can ask it (D82, D88).
+const mainKindProperties = [
+  "canEndMatch",
+  "acceptMainMove",
+  "outcomeOf",
+  "statusAfter",
+  "outcomeSeenBy",
+  "randomMainMove",
+];
+const chainedKindProperties = [
+  "allowedMoves",
+  "acceptChainedMove",
+  "endsSubTurn",
+];
+
+/**
+ * The generic error about a move (D92). Its contract is to give a reason. The
+ * error of each action is more specific and extends it, so whoever plays the
+ * moves only has to know this one.
+ */
+export class InvalidMove extends Error {
+  /**
+   * @example
+   * new InvalidMove("this move is not allowed").reason; // "this move is not allowed"
+   *
+   * @param {string} reason
+   * @param {string} [message] Says more, such as the move received.
+   */
+  constructor(reason, message = reason) {
+    super(message);
+    this.name = "InvalidMove";
+    this.reason = reason;
+  }
+}
 
 export const ActionOrigin = Object.freeze({
   Main: "Main",
@@ -175,4 +216,56 @@ function assertAllowedMoves(allowedMoves) {
       `the allowed moves must be at least 1: expected 1 or more, got ${JSON.stringify(allowedMoves)}`,
     );
   }
+}
+
+/**
+ * Checks that a kind, maybe written by a client, gives everything the other
+ * modules ask of a main action, and of the chained action it requires. It
+ * cannot check that a function does what it should.
+ *
+ * @example
+ * validateMainAction(GuessAction).status; // "Valid"
+ *
+ * @param {ActionKind} kind
+ * @returns {Check}
+ */
+export function validateMainAction(kind) {
+  if (kind.origin !== ActionOrigin.Main) {
+    return invalid("only a main action can be picked");
+  }
+  if (lacksAnyOf(kind, mainKindProperties)) {
+    return invalid("the main action is incomplete");
+  }
+  if (kind.requires === null) {
+    return VALID;
+  }
+  return validateChainedAction(kind.requires);
+}
+
+/**
+ * @param {ActionKind} kind The one a main action requires.
+ * @returns {Check}
+ */
+function validateChainedAction(kind) {
+  if (kind.origin !== ActionOrigin.Chained) {
+    return invalid("only a chained action can be required");
+  }
+  if (lacksAnyOf(kind, chainedKindProperties)) {
+    return invalid("the chained action is incomplete");
+  }
+  if (kind.requires !== null) {
+    return invalid("a chained action cannot require another one yet");
+  }
+  return VALID;
+}
+
+/**
+ * `false` is an answer, so only a property that is not there is missing.
+ *
+ * @param {ActionKind} kind
+ * @param {string[]} names
+ * @returns {boolean}
+ */
+function lacksAnyOf(kind, names) {
+  return names.some((name) => kind[name] === undefined);
 }

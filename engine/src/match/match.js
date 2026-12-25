@@ -1,12 +1,13 @@
-// Spec: prototype/deliverable4/interaction2/match
+// Spec: prototype/deliverable4/interaction3/match
 // The players and the finished turns of a match, when it is over, and what each
 // player may know of it. It knows no action by name: each kind says what the
 // others may see (D82), and main-turn decides what a move does.
 import { ActionOrigin } from "../action/action.js";
-import { Hidden } from "../action/guess/guess.js";
+import { Hidden } from "../shared/hidden.js";
 import { SubsetKind, findSubset } from "../shared/item-collection.js";
 import { PlayerStatus } from "../shared/player-status.js";
 import { randomOrderOf } from "../shared/randomness.js";
+import { currentActor } from "../turn/sub-turn.js";
 
 /** @typedef {import("../action/action.js").Action} Action */
 /** @typedef {import("../action/action.js").ActionKind} ActionKind */
@@ -39,8 +40,20 @@ import { randomOrderOf } from "../shared/randomness.js";
  * @property {number} finalAnswerSetSize
  * @property {Player[]} players
  * @property {number} currentPosition
+ * @property {ActionKind[]} mainActions The available ones.
+ * @property {SubTurnView | null} subTurn The open sub turn, as everyone sees it.
  * @property {PlayedTurn[]} playedTurns
  * @property {Item[] | "Hidden"} finalAnswerSet Hidden until there is a winner.
+ */
+/**
+ * What everyone may know of an open sub turn (D94). What the players
+ * submitted is not here: the outcome says it, once the main turn is finished.
+ *
+ * @typedef {object} SubTurnView
+ * @property {Action} mainAction
+ * @property {unknown} mainMove
+ * @property {number[]} actedPositions Who has acted, in order.
+ * @property {number} currentActor Who must act now.
  */
 
 /** The outcome of a main turn that was lost because the time ran out. */
@@ -217,18 +230,65 @@ export function matchWithPlayedTurn(match, action, move, outcome) {
 export function matchSeenBy(match, partition, viewerPosition) {
   const playerSet = findSubset(partition, SubsetKind.PlayerSet, viewerPosition);
   assertViewer(playerSet, viewerPosition);
-  const { items } = findSubset(partition, SubsetKind.FinalAnswerSet);
   return {
     position: viewerPosition,
     playerSet: [...playerSet.items],
     globalItemSet: [...partition.globalItemSet],
-    finalAnswerSetSize: items.length,
+    ...finalAnswerSetSeenByAll(match, partition),
     players: structuredClone(match.players),
     currentPosition: match.currentPosition,
+    // The kinds are shared: they are frozen values, and hold functions.
+    mainActions: [...availableMainActions(match)],
+    subTurn: visibleSubTurn(match.subTurn),
     playedTurns: match.playedTurns.map((turn) =>
       playedTurnSeenBy(turn, viewerPosition),
     ),
+  };
+}
+
+/**
+ * What the main turn can pick: today every main action of the match. A later
+ * condition can leave one out, and the main turn stays the same (D70).
+ *
+ * @example
+ * availableMainActions(startMatch(3, [GuessAction])); // [GuessAction]
+ *
+ * @param {Match} match
+ * @returns {ActionKind[]}
+ */
+export function availableMainActions(match) {
+  return match.mainActions;
+}
+
+/**
+ * @param {Match} match
+ * @param {Partition} partition
+ * @returns {{ finalAnswerSetSize: number, finalAnswerSet: Item[] | "Hidden" }}
+ *   The set is Hidden until there is a winner; its size is always known.
+ */
+function finalAnswerSetSeenByAll(match, partition) {
+  const { items } = findSubset(partition, SubsetKind.FinalAnswerSet);
+  return {
+    finalAnswerSetSize: items.length,
     finalAnswerSet: isMatchOver(match) ? [...items] : Hidden,
+  };
+}
+
+/**
+ * The same for every player.
+ *
+ * @param {SubTurn | null} subTurn
+ * @returns {SubTurnView | null}
+ */
+function visibleSubTurn(subTurn) {
+  if (subTurn === null) {
+    return null;
+  }
+  return {
+    mainAction: { ...subTurn.mainAction },
+    mainMove: structuredClone(subTurn.mainMove),
+    actedPositions: subTurn.moves.map((done) => done.position),
+    currentActor: currentActor(subTurn),
   };
 }
 

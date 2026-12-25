@@ -1,4 +1,4 @@
-// Whole matches, cases M, K, O, MI and R: prototype/deliverable4/interaction2/config/connected-config
+// Whole matches, cases M, K, O, MI and R: prototype/deliverable4/interaction3/config/connected-config
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -10,7 +10,12 @@ import {
 import { FinalAnswerAction } from "../../src/action/final-answer/final-answer.js";
 import { GuessAction, Hidden } from "../../src/action/guess/guess.js";
 import { GuessingResponseAction } from "../../src/action/guessing-response/guessing-response.js";
-import { invalidSizes, sizes, smallest } from "../support/guess-scenarios.js";
+import {
+  invalidSizes,
+  sizes,
+  smallest,
+  tooManyPlayers,
+} from "../support/guess-scenarios.js";
 import {
   OpponentScript,
   clientGuess as guess,
@@ -200,7 +205,7 @@ function assertInvalid(result, reason) {
 
 describe("invalid input", () => {
   test("MI1 invalid sizes never ask the client", () => {
-    for (const [, changes, reason] of invalidSizes) {
+    for (const [, changes, reason] of [...invalidSizes, tooManyPlayers]) {
       const settings = { ...sizes, ...changes };
       const { result, client } = play([], [], showFirst, settings);
       assertInvalid(result, reason);

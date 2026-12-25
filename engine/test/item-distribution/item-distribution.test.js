@@ -1,4 +1,4 @@
-// Item distribution, cases T, I and P: prototype/deliverable4/interaction2/config/item-distribution
+// Cases T, I and P: prototype/deliverable4/interaction3/item-distribution
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -8,12 +8,13 @@ import {
   distributePlayerSets,
   validateCommonSizes,
   validateSetSizes,
-} from "../../src/config/item-distribution.js";
+} from "../../src/item-distribution/item-distribution.js";
 import {
   invalidSizes,
   itemsOf,
   sizes,
   smallest,
+  tooManyPlayers,
 } from "../support/guess-scenarios.js";
 import {
   LowestRandomSource,
@@ -58,6 +59,15 @@ describe("distributing the items", () => {
     assert.deepEqual(partition.remainingItemSet, []);
   });
 
+  test("T6 the largest number of players", () => {
+    const largest = { ...sizes, playerCount: 8, globalSize: 18 };
+    const partition = distributeItems(largest, lowest());
+    const playerSets = itemsOf(partition).slice(1);
+    assert.equal(playerSets.length, 8);
+    assert.ok(playerSets.every((items) => items.length === 2));
+    assert.deepEqual(partition.remainingItemSet, []);
+  });
+
   test("T5 no item is likelier to be in the Final Answer Set", () => {
     const counts = new Map();
     // Seeded, so the run repeats; the picks are still uniform.
@@ -97,6 +107,14 @@ describe("invalid sizes", () => {
         status: "Invalid",
         reason,
       });
+    });
+  });
+
+  test("I6 at most 8 players, even with enough items", () => {
+    const [, changes, reason] = tooManyPlayers;
+    assert.deepEqual(validateSetSizes({ ...sizes, ...changes }), {
+      status: "Invalid",
+      reason,
     });
   });
 

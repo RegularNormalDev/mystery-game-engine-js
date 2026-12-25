@@ -1,5 +1,5 @@
 // Made-up turn types, so the cases of turn do not depend on a real one
-// (prototype/deliverable4/interaction2/turn/turn).
+// (prototype/deliverable4/interaction3/turn/turn).
 import { GuessAction } from "../../src/action/guess/guess.js";
 import { loseMainTurn, playMainAction } from "../../src/turn/main-turn.js";
 import { InvalidMove } from "./made-up-actions.js";

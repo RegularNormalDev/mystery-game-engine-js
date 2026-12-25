@@ -1,4 +1,4 @@
-// Cases O, F, W, V, U and P: prototype/deliverable4/interaction2/match
+// Cases O, F, W, V, U and P: prototype/deliverable4/interaction3/match
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -10,6 +10,7 @@ import { PlayerStatus } from "../../src/shared/player-status.js";
 import {
   OutOfTime,
   RemainingPlayersOutcome,
+  availableMainActions,
   drawPositions,
   isMatchOver,
   matchSeenBy,
@@ -30,6 +31,8 @@ import { answerOf, guessOf, submitAll } from "../support/matches.js";
 import { show, skip } from "../support/player-sets.js";
 import { runOutOfTime } from "../../src/turn/turn.js";
 import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.js";
+import { playMainAction, playSubTurnMove } from "../../src/turn/main-turn.js";
+import { Ask } from "../support/made-up-actions.js";
 
 const { Active, Eliminated, Winner } = PlayerStatus;
 const P = threePlayerPartition;
@@ -110,6 +113,14 @@ describe("the match", () => {
     });
   });
 
+  test("F12 the main actions of the match are available", () => {
+    assert.deepEqual(availableMainActions(newMatch()), mainActions);
+    const onlyFinalAnswer = startMatch(3, [FinalAnswerAction]);
+    assert.deepEqual(availableMainActions(onlyFinalAnswer), [
+      FinalAnswerAction,
+    ]);
+  });
+
   test("W3 the only player remaining wins", () => {
     assert.equal(outcomeForRemainingPlayers(1), RemainingPlayersOutcome.Won);
   });
@@ -131,6 +142,8 @@ describe("who knows what", () => {
       finalAnswerSetSize: 2,
       players: newMatch().players,
       currentPosition: 1,
+      mainActions,
+      subTurn: null,
       playedTurns: [],
       finalAnswerSet: Hidden,
     });
@@ -231,6 +244,62 @@ describe("who knows what", () => {
       (viewer) => matchSeenBy(match, P, viewer).playedTurns[0].outcome,
     );
     assert.deepEqual(seen, ["secret", Hidden, Hidden]);
+  });
+});
+
+describe("while the others respond", () => {
+  const views = (match) =>
+    [1, 2, 3].map((viewer) => matchSeenBy(match, P, viewer));
+  const guessed = () => submitAll(newMatch(), P, guessOf([7, 9]));
+
+  test("V10 everyone sees the available main actions, and no sub turn", () => {
+    for (const view of views(newMatch())) {
+      assert.deepEqual(view.mainActions, mainActions);
+      assert.equal(view.subTurn, null);
+    }
+  });
+
+  test("V11 everyone sees the guess, who made it, and who must act", () => {
+    for (const view of views(guessed())) {
+      assert.deepEqual(view.subTurn, {
+        mainAction: startMainAction(GuessAction, 1, false),
+        mainMove: [7, 9],
+        actedPositions: [],
+        currentActor: 2,
+      });
+    }
+  });
+
+  test("V12 who has acted is seen, but not what they responded", () => {
+    const match = submitAll(guessed(), P, skip);
+    for (const view of views(match)) {
+      assert.deepEqual(view.subTurn.actedPositions, [2]);
+      assert.equal(view.subTurn.currentActor, 3);
+      assert.equal(JSON.stringify(view).includes('"Skip"'), false);
+    }
+  });
+
+  test("V13 once an item is shown, no sub turn is open", () => {
+    const match = submitAll(guessed(), P, skip, show(7));
+    for (const view of views(match)) {
+      assert.equal(view.subTurn, null);
+      assert.equal(view.playedTurns[0].outcome.shownBy, 3);
+    }
+  });
+
+  test("V14 the move in the sub turn of a made-up action is in no view", () => {
+    const asked = playMainAction(
+      startMatch(3, [Ask]),
+      P,
+      { kind: Ask, move: "m" },
+      [2, 3, 1],
+      lowest,
+    );
+    const match = playSubTurnMove(asked, P, "b", lowest);
+    for (const view of views(match)) {
+      assert.deepEqual(view.subTurn.actedPositions, [2]);
+      assert.equal(JSON.stringify(view).includes('"b"'), false);
+    }
   });
 });
 

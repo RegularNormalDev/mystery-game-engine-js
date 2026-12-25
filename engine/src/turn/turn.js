@@ -1,9 +1,10 @@
-// Spec: prototype/deliverable4/interaction2/turn/turn
+// Spec: prototype/deliverable4/interaction3/turn/turn
 // What every turn has in common: who must act now, what happens with a move,
 // what happens when the time runs out, and what comes next. A turn type gives
 // the answers for the main turns (D66); the sub turn is the same in all of
 // them, so this file runs it. Whoever keeps a match only uses positionsToAct,
 // submitMove, runOutOfTime and currentTimeLimit.
+import { InvalidMove } from "../action/action.js";
 import { isMatchOver } from "../match/match.js";
 import { playSubTurnMove } from "./main-turn.js";
 import { currentActor, randomChainedMove } from "./sub-turn.js";
@@ -34,7 +35,7 @@ import { currentActor, randomChainedMove } from "./sub-turn.js";
  */
 
 /** A move from a player who does not have to act now. It changes nothing. */
-export class InvalidActor extends Error {
+export class InvalidActor extends InvalidMove {
   /**
    * @example
    * new InvalidActor("this player does not have to act now", 4, [1]);
@@ -45,10 +46,10 @@ export class InvalidActor extends Error {
    */
   constructor(reason, position, positions) {
     super(
+      reason,
       `${reason}: expected one of ${JSON.stringify(positions)}, got position ${position}`,
     );
     this.name = "InvalidActor";
-    this.reason = reason;
   }
 }
 

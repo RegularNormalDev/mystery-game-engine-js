@@ -1,7 +1,10 @@
-// Spec: prototype/deliverable4/interaction2/config/connected-config
+// Spec: prototype/deliverable4/interaction3/config/connected-config
 // Only for testing: plays whole matches between a client and random opponents.
 // It holds no game rules.
-import { distributeItems, validateSetSizes } from "./item-distribution.js";
+import {
+  distributeItems,
+  validateSetSizes,
+} from "../item-distribution/item-distribution.js";
 import { ScenarioStatus } from "./scenario-status.js";
 import {
   FinalAnswerAction,
@@ -27,7 +30,7 @@ import { positionsToAct, submitMove } from "../turn/turn.js";
 /** @typedef {import("../match/match.js").PlayedTurn} PlayedTurn */
 /** @typedef {import("../match/match.js").PlayerView} PlayerView */
 /** @typedef {import("../shared/player-status.js").Status} Status */
-/** @typedef {import("./item-distribution.js").SetSizes} SetSizes */
+/** @typedef {import("../item-distribution/item-distribution.js").SetSizes} SetSizes */
 /**
  * @typedef {SetSizes & {
  *   clientActionFor: (view: PlayerView) => ChosenAction,

@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction2/turn/sequential-main-turn
+// Spec: prototype/deliverable4/interaction3/turn/sequential-main-turn
 // SequentialMainTurn, "I go, you go": one player must act, their move is
 // resolved at once, and then the next player in turn order who is still in the
 // match must act. It follows the blueprint of turn, and holds no rule about

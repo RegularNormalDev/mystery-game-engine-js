@@ -1,11 +1,11 @@
-// Spec: prototype/deliverable4/interaction2/config/isolated-config, final answer flow
+// Spec: prototype/deliverable4/interaction3/config/isolated-config, final answer flow
 // Builds and runs one match. It holds no game rules of its own.
 import { invalidResult, scenarioResult } from "./isolated-config-common.js";
 import {
   buildGlobalItemSet,
   drawFinalAnswerSet,
   validateCommonSizes,
-} from "../item-distribution.js";
+} from "../../item-distribution/item-distribution.js";
 import {
   FinalAnswerAction,
   InvalidFinalAnswer,

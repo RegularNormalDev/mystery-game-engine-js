@@ -1,4 +1,4 @@
-// Cases T, L, I and P: prototype/deliverable4/interaction2/turn/turn
+// Cases T, L, I and P: prototype/deliverable4/interaction3/turn/turn
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -201,5 +201,18 @@ describe("precondition failures", () => {
       () => runOutOfTime(Together, over, P, lowest),
       /nobody must act/,
     );
+  });
+});
+
+describe("the error contract", () => {
+  test("InvalidActor is an InvalidMove that gives its reason", () => {
+    const error = new InvalidActor(
+      "this player does not have to act now",
+      4,
+      [1],
+    );
+    assert.ok(error instanceof InvalidMove);
+    assert.equal(typeof error.reason, "string");
+    assert.equal(error.name, "InvalidActor");
   });
 });

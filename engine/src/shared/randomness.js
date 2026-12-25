@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction2/randomness
+// Spec: prototype/deliverable4/interaction3/randomness
 import { hasDuplicate } from "./item-collection.js";
 import { invalid } from "./verdict.js";
 

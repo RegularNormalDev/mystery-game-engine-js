@@ -1,6 +1,8 @@
-// Cases M, L, U, I and P: prototype/deliverable4/interaction2/turn/main-turn
+// Cases M, L, U, I and P: prototype/deliverable4/interaction3/turn/main-turn
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+
+import { InvalidMove as GenericInvalidMove } from "../../src/action/action.js";
 
 import { requiredActions, startMainAction } from "../../src/action/action.js";
 import { PlayerStatus } from "../../src/shared/player-status.js";
@@ -12,7 +14,6 @@ import {
 } from "../../src/match/match.js";
 import {
   InvalidMainAction,
-  availableMainActions,
   continueMainTurn,
   loseMainTurn,
   playMainAction,
@@ -161,19 +162,13 @@ describe("with a sub turn", () => {
   });
 });
 
-describe("a lost main turn, and the available main actions", () => {
+describe("a lost main turn", () => {
   test("L1 a lost turn is kept, with no action and no move", () => {
     const match = loseMainTurn(newMatch());
     assert.deepEqual(match.playedTurns, [
       { position: 1, action: null, move: null, outcome: OutOfTime },
     ]);
     assert.deepEqual(statusesOf(match), [Active, Active, Active]);
-  });
-
-  test("L2 the main actions of the match are available", () => {
-    assert.deepEqual(availableMainActions(newMatch()), madeUp);
-    const onlyDeclare = startMatch(3, [Declare]);
-    assert.deepEqual(availableMainActions(onlyDeclare), [Declare]);
   });
 });
 
@@ -283,5 +278,17 @@ describe("precondition failures", () => {
 
   test("P5 no lost main turn while the sub turn is open", () => {
     assert.throws(() => loseMainTurn(asked()), waits);
+  });
+});
+
+describe("the error contract", () => {
+  test("InvalidMainAction is an InvalidMove that gives its reason", () => {
+    const error = new InvalidMainAction(
+      "this main action is not available",
+      Reply,
+    );
+    assert.ok(error instanceof GenericInvalidMove);
+    assert.equal(typeof error.reason, "string");
+    assert.equal(error.name, "InvalidMainAction");
   });
 });
