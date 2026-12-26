@@ -1,9 +1,9 @@
-// Cases T, L, I and P: prototype/deliverable4/interaction3/turn/turn
+// Cases T, L, I and P: prototype/deliverable4/interaction4/turn/turn
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { FinalAnswerAction } from "../../src/action/final-answer/final-answer.js";
-import { GuessAction } from "../../src/action/guess/guess.js";
+import { FinalAnswerAction } from "../../src/action/final-answer.js";
+import { GuessAction } from "../../src/action/guess.js";
 import { PlayerStatus } from "../../src/shared/player-status.js";
 import { matchWithStatus, startMatch } from "../../src/match/match.js";
 import { playMainAction } from "../../src/turn/main-turn.js";

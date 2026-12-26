@@ -1,10 +1,10 @@
-// Cases N, F, M, S, R, L, U, I and P: prototype/deliverable4/interaction3/turn/sequential-main-turn
+// Cases N, F, M, S, R, L, U, I and P: prototype/deliverable4/interaction4/turn/sequential-main-turn
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { FinalAnswerAction } from "../../src/action/final-answer/final-answer.js";
-import { GuessAction } from "../../src/action/guess/guess.js";
-import { InvalidResponse } from "../../src/action/guessing-response/guessing-response.js";
+import { FinalAnswerAction } from "../../src/action/final-answer.js";
+import { GuessAction } from "../../src/action/guess.js";
+import { InvalidResponse } from "../../src/action/guessing-response.js";
 import { PlayerStatus } from "../../src/shared/player-status.js";
 import {
   isMatchOver,

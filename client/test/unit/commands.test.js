@@ -5,7 +5,7 @@ import { runCommand } from "../../src/commands.js";
 import { FakeTerminal } from "../support/fake-terminal.js";
 
 // With the lowest values, the Final Answer Set is the first items of the
-// global set and every opponent picks it too.
+// global set and every bot picks it too.
 const lowest = (low) => low;
 const noDebug = () => {};
 
@@ -39,14 +39,12 @@ describe("scenario", () => {
     assert.ok(lines.includes("Winner: player 1"));
   });
 
-  test("an invalid config shows the engine's reason", async () => {
+  test("invalid settings show the engine's reason", async () => {
     const { lines } = await run("scenario", {
       global: 5,
       "final-answer-set": 5,
     });
-    assert.ok(
-      lines.includes("Reason: subset must be smaller than the global item set"),
-    );
+    assert.ok(lines.includes("Reason: not enough items for every set"));
   });
 
   test("an invalid answer shows the engine's reason", async () => {
@@ -64,15 +62,14 @@ describe("scale", () => {
     });
     assert.equal(lines.filter((line) => /^5\s/.test(line)).length, 2);
     assert.ok(
-      lines.some((line) =>
-        line.endsWith("subset must be smaller than the global item set"),
-      ),
+      lines.some((line) => line.endsWith("not enough items for every set")),
     );
   });
 });
 
-// Player 2, the client, holds 3 and player 3 holds 4; the guess of player 1
-// is item 1 for the lowest values, and these make it 3 or 4.
+// Player 2, the client, holds 3 and player 3 holds 4; the guess of the bot at
+// 1 is item 1 for the lowest values, and these make it 3 or 4. The draw before
+// the guess picks the main action of the bot, the guess.
 const oneItem = { "final-answer-set": 1, players: 2 };
 const threePlayers = { "final-answer-set": 1, players: 3 };
 
@@ -81,8 +78,8 @@ function scripted(...script) {
   return (low) => script.shift() ?? low;
 }
 
-const guessingThree = () => scripted(0, 0, 0, 2);
-const guessingFour = () => scripted(0, 0, 0, 0, 3);
+const guessingThree = () => scripted(0, 0, 0, 0, 2);
+const guessingFour = () => scripted(0, 0, 0, 0, 0, 3);
 
 describe("guessing scenario", () => {
   const guessing = (options) =>
@@ -163,7 +160,7 @@ describe("play-final-answer", () => {
     assert.ok(lines.includes("Enter whole numbers separated by spaces."));
   });
 
-  test("an incorrect answer lets the opponents play, with one winner", async () => {
+  test("an incorrect answer lets the bots play, with one winner", async () => {
     const { lines } = await run("play-final-answer", {}, ["4 5 6"]);
     assert.ok(lines.includes("Player 1 answers 4 5 6: Eliminated"));
     assert.ok(lines.includes("Player 2 answers 1 2 3: Winner"));
@@ -179,7 +176,7 @@ describe("play-final-answer", () => {
     );
   });
 
-  test("an invalid config stops before the match", async () => {
+  test("invalid settings stop before the match", async () => {
     const { lines, prompts } = await run("play-final-answer", { players: 1 });
     assert.ok(lines.includes("Cannot play: at least 2 players are needed"));
     assert.equal(prompts.length, 0);

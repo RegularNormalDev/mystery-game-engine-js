@@ -1,11 +1,12 @@
-// The guessing response flow of the scenario and scale commands.
-import {
-  Flow,
-  runGuessingResponseScale,
-  runScenario,
-} from "mystery-game-engine";
+// The guessing response flow of the scenario and scale commands: the
+// engine's tutorial of the guessing response, played by runScale with a
+// ready-made client response.
+import { runScale } from "mystery-game-engine";
 
-import { combinations } from "../shared/command-line/combinations.js";
+import {
+  guessingResponseGame,
+  sizesToTryOf,
+} from "../shared/round/client-games.js";
 import {
   formatGuessingResponseReport,
   formatGuessingResponseResult,
@@ -25,33 +26,20 @@ import { text } from "../shared/texts.js";
  * @param {CommandContext} context
  */
 export function guessingResponseScenario(options, context) {
-  const config = scenarioConfig(options);
-  const result = runScenario(config, context.randomInteger);
-  context.debugLog("scenario.result", { result });
+  const [report] = runGuessingResponseGames(options, context);
+  context.debugLog("scenario.result", { report });
   context.terminal.print(
     [
       text("guessingResponse.scenario", {
-        ...config,
+        globalSize: options.global,
+        playerCount: options.players,
+        finalAnswerSetSize: options["final-answer-set"],
+        playerSetSize: options["player-set"],
         response: options.response,
       }),
-      ...formatGuessingResponseResult(result),
+      ...formatGuessingResponseResult(report),
     ].join("\n"),
   );
-}
-
-/**
- * @param {CommandOptions} options
- * @returns {object} What the engine's runScenario takes for this flow.
- */
-function scenarioConfig(options) {
-  return {
-    flow: Flow.GuessingResponse,
-    globalSize: options.global,
-    playerCount: options.players,
-    finalAnswerSetSize: options["final-answer-set"],
-    playerSetSize: options["player-set"],
-    clientResponseFor: clientResponseFor(options.response),
-  };
 }
 
 /**
@@ -63,22 +51,28 @@ function scenarioConfig(options) {
  * @param {CommandContext} context
  */
 export function guessingResponseScale(options, context) {
-  const sizes = combinations({
-    globalSize: options.global,
-    finalAnswerSetSize: options["final-answer-set"],
-    playerCount: options.players,
-    playerSetSize: options["player-set"],
-  });
-  const results = runGuessingResponseScale(
-    options.global,
-    options["final-answer-set"],
-    options.players,
-    options["player-set"],
-    clientResponseFor(options.response),
+  const reports = runGuessingResponseGames(options, context);
+  context.debugLog("scale.result", { rows: reports.length });
+  context.terminal.print(formatGuessingResponseReport(reports).join("\n"));
+}
+
+/**
+ * One game for each combination of sizes. A bot guesses, and the client
+ * responds first, from what its view shows.
+ *
+ * @param {CommandOptions} options
+ * @param {CommandContext} context
+ * @returns {ReturnType<typeof runScale>}
+ * @throws {Error} For an unknown response name.
+ */
+function runGuessingResponseGames(options, context) {
+  const responseFor = clientResponseFor(options.response);
+  const clientMoveFor = ({ player }) =>
+    responseFor(player.playerSet, player.subTurn.mainMove);
+  return runScale(
+    guessingResponseGame(null),
+    sizesToTryOf(options),
+    clientMoveFor,
     context.randomInteger,
-  );
-  context.debugLog("scale.result", { rows: results.length });
-  context.terminal.print(
-    formatGuessingResponseReport(sizes, results).join("\n"),
   );
 }

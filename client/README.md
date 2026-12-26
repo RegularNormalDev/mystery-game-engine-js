@@ -20,7 +20,7 @@ npm run web                # browser terminal, http://localhost:4173
 
 | Command                  | What it does                                                |
 | ------------------------ | ----------------------------------------------------------- |
-| `play-final-answer`      | Give your one Final Answer against random opponents         |
+| `play-final-answer`      | Give your one Final Answer against bots                     |
 | `play-guessing-response` | Respond to a random guess, as player 2                      |
 | `play-guess`             | Make one guess and see the responses, as player 1           |
 | `play-match`             | Play a whole match, as player 1                             |
@@ -35,55 +35,36 @@ node bin/mystery.js judge --global 9 --correct 1,3,9 --final-answer 9,1,3
 node bin/mystery.js respond --global 8 --held 3,4,5 --guessed 1,4 --show 4
 ```
 
-## How it uses the action modules
+## How it uses the engine
 
-The engine groups what a player does into three actions: [Final Answer, Guess and Guessing Response](../engine/README.md#actions). The client never imports those files. Every name below comes from `"mystery-game-engine"`.
+Every name below comes from `"mystery-game-engine"`. The client never imports engine files.
 
-One typed move always goes the same way:
+Each `play-*` command is one game session of the engine (D86). `shared/round/client-games.js` builds its settings from `completeGame`: you are the only player of the client, and the engine's bots play the other positions, at once. `shared/round/session-round.js` plays it:
 
 ```text
-typed line  →  read (shared/round/read-items.js)  →  engine
-                                                      ├─ accepted: format and print the result
-                                                      └─ refused:  print error.reason and ask again
+startGameSession → viewFor → typed line → read (shared/round/read-items.js) → sendMove
+                                                                              ├─ a view: print what is new
+                                                                              └─ Invalid: print its reason and ask again
 ```
 
-A refused move changes nothing in the engine, so asking again is safe. Any other error is not treated as a move: it is passed on.
+A refused move changes nothing in the engine, so asking again is safe. Whenever the game is not over, you must act: the bots never wait.
 
-### Final Answer
-
-`final-answer/play-final-answer.js`, for `play-final-answer`:
-
-1. `validateFinalAnswerConfig` checks the sizes; `buildGlobalItemSet`, `pickRandomItems`, `createSubset` and `partitionItemSet` set up the hidden set.
-2. `startMatch`, then `playFinalAnswerTurn` with your items. `InvalidFinalAnswer` is shown and asked again.
-3. Opponents answer with `pickRandomItems` until `isMatchOver`.
-
-`final-answer/judge.js`, for `judge`, needs no match: `evaluateFinalAnswer` gives the verdict and `outcomeOfFinalAnswer` the outcome.
-
-### Guess
-
-`guess/play-guess.js`, for `play-guess`:
-
-1. `distributeItems` gives every player a set.
-2. `startMainAction(GuessAction, 1, false)`, then `startGuessingResponseRound` with your items. `InvalidGuess` is shown and asked again.
-3. Each opponent: `currentResponder`, `randomResponse`, `playGuessingResponseTurn`, until `isGuessingResponseRoundOver`.
-4. `outcomeOfGuessingResponseRound`, then `guessOutcomeSeenBy` for what you may know.
-
-### Guessing Response
-
-`guessing-response/play-guessing-response.js`, for `play-guessing-response`: the same round, with a random guess from player 1. When `currentResponder` is you, the line is read as an item or `skip` and given to `playGuessingResponseTurn`. `InvalidResponse` is shown and asked again. A `shownItem` of `Hidden` is never revealed.
-
-`guessing-response/respond.js`, for `respond`, uses the rules without a round: `matchingItems`, `allowedResponses` and, with `--show` or `--skip`, `acceptResponse`.
-
-### All actions together: a match
-
-`play-match` uses the engine's `runMatchScenario`, which asks for your moves through two functions.
+| Command                  | The game                                                                                                    |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `play-final-answer`      | Only `FinalAnswerAction`, you at position 1, until somebody wins                                            |
+| `play-guess`             | Only `GuessAction`, you at position 1, one main turn, and every set is shown at the end                     |
+| `play-guessing-response` | The same, with you at position 2: a bot guesses, and you are the first to respond, from your `allowedMoves` |
+| `play-match`             | The complete game, with you at position 1                                                                   |
 
 - `match/moves.js` reads `guess 1 2 3` as `{ kind: GuessAction, move }`, `answer 1 2 3` as `{ kind: FinalAnswerAction, move }`, and a response as an item or `skip`.
-- Those functions cannot wait for typing, so `match/replay.js` runs the match again from the same seed with your moves so far, and stops at the first one you have not made.
-- A refused move ends that run with a `reason`; `match/play-match.js` drops the move and asks again.
 - `match/match-output.js` prints each finished turn, with `Hidden` for items you may not know.
+- `scenario` and `scale` play the same games with `runScale`, with a ready-made move (`--answer`, `--response`), and print its reports.
 
-A client that drives the turn functions itself does not need the replay: see [Writing a client](../engine/README.md#writing-a-client).
+The evidence commands use the rules of one action without a game:
+
+- `final-answer/judge.js`, for `judge`: `evaluateFinalAnswer` gives the verdict and `outcomeOfFinalAnswer` the outcome.
+- `guessing-response/respond.js`, for `respond`: `matchingItems`, `allowedResponses` and, with `--show` or `--skip`, `acceptResponse`.
+- `item-collection/partition.js`, for `partition`: `createSubset`, `partitionItemSet` and `findSubset`.
 
 ## Layout
 

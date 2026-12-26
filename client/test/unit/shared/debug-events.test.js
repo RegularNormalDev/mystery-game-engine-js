@@ -18,9 +18,10 @@ async function startOf(command) {
 }
 
 describe("the play.start debug event", () => {
-  // With the lowest values the items are distributed in order, from 1.
+  // With the lowest values the items are distributed in order, from 1. Every
+  // player holds an item, also in the final answer game (D106).
   const cases = [
-    ["play-final-answer", [4, 5, 6, 7, 8, 9, 10]],
+    ["play-final-answer", [8, 9, 10]],
     ["play-guessing-response", [8, 9, 10]],
     ["play-guess", [8, 9, 10]],
   ];

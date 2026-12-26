@@ -1,18 +1,21 @@
-// Plain-text formatting of final answer results for the terminal.
+// Plain-text formatting of the reports of final answer games for the terminal.
+import { PlayerStatus } from "mystery-game-engine";
 
 import { formatResult, table } from "../shared/formatting.js";
 import { text } from "../shared/texts.js";
 
 /**
- * What the engine's runScenario returns.
+ * What the engine's runScale returns for one game.
  *
- * @typedef {object} ScenarioResult
+ * @typedef {object} GameReport
+ * @property {{ globalSize: number, finalAnswerSetSize: number, playerCount: number }} sizes
  * @property {"Completed" | "Invalid"} status
  * @property {string | null} reason
- * @property {string | null} clientStatus
- * @property {number | null} winnerPosition
+ * @property {{ position: number, status: string }[] | null} players
  */
-/** @typedef {{ globalSize: number, finalAnswerSetSize: number, playerCount: number }} ScenarioSizes */
+
+const CLIENT_POSITION = 1;
+
 const SCALE_COLUMNS = [
   [text("columns.global"), 8],
   [text("columns.finalAnswerSet"), 18],
@@ -24,51 +27,65 @@ const SCALE_COLUMNS = [
 ];
 
 /**
- * The lines of one scenario result.
+ * The lines of the report of one game.
  *
  * @example
- * formatScenarioResult({ status: "Invalid", reason: "at least 2 players are needed",
- *   clientStatus: null, winnerPosition: null });
+ * formatScenarioReport({ status: "Invalid", reason: "at least 2 players are needed" });
  * // ["Status: Invalid", "Reason: at least 2 players are needed"]
  *
- * @param {ScenarioResult} result
+ * @param {GameReport} report
  * @returns {string[]}
  */
-export function formatScenarioResult(result) {
-  return formatResult(result, () => [
-    text("finalAnswer.client", { clientStatus: result.clientStatus }),
-    text("finalAnswer.winner", { position: result.winnerPosition }),
+export function formatScenarioReport(report) {
+  return formatResult(report, () => [
+    text("finalAnswer.client", { clientStatus: clientStatusIn(report) }),
+    text("finalAnswer.winner", { position: winnerIn(report) }),
   ]);
 }
 
 /**
- * A table with one row per scenario of a scale run.
+ * A table with one row per game of a scale run.
  *
  * @example
- * formatScaleReport([{ globalSize: 5, finalAnswerSetSize: 2, playerCount: 2 }], [result]);
+ * formatScaleReport(reports); // a header line, then one line per game
  *
- * @param {ScenarioSizes[]} sizes In the same order as the results.
- * @param {ScenarioResult[]} results
+ * @param {GameReport[]} reports
  * @returns {string[]} A header line, then one line per row.
  */
-export function formatScaleReport(sizes, results) {
-  const rows = results.map((result, index) => scaleCells(sizes[index], result));
-  return table(SCALE_COLUMNS, rows);
+export function formatScaleReport(reports) {
+  return table(SCALE_COLUMNS, reports.map(scaleCells));
 }
 
 /**
- * @param {ScenarioSizes} size
- * @param {ScenarioResult} result
+ * @param {GameReport} report
  * @returns {string[]}
  */
-function scaleCells(size, result) {
+function scaleCells(report) {
+  const { sizes } = report;
   return [
-    String(size.globalSize),
-    String(size.finalAnswerSetSize),
-    String(size.playerCount),
-    result.status,
-    result.clientStatus ?? "-",
-    result.winnerPosition === null ? "-" : String(result.winnerPosition),
-    result.reason ?? "",
+    String(sizes.globalSize),
+    String(sizes.finalAnswerSetSize),
+    String(sizes.playerCount),
+    report.status,
+    clientStatusIn(report) ?? "-",
+    String(winnerIn(report) ?? "-"),
+    report.reason ?? "",
   ];
+}
+
+/**
+ * @param {GameReport} report
+ * @returns {string | null} Null when the game could not be played.
+ */
+function clientStatusIn({ players }) {
+  return players?.[CLIENT_POSITION - 1].status ?? null;
+}
+
+/**
+ * @param {GameReport} report
+ * @returns {number | null}
+ */
+function winnerIn({ players }) {
+  const winner = players?.find(({ status }) => status === PlayerStatus.Winner);
+  return winner?.position ?? null;
 }

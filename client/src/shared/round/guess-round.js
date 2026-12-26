@@ -1,16 +1,6 @@
-// What the two flows with a guess have in common: their sizes, the sub turn
-// that follows the guess, and what is printed about a finished round.
-import {
-  GuessAction,
-  acceptGuess,
-  isInvalid,
-  outcomeOfGuess,
-  positionsAfter,
-  requiredActions,
-  startMainAction,
-  startSubTurn,
-  validateSetSizes,
-} from "mystery-game-engine";
+// What the flows with a guess have in common: their menu settings, and what
+// is printed about the guess and its responses, from what the engine shows.
+import { Hidden } from "mystery-game-engine";
 
 import {
   DEBUG_FIELD,
@@ -21,54 +11,9 @@ import {
 import { formatItems } from "../formatting.js";
 import { text } from "../texts.js";
 
-/**
- * @typedef {object} RoundSizes
- * @property {number} globalSize
- * @property {number} playerCount
- * @property {number} finalAnswerSetSize
- * @property {number} playerSetSize
- */
 /** @typedef {{ subsets: { ownerPosition: number | null, items: number[] }[], remainingItemSet: number[] }} RoundSets */
-
-/** @typedef {ReturnType<typeof startSubTurn>} SubTurn */
-
-/** In both flows player 1 makes the guess. */
-const GUESSER_POSITION = 1;
-
-/**
- * Player 1's guess, and the sub turn in which the others respond to it, in
- * turn order.
- *
- * @example
- * startGuessSubTurn(partition, [1, 2, 3], 4).mainMove; // [1, 2, 3]
- *
- * @param {Parameters<typeof acceptGuess>[0]} partition
- * @param {number[]} guess
- * @param {number} playerCount
- * @returns {SubTurn}
- * @throws {Error} The engine's InvalidGuess for a guess it refuses.
- */
-export function startGuessSubTurn(partition, guess, playerCount) {
-  const guessAction = startMainAction(GuessAction, GUESSER_POSITION, false);
-  const accepted = acceptGuess(partition, guess);
-  const positions = positionsAfter(GUESSER_POSITION, playerCount);
-  const required = requiredActions(guessAction, positions);
-  return startSubTurn(guessAction, accepted, required);
-}
-
-/**
- * What the guess led to, as the engine says it: who skipped and who showed.
- *
- * @example
- * guessOutcomeOf(subTurn).shownBy; // 2
- *
- * @param {SubTurn} subTurn
- * @returns {ReturnType<typeof outcomeOfGuess>}
- */
-export function guessOutcomeOf(subTurn) {
-  const { mainAction, mainMove, required, moves } = subTurn;
-  return outcomeOfGuess(mainAction, mainMove, required, moves);
-}
+/** @typedef {{ skippedBy: number[], shownBy: number | null, shownItem: number | string | null }} GuessOutcome */
+/** @typedef {import("./session-round.js").SessionView} SessionView */
 
 /** The menu settings of a flow with a guess. */
 export const GUESS_ROUND_FIELDS = [
@@ -85,51 +30,49 @@ export const GUESS_ROUND_FIELDS = [
 ];
 
 /**
- * The sizes of a round, or why the engine cannot play it.
- *
- * @example
- * const sizes = readRoundSizes(options, terminal); // null after "Cannot play: …"
- *
- * @param {import("../command-line/arguments.js").CommandOptions} options
- * @param {import("../../commands.js").Terminal} terminal
- * @returns {RoundSizes | null} Null when the engine rejects the sizes.
- */
-export function readRoundSizes(options, terminal) {
-  const sizes = {
-    globalSize: options.global,
-    playerCount: options.players,
-    finalAnswerSetSize: options["final-answer-set"],
-    playerSetSize: options["player-set"],
-  };
-  const check = validateSetSizes(sizes);
-  if (isInvalid(check)) {
-    terminal.print(text("play.cannotPlay", { reason: check.reason }));
-    return null;
-  }
-  return sizes;
-}
-
-/**
  * Prints the Global Item Set and the client's own set, the only one they see.
  *
  * @example
- * announceOwnSet(partition, 1, "guess.youArePlayer", terminal);
+ * announceOwnSet(view, "guess.youArePlayer", terminal);
  *
- * @param {RoundSets & { globalItemSet: number[] }} partition
- * @param {number} position The client's.
+ * @param {SessionView} view
  * @param {string} key The sentence that says which player they are.
  * @param {import("../../commands.js").Terminal} terminal
  */
-export function announceOwnSet(partition, position, key, terminal) {
-  const playerSets = partition.subsets.slice(1);
-  const { items } = playerSets.find(
-    ({ ownerPosition }) => ownerPosition === position,
-  );
-  const all = formatItems(partition.globalItemSet);
+export function announceOwnSet({ player }, key, terminal) {
+  const all = formatItems(player.globalItemSet);
   terminal.print(text("play.globalItemSet", { items: all }));
   terminal.print(
-    text(key, { players: playerSets.length, own: formatItems(items) }),
+    text(key, {
+      players: player.players.length,
+      own: formatItems(player.playerSet),
+    }),
   );
+}
+
+/**
+ * Who skipped, and who showed what, in the order they responded, as the
+ * client may know it.
+ *
+ * @example
+ * formatResponses({ skippedBy: [2], shownBy: 3, shownItem: 7 });
+ * // ["Player 2 skips", "Player 3 shows 7"]
+ *
+ * @param {GuessOutcome} outcome
+ * @returns {string[]}
+ */
+export function formatResponses({ skippedBy, shownBy, shownItem }) {
+  const skips = skippedBy.map((position) =>
+    text("play.playerSkips", { position }),
+  );
+  if (shownBy === null) {
+    return skips;
+  }
+  const key =
+    shownItem === Hidden
+      ? "guessingResponse.playerShowsHidden"
+      : "play.playerShows";
+  return [...skips, text(key, { position: shownBy, item: shownItem })];
 }
 
 /**
@@ -161,12 +104,52 @@ export function formatSets(partition) {
  * formatShown(2, 7); // "Shown: 7 by player 2"
  *
  * @param {number | null} shownBy Null when everyone skipped.
- * @param {number | null} shownItem
+ * @param {number | string | null} shownItem Hidden when the client may not know it.
  * @returns {string}
  */
 export function formatShown(shownBy, shownItem) {
   if (shownBy === null) {
     return text("play.shownNothing");
   }
+  if (shownItem === Hidden) {
+    return text("guessingResponse.shownHidden", { player: shownBy });
+  }
   return text("play.shown", { item: shownItem, player: shownBy });
+}
+
+/**
+ * Before the guess is answered, `announce` prints what the client knows; once
+ * the main turn is finished, every response, as the client may know it.
+ *
+ * @example
+ * showGuessRound(view, terminal, () => announceOwnSet(view, key, terminal));
+ *
+ * @param {SessionView} view
+ * @param {import("../../commands.js").Terminal} terminal
+ * @param {() => void} announce
+ */
+export function showGuessRound(view, terminal, announce) {
+  const [turn] = view.player.playedTurns;
+  if (turn === undefined) {
+    announce();
+    return;
+  }
+  formatResponses(turn.outcome).forEach((line) => terminal.print(line));
+}
+
+/**
+ * The sets of the bots stay hidden until here, and the shown item too unless
+ * the client may know it.
+ *
+ * @example
+ * reportGuessRoundEnd(lastView, context);
+ *
+ * @param {SessionView} view The last one: the game is over, with its sets.
+ * @param {import("../../commands.js").CommandContext} context
+ */
+export function reportGuessRoundEnd(view, { terminal, debugLog }) {
+  const { shownBy, shownItem } = view.player.playedTurns[0].outcome;
+  terminal.print(formatSets(view.partition).join("\n"));
+  terminal.print(formatShown(shownBy, shownItem));
+  debugLog("play.end", { shownBy, shownItem });
 }

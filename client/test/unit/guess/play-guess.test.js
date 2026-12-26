@@ -32,7 +32,7 @@ describe("play-guess", () => {
     ]);
   });
 
-  test("the client sees the item an opponent shows", async () => {
+  test("the client sees the item a bot shows", async () => {
     const { lines } = await play(["3"]);
     assert.ok(lines.includes("Player 2 shows 3"));
     assert.ok(lines.includes("Final Answer Set: 1"));
@@ -40,7 +40,7 @@ describe("play-guess", () => {
     assert.equal(lines.at(-1), "Shown: 3 by player 2");
   });
 
-  test("nothing is shown when every opponent skips", async () => {
+  test("nothing is shown when every bot skips", async () => {
     const { lines } = await play(["1"]);
     assert.ok(lines.includes("Player 2 skips"));
     assert.equal(lines.at(-1), "Shown: nothing, every player skipped");

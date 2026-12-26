@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction3/turn/main-turn
+// Spec: prototype/deliverable4/interaction4/turn/main-turn
 // Plays one main action of any kind: checks its move, waits for its sub turn
 // if it has one, and applies its outcome to the match. It knows no action by
 // name: each kind says how its move is checked, what it leads to and what it
@@ -30,8 +30,8 @@ import {
 /** @typedef {import("../action/action.js").ActionKind} ActionKind */
 /** @typedef {import("../action/action.js").PlayerMove} PlayerMove */
 /** @typedef {import("../match/match.js").Match} Match */
-/** @typedef {import("../shared/item-collection.js").Partition} Partition */
-/** @typedef {import("../shared/randomness.js").RandomInteger} RandomInteger */
+/** @typedef {import("../item/item-collection.js").Partition} Partition */
+/** @typedef {import("../randomness/randomness.js").RandomInteger} RandomInteger */
 /** @typedef {import("../shared/player-status.js").Status} Status */
 /**
  * @typedef {object} ChosenAction

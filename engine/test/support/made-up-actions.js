@@ -1,5 +1,5 @@
 // Made-up action kinds, so the cases of match, sub-turn and main-turn do not
-// depend on a real action (prototype/deliverable4/interaction3).
+// depend on a real action (prototype/deliverable4/interaction4).
 import { ActionOrigin, InvalidMove } from "../../src/action/action.js";
 import { PlayerStatus } from "../../src/shared/player-status.js";
 

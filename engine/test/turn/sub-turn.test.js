@@ -1,9 +1,10 @@
-// Cases G, R, E, U, I and P: prototype/deliverable4/interaction3/turn/sub-turn
+// Cases G, A, R, E, U, I and P: prototype/deliverable4/interaction4/turn/sub-turn
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { requiredActions, startMainAction } from "../../src/action/action.js";
 import {
+  allowedChainedMoves,
   currentActor,
   isSubTurnOver,
   playChainedAction,
@@ -80,6 +81,16 @@ describe("how it goes", () => {
   test("G7 in the smallest match only position 2 acts", () => {
     const subTurn = play(start([2, 1]), "a");
     assert.equal(isSubTurnOver(subTurn), true);
+  });
+});
+
+describe("the allowed moves", () => {
+  test("A1 the ones of position 2, who must act", () => {
+    assert.deepEqual(allowedChainedMoves(start(), P), ["a", "b", "end"]);
+  });
+
+  test("A2 position 4 has only one allowed move", () => {
+    assert.deepEqual(allowedChainedMoves(play(start(), "a", "a"), P), ["a"]);
   });
 });
 
@@ -180,5 +191,9 @@ describe("precondition failures", () => {
 
   test("P3 a sub turn needs somebody to act", () => {
     assert.throws(() => startSubTurn(ask, "m", []), /needs somebody to act/);
+  });
+
+  test("P4 nobody has to act in a sub turn that is over", () => {
+    assert.throws(() => allowedChainedMoves(play(start(), "end"), P), over);
   });
 });

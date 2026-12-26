@@ -7,21 +7,30 @@ import {
 } from "../../../src/guessing-response/guessing-response-output.js";
 import { partition } from "../../support/round-sets.js";
 
+// Reports as the engine's runScale gives them, with only what is printed.
+const sizes = {
+  globalSize: 6,
+  finalAnswerSetSize: 1,
+  playerCount: 2,
+  playerSetSize: 2,
+};
 const shown = {
+  sizes,
   status: "Completed",
   reason: null,
   partition,
-  outcome: { guess: [2], shownBy: 1, shownItem: 2 },
+  playedTurns: [{ move: [2], outcome: { shownBy: 1, shownItem: 2 } }],
 };
 const nobodyShowed = {
   ...shown,
-  outcome: { guess: [2], shownBy: null, shownItem: null },
+  playedTurns: [{ move: [2], outcome: { shownBy: null, shownItem: null } }],
 };
 const invalid = {
+  sizes: { ...sizes, playerCount: 1 },
   status: "Invalid",
   reason: "guess must not be empty",
   partition: null,
-  outcome: null,
+  playedTurns: null,
 };
 
 describe("guessing response output", () => {
@@ -50,31 +59,7 @@ describe("guessing response output", () => {
   });
 
   test("a scale report keeps invalid rows and dashes for no response", () => {
-    const sizes = [
-      {
-        globalSize: 6,
-        finalAnswerSetSize: 1,
-        playerCount: 2,
-        playerSetSize: 2,
-      },
-      {
-        globalSize: 6,
-        finalAnswerSetSize: 1,
-        playerCount: 2,
-        playerSetSize: 2,
-      },
-      {
-        globalSize: 6,
-        finalAnswerSetSize: 1,
-        playerCount: 1,
-        playerSetSize: 2,
-      },
-    ];
-    const lines = formatGuessingResponseReport(sizes, [
-      shown,
-      nobodyShowed,
-      invalid,
-    ]);
+    const lines = formatGuessingResponseReport([shown, nobodyShowed, invalid]);
     assert.equal(lines.length, 4);
     assert.match(
       lines[0],

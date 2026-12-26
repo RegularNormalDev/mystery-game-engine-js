@@ -1,7 +1,7 @@
 // Matches of guesses and Final Answers for the in-match cases of guess,
 // final-answer and match.
-import { FinalAnswerAction } from "../../src/action/final-answer/final-answer.js";
-import { GuessAction } from "../../src/action/guess/guess.js";
+import { FinalAnswerAction } from "../../src/action/final-answer.js";
+import { GuessAction } from "../../src/action/guess.js";
 import { matchWithStatus, startMatch } from "../../src/match/match.js";
 import { PlayerStatus } from "../../src/shared/player-status.js";
 import { playMainAction, playSubTurnMove } from "../../src/turn/main-turn.js";

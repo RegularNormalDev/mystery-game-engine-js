@@ -1,22 +1,42 @@
-// Spec: prototype/deliverable4/interaction3/match
+// Spec: prototype/deliverable4/interaction4/match
 // The players and the finished turns of a match, when it is over, and what each
 // player may know of it. It knows no action by name: each kind says what the
 // others may see (D82), and main-turn decides what a move does.
 import { ActionOrigin } from "../action/action.js";
 import { Hidden } from "../shared/hidden.js";
-import { SubsetKind, findSubset } from "../shared/item-collection.js";
+import { SubsetKind, findSubset } from "../item/item-collection.js";
 import { PlayerStatus } from "../shared/player-status.js";
-import { randomOrderOf } from "../shared/randomness.js";
-import { currentActor } from "../turn/sub-turn.js";
+import { randomOrderOf } from "../randomness/randomness.js";
+import { allowedChainedMoves, currentActor } from "../turn/sub-turn.js";
+import { copyOf } from "../shared/copy.js";
 
 /** @typedef {import("../action/action.js").Action} Action */
 /** @typedef {import("../action/action.js").ActionKind} ActionKind */
-/** @typedef {import("../shared/item-collection.js").Item} Item */
-/** @typedef {import("../shared/item-collection.js").Partition} Partition */
-/** @typedef {import("../shared/randomness.js").RandomInteger} RandomInteger */
+/** @typedef {import("../item/item-collection.js").Item} Item */
+/** @typedef {import("../item/item-collection.js").Partition} Partition */
+/** @typedef {import("../randomness/randomness.js").RandomInteger} RandomInteger */
 /** @typedef {import("../shared/player-status.js").Status} Status */
 /** @typedef {import("../turn/sub-turn.js").SubTurn} SubTurn */
 /** @typedef {{ position: number, status: Status }} Player */
+/**
+ * Only the player who must act in the open sub turn sees what they can
+ * submit: the list can tell what they hold.
+ *
+ * @param {Match} match
+ * @param {Partition} partition
+ * @param {number} viewerPosition
+ * @returns {unknown[] | null}
+ */
+function allowedMovesSeenBy(match, partition, viewerPosition) {
+  if (
+    match.subTurn === null ||
+    currentActor(match.subTurn) !== viewerPosition
+  ) {
+    return null;
+  }
+  return copyOf(allowedChainedMoves(match.subTurn, partition));
+}
+
 /**
  * @typedef {object} PlayedTurn
  * @property {number} position Whose main turn it was.
@@ -42,6 +62,8 @@ import { currentActor } from "../turn/sub-turn.js";
  * @property {number} currentPosition
  * @property {ActionKind[]} mainActions The available ones.
  * @property {SubTurnView | null} subTurn The open sub turn, as everyone sees it.
+ * @property {unknown[] | null} allowedMoves What this player can submit in the
+ *   open sub turn, or null when they do not have to act in it (D105).
  * @property {PlayedTurn[]} playedTurns
  * @property {Item[] | "Hidden"} finalAnswerSet Hidden until there is a winner.
  */
@@ -240,6 +262,7 @@ export function matchSeenBy(match, partition, viewerPosition) {
     // The kinds are shared: they are frozen values, and hold functions.
     mainActions: [...availableMainActions(match)],
     subTurn: visibleSubTurn(match.subTurn),
+    allowedMoves: allowedMovesSeenBy(match, partition, viewerPosition),
     playedTurns: match.playedTurns.map((turn) =>
       playedTurnSeenBy(turn, viewerPosition),
     ),
@@ -285,7 +308,7 @@ function visibleSubTurn(subTurn) {
     return null;
   }
   return {
-    mainAction: { ...subTurn.mainAction },
+    mainAction: copyOf(subTurn.mainAction),
     mainMove: structuredClone(subTurn.mainMove),
     actedPositions: subTurn.moves.map((done) => done.position),
     currentActor: currentActor(subTurn),

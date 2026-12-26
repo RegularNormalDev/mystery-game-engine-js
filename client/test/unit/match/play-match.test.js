@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { distributeItems } from "mystery-game-engine";
-
 import { playMatch } from "../../../src/match/play-match.js";
 import { defaultOptions } from "../../../src/shared/command-line/arguments.js";
-import { createRandomSource } from "../../../src/shared/random-source.js";
 import { FakeTerminal } from "../../support/fake-terminal.js";
 import { makeContext } from "../../support/menu-session.js";
 
@@ -15,19 +12,12 @@ const smallest = {
   "final-answer-set": 1,
   "player-set": 1,
 };
-const sizes = {
-  globalSize: 3,
-  playerCount: 2,
-  finalAnswerSetSize: 1,
-  playerSetSize: 1,
-};
-
-/** The sets of a seeded match, so a test can aim. */
-function setsOf(seed) {
-  const { subsets } = distributeItems(sizes, createRandomSource(seed));
-  const [answer, own, opponent] = subsets.map(({ items }) => items[0]);
-  return { answer, own, opponent };
-}
+// The sets of the smallest match with the random source of makeContext(1),
+// so a test can aim: the Final Answer Set is 2, the client holds 1 and the
+// bot at 2 holds 3.
+const answer = 2;
+const own = 1;
+const ofBot = 3;
 
 async function play(replies, options = {}) {
   const terminal = new FakeTerminal(replies);
@@ -36,14 +26,12 @@ async function play(replies, options = {}) {
     ...makeContext(1, terminal),
     debugLog: (event, fields) => events.push({ event, ...fields }),
   };
-  const all = { ...defaultOptions(false), ...smallest, seed: 5, ...options };
+  const all = { ...defaultOptions(false), ...smallest, ...options };
   await playMatch(all, context);
   return { ...terminal, lines: terminal.lines, events };
 }
 
 describe("play-match", () => {
-  const { answer, own, opponent } = setsOf(5);
-
   test("shows the client their own set only, then asks", async () => {
     const { lines } = await play([]);
     assert.deepEqual(lines, [
@@ -72,9 +60,10 @@ describe("play-match", () => {
   });
 
   test("each turn is reported once, across several moves", async () => {
-    const replies = [`guess ${opponent}`, "skip", String(own)];
+    // The bot guesses its own item, so the client must skip.
+    const replies = [`guess ${ofBot}`, "skip"];
     const { lines } = await play([...replies, `answer ${answer}`]);
-    const guessed = `Player 1 guesses ${opponent}: player 2 shows ${opponent}`;
+    const guessed = `Player 1 guesses ${ofBot}: player 2 shows ${ofBot}`;
     assert.equal(lines.filter((line) => line === guessed).length, 1);
     assert.equal(
       lines.filter((line) => line.startsWith("Global Item Set")).length,
@@ -109,20 +98,11 @@ describe("play-match", () => {
     const { events } = await play([`answer ${answer}`]);
     const [start, end] = events;
     assert.equal(start.event, "play.start");
-    assert.equal(start.seed, 5);
     assert.deepEqual(
       start.subsets.map(({ items }) => items[0]),
-      [answer, own, opponent],
+      [answer, own, ofBot],
     );
     assert.deepEqual(start.remainingItemSet, []);
     assert.deepEqual(end, { event: "play.end", winnerPosition: 1 });
-  });
-
-  test("without a seed one is drawn, and the match still ends", async () => {
-    const replies = Array(60)
-      .fill("guess 1")
-      .flatMap((guess) => [guess, "1"]);
-    const { lines } = await play(replies, { seed: undefined, global: 10 });
-    assert.ok(lines.some((line) => line.startsWith("Global Item Set")));
   });
 });

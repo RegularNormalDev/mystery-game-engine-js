@@ -1,11 +1,17 @@
-// The final answer flow of the scenario and scale commands.
-import { Flow, runFinalAnswerScale, runScenario } from "mystery-game-engine";
+// The final answer flow of the scenario and scale commands: the engine's game
+// of only Final Answers, played by runScale with a ready-made client answer.
+import {
+  FinalAnswerAction,
+  SubsetKind,
+  findSubset,
+  runScale,
+} from "mystery-game-engine";
 
 import { clientAnswerFor } from "./answers.js";
-import { combinations } from "../shared/command-line/combinations.js";
+import { finalAnswerGame, sizesToTryOf } from "../shared/round/client-games.js";
 import {
   formatScaleReport,
-  formatScenarioResult,
+  formatScenarioReport,
 } from "./final-answer-output.js";
 import { text } from "../shared/texts.js";
 
@@ -20,19 +26,17 @@ import { text } from "../shared/texts.js";
  * @param {CommandContext} context
  */
 export function finalAnswerScenario(options, context) {
-  const config = {
-    flow: Flow.FinalAnswer,
-    globalSize: options.global,
-    finalAnswerSetSize: options["final-answer-set"],
-    playerCount: options.players,
-    clientAnswerFor: clientAnswerFor(options.answer),
-  };
-  const result = runScenario(config, context.randomInteger);
-  context.debugLog("scenario.result", { result });
+  const [report] = runFinalAnswerGames(options, context);
+  context.debugLog("scenario.result", { report });
   context.terminal.print(
     [
-      text("finalAnswer.scenario", { ...config, answer: options.answer }),
-      ...formatScenarioResult(result),
+      text("finalAnswer.scenario", {
+        globalSize: options.global,
+        finalAnswerSetSize: options["final-answer-set"],
+        playerCount: options.players,
+        answer: options.answer,
+      }),
+      ...formatScenarioReport(report),
     ].join("\n"),
   );
 }
@@ -45,18 +49,30 @@ export function finalAnswerScenario(options, context) {
  * @param {CommandContext} context
  */
 export function finalAnswerScale(options, context) {
-  const sizes = combinations({
-    globalSize: options.global,
-    finalAnswerSetSize: options["final-answer-set"],
-    playerCount: options.players,
+  const reports = runFinalAnswerGames(options, context);
+  context.debugLog("scale.result", { rows: reports.length });
+  context.terminal.print(formatScaleReport(reports).join("\n"));
+}
+
+/**
+ * One game for each combination of sizes. The client gives its answer at
+ * once, as position 1, built from the Final Answer Set that a test may see.
+ *
+ * @param {CommandOptions} options
+ * @param {CommandContext} context
+ * @returns {ReturnType<typeof runScale>}
+ * @throws {Error} For an unknown answer name.
+ */
+function runFinalAnswerGames(options, context) {
+  const answerFor = clientAnswerFor(options.answer);
+  const clientMoveFor = (view, partition) => ({
+    kind: FinalAnswerAction,
+    move: answerFor(findSubset(partition, SubsetKind.FinalAnswerSet).items),
   });
-  const results = runFinalAnswerScale(
-    options.global,
-    options["final-answer-set"],
-    options.players,
-    clientAnswerFor(options.answer),
+  return runScale(
+    finalAnswerGame(null),
+    sizesToTryOf(options),
+    clientMoveFor,
     context.randomInteger,
   );
-  context.debugLog("scale.result", { rows: results.length });
-  context.terminal.print(formatScaleReport(sizes, results).join("\n"));
 }

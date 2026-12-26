@@ -14,16 +14,17 @@ test.describe("scenario: game results", () => {
     expect(countLines(stdout, /^Winner: player \d+$/)).toBe(1);
   });
 
-  test("an incorrect answer is eliminated and an opponent wins", async () => {
+  test("an incorrect answer is eliminated and a bot wins", async () => {
     const { stdout } = await scenario("--answer", "incorrect");
     expect(stdout).toContain("Client (player 1): Eliminated");
     expect(stdout).toMatch(/^Winner: player [2-4]$/m);
   });
 
-  test("the largest allowed subset still runs", async () => {
+  test("the largest allowed Final Answer Set still runs", async () => {
+    // Every player holds an item (D106): 4 + 2 * 1 items fit in 6.
     const { stdout } = await scenario(
       "--global",
-      "5",
+      "6",
       "--final-answer-set",
       "4",
       "--players",
@@ -34,7 +35,7 @@ test.describe("scenario: game results", () => {
 });
 
 test.describe("scenario: invalid input", () => {
-  const invalidConfigs = [
+  const invalidSettings = [
     [["--global", "0"], "global item set must have at least 3 items"],
     [
       ["--global", "2", "--final-answer-set", "1"],
@@ -46,17 +47,18 @@ test.describe("scenario: invalid input", () => {
     ],
     [
       ["--global", "5", "--final-answer-set", "5"],
-      "subset must be smaller than the global item set",
+      "not enough items for every set",
     ],
     [
       ["--global", "5", "--final-answer-set", "6"],
-      "subset must be smaller than the global item set",
+      "not enough items for every set",
     ],
     [["--players", "1"], "at least 2 players are needed"],
-    [["--players", "0"], "at least 2 players are needed"],
+    // The client is one player, so 0 players means -1 bots.
+    [["--players", "0"], "the number of bots must be 0 or more"],
   ];
-  for (const [args, reason] of invalidConfigs) {
-    test(`config ${args.join(" ")} is invalid: ${reason}`, async () => {
+  for (const [args, reason] of invalidSettings) {
+    test(`settings ${args.join(" ")} are invalid: ${reason}`, async () => {
       const { stdout } = await scenario(...args);
       expect(stdout).toContain("Status: Invalid");
       expect(stdout).toContain(`Reason: ${reason}`);
@@ -90,7 +92,7 @@ test.describe("scale", () => {
       "7",
     ]);
     expect(countLines(stdout, /^\d/)).toBe(8);
-    expect(countLines(stdout, /Invalid/)).toBe(5);
+    expect(countLines(stdout, /Invalid/)).toBe(7);
   });
 
   test("the same seed gives the same report", async () => {

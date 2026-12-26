@@ -3,7 +3,7 @@
 import {
   SubsetKind,
   partitionItemSet,
-} from "../../src/shared/item-collection.js";
+} from "../../src/item/item-collection.js";
 
 export const skip = { type: "Skip" };
 export const show = (item) => ({ type: "Show", item });

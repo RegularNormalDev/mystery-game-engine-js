@@ -4,7 +4,7 @@ import { GuessAction, Hidden } from "mystery-game-engine";
 import { formatItems } from "../shared/formatting.js";
 import { text } from "../shared/texts.js";
 
-/** @typedef {NonNullable<import("./replay.js").MatchResult["playedTurns"]>[number]} PlayedTurn */
+/** @typedef {import("../shared/round/session-round.js").SessionView["player"]["playedTurns"][number]} PlayedTurn */
 
 /**
  * One finished turn, as the player who looks at it may know it.

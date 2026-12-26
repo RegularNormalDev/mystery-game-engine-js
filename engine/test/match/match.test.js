@@ -1,10 +1,10 @@
-// Cases O, F, W, V, U and P: prototype/deliverable4/interaction3/match
+// Cases O, F, W, V, U and P: prototype/deliverable4/interaction4/match
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { FinalAnswerAction } from "../../src/action/final-answer/final-answer.js";
-import { GuessAction, Hidden } from "../../src/action/guess/guess.js";
-import { GuessingResponseAction } from "../../src/action/guessing-response/guessing-response.js";
+import { FinalAnswerAction } from "../../src/action/final-answer.js";
+import { GuessAction, Hidden } from "../../src/action/guess.js";
+import { GuessingResponseAction } from "../../src/action/guessing-response.js";
 import { ActionOrigin, startMainAction } from "../../src/action/action.js";
 import { PlayerStatus } from "../../src/shared/player-status.js";
 import {
@@ -144,6 +144,7 @@ describe("who knows what", () => {
       currentPosition: 1,
       mainActions,
       subTurn: null,
+      allowedMoves: null,
       playedTurns: [],
       finalAnswerSet: Hidden,
     });
@@ -298,8 +299,39 @@ describe("while the others respond", () => {
     const match = playSubTurnMove(asked, P, "b", lowest);
     for (const view of views(match)) {
       assert.deepEqual(view.subTurn.actedPositions, [2]);
-      assert.equal(JSON.stringify(view).includes('"b"'), false);
+      // 3 must act, so `b` is among their allowed moves: only the moves made are checked.
+      const { allowedMoves, ...seen } = view;
+      assert.equal(JSON.stringify(seen).includes('"b"'), false);
+      assert.equal(allowedMoves === null, view.position !== 3);
     }
+  });
+
+  const allowedOf = (match) => views(match).map((view) => view.allowedMoves);
+
+  test("V15 only the player who must act sees their allowed moves", () => {
+    assert.deepEqual(allowedOf(guessed()), [null, [skip], null]);
+  });
+
+  test("V16 3 may show either item of the guess that they hold", () => {
+    const match = submitAll(newMatch(), P, guessOf([7, 8]), skip);
+    assert.deepEqual(allowedOf(match), [null, null, [show(7), show(8)]]);
+  });
+
+  test("V17 nobody sees allowed moves when no sub turn is open", () => {
+    const shown = submitAll(guessed(), P, skip, show(7));
+    for (const match of [newMatch(), shown]) {
+      assert.deepEqual(allowedOf(match), [null, null, null]);
+    }
+  });
+
+  test("V18 the open sub turn in a view is a copy too", () => {
+    const match = guessed();
+    const before = snapshotOf(match);
+    const view = matchSeenBy(match, P, 2);
+    view.subTurn.mainAction.actorPosition = 9;
+    view.subTurn.mainMove.push(1);
+    view.allowedMoves.push(show(1));
+    assert.deepEqual(match, before);
   });
 });
 

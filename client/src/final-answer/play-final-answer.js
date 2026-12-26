@@ -1,254 +1,99 @@
-// An interactive final-answer match: the client is player 1, opponents answer at random.
-// The engine decides every outcome; this file only asks and reports.
-import {
-  FinalAnswerAction,
-  InvalidFinalAnswer,
-  PlayerStatus,
-  SequentialMainTurn,
-  SubsetKind,
-  buildGlobalItemSet,
-  createSubset,
-  currentPlayer,
-  isInvalid,
-  isMatchOver,
-  partitionItemSet,
-  pickRandomItems,
-  startMatch,
-  submitMove,
-  validateFinalAnswerConfig,
-} from "mystery-game-engine";
+// An interactive final answer game: the client is player 1, and the bots
+// answer at once, at random, until somebody wins. The engine decides every
+// outcome; this file only asks and reports.
+import { FinalAnswerAction } from "mystery-game-engine";
 
+import { finalAnswerGame, sizesOf } from "../shared/round/client-games.js";
 import { formatItems } from "../shared/formatting.js";
 import { readItems } from "../shared/round/read-items.js";
+import {
+  askUntilRead,
+  newTurnPrinter,
+  playRound,
+  reportWinner,
+  startRound,
+} from "../shared/round/session-round.js";
 import { text } from "../shared/texts.js";
 
 /** @typedef {import("../commands.js").CommandContext} CommandContext */
+/** @typedef {import("../commands.js").Terminal} Terminal */
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
-/**
- * @typedef {object} PlayState
- * @property {ReturnType<typeof partitionItemSet>} partition
- * @property {number[]} finalAnswerSet
- * @property {ReturnType<typeof startMatch>} match
- * @property {Set<number>} answeredPositions Players who gave a judged answer.
- */
+/** @typedef {import("../shared/round/session-round.js").SessionView} SessionView */
 
 /**
  * @example
- * await playFinalAnswerMatch({ global: 10, "final-answer-set": 3, players: 4 }, context);
+ * await playFinalAnswerMatch({ global: 10, "final-answer-set": 3, players: 4,
+ *   "player-set": 1 }, context);
  *
  * @param {CommandOptions} options
  * @param {CommandContext} context
  * @returns {Promise<void>}
  */
 export async function playFinalAnswerMatch(options, context) {
-  const state = setUpFinalAnswerMatch(options, context);
-  if (state === null) {
+  const { terminal } = context;
+  const session = startRound(finalAnswerGame(sizesOf(options)), context);
+  if (session === null) {
     return;
   }
-  const answered = await playClientFinalAnswerTurn(state, context);
-  if (!answered) {
-    context.terminal.print(text("finalAnswer.noAnswer"));
+  const end = await playRound(session, context, {
+    askMove: () => askForAnswer(terminal),
+    showView: newTurnPrinter(
+      (view) => announceGame(view, terminal),
+      (turn, view) => printAnswer(turn, view, terminal),
+    ),
+    invalidKey: "finalAnswer.invalid",
+  });
+  if (end === null) {
+    terminal.print(text("finalAnswer.noAnswer"));
     return;
   }
-  playOpponentFinalAnswerTurns(state, context);
-  reportEnd(state, context);
+  reportWinner(end, context);
 }
 
 /**
- * @param {CommandOptions} options
- * @param {CommandContext} context
- * @returns {PlayState | null} Null when the engine rejects the sizes.
+ * @param {Terminal} terminal
+ * @returns {Promise<{ kind: object, move: number[] } | null>}
  */
-function setUpFinalAnswerMatch(options, context) {
-  const sizes = {
-    globalSize: options.global,
-    finalAnswerSetSize: options["final-answer-set"],
-    playerCount: options.players,
-  };
-  const check = validateFinalAnswerConfig(sizes);
-  if (isInvalid(check)) {
-    context.terminal.print(text("play.cannotPlay", { reason: check.reason }));
-    return null;
-  }
-  return drawFinalAnswerMatch(sizes, context);
-}
-
-/**
- * Draws the Final Answer Set for valid sizes and tells the player the rules.
- *
- * @param {{ globalSize: number, finalAnswerSetSize: number, playerCount: number }} sizes
- * @param {CommandContext} context
- * @returns {PlayState}
- */
-function drawFinalAnswerMatch(sizes, { terminal, randomInteger, debugLog }) {
-  const globalItemSet = buildGlobalItemSet(sizes.globalSize);
-  const finalAnswerSet = pickRandomItems(
-    globalItemSet,
-    sizes.finalAnswerSetSize,
-    randomInteger,
+async function askForAnswer(terminal) {
+  const answer = await askUntilRead(
+    terminal,
+    "finalAnswer.prompt",
+    "play.notNumbers",
+    readItems,
   );
-  const partition = partitionWithFinalAnswerSet(globalItemSet, finalAnswerSet);
-  const { remainingItemSet } = partition;
-  debugLog("play.start", { sizes, finalAnswerSet, remainingItemSet });
-  announceMatch(terminal, sizes, globalItemSet);
-  return {
-    partition,
-    finalAnswerSet,
-    match: startMatch(sizes.playerCount, [FinalAnswerAction]),
-    answeredPositions: new Set(),
-  };
+  return answer === null ? null : { kind: FinalAnswerAction, move: answer };
 }
 
 /**
- * @param {import("../commands.js").Terminal} terminal
- * @param {{ finalAnswerSetSize: number, playerCount: number }} sizes
- * @param {number[]} globalItemSet
+ * @param {SessionView} view
+ * @param {Terminal} terminal
  */
-function announceMatch(terminal, sizes, globalItemSet) {
-  terminal.print(
-    text("play.globalItemSet", { items: formatItems(globalItemSet) }),
-  );
+function announceGame({ player }, terminal) {
+  const items = formatItems(player.globalItemSet);
+  terminal.print(text("play.globalItemSet", { items }));
   terminal.print(
     text("finalAnswer.pick", {
-      size: sizes.finalAnswerSetSize,
-      players: sizes.playerCount,
+      size: player.finalAnswerSetSize,
+      players: player.players.length,
     }),
   );
 }
 
 /**
- * @param {number[]} globalItemSet
- * @param {number[]} finalAnswerSet Drawn from the Global Item Set.
- * @returns {ReturnType<typeof partitionItemSet>}
- */
-function partitionWithFinalAnswerSet(globalItemSet, finalAnswerSet) {
-  const kind = SubsetKind.FinalAnswerSet;
-  const subset = createSubset(globalItemSet, kind, finalAnswerSet);
-  return partitionItemSet(globalItemSet, [subset]);
-}
-
-/**
- * Asks until the engine accepts an answer for judging, or input ends. An
- * invalid answer changes no state in the engine, so asking again is safe.
+ * A Final Answer, and the status it gave its player: Winner or Eliminated,
+ * which no later turn changes.
  *
- * @param {PlayState} state
- * @param {CommandContext} context
- * @returns {Promise<boolean>} False when input ended.
+ * @param {SessionView["player"]["playedTurns"][number]} turn
+ * @param {SessionView} view
+ * @param {Terminal} terminal
  */
-async function playClientFinalAnswerTurn(state, context) {
-  const { terminal } = context;
-  for (;;) {
-    const line = await terminal.ask(text("finalAnswer.prompt"));
-    if (line === null) {
-      return false;
-    }
-    const answer = readItems(line);
-    if (answer === null) {
-      terminal.print(text("play.notNumbers"));
-      continue;
-    }
-    if (tryFinalAnswerTurn(state, answer, context)) {
-      return true;
-    }
-  }
-}
-
-/**
- * @param {PlayState} state
- * @param {number[]} answer
- * @param {CommandContext} context
- * @returns {boolean} False when the engine rejected the answer as invalid.
- */
-function tryFinalAnswerTurn(state, answer, { terminal, randomInteger }) {
-  const position = currentPlayer(state.match).position;
-  try {
-    state.match = playNextFinalAnswer(state, answer, randomInteger);
-  } catch (error) {
-    if (!(error instanceof InvalidFinalAnswer)) {
-      throw error;
-    }
-    terminal.print(text("finalAnswer.invalid", { reason: error.reason }));
-    return false;
-  }
-  reportTurn(state, position, answer, terminal);
-  return true;
-}
-
-/**
- * @param {PlayState} state
- * @param {CommandContext} context
- */
-function playOpponentFinalAnswerTurns(state, { terminal, randomInteger }) {
-  const { partition, finalAnswerSet } = state;
-  while (!isMatchOver(state.match)) {
-    const position = currentPlayer(state.match).position;
-    const answer = pickRandomItems(
-      partition.globalItemSet,
-      finalAnswerSet.length,
-      randomInteger,
-    );
-    state.match = playNextFinalAnswer(state, answer, randomInteger);
-    reportTurn(state, position, answer, terminal);
-  }
-}
-
-/**
- * The Final Answer of the player whose main turn it is.
- *
- * @param {PlayState} state Its match is not changed.
- * @param {number[]} answer
- * @param {CommandContext["randomInteger"]} randomInteger
- * @returns {PlayState["match"]} The match after the answer.
- */
-function playNextFinalAnswer(state, answer, randomInteger) {
-  const { match, partition } = state;
-  const chosen = { kind: FinalAnswerAction, move: answer };
-  const position = match.currentPosition;
-  return submitMove(
-    SequentialMainTurn,
-    match,
-    partition,
-    position,
-    chosen,
-    randomInteger,
-  );
-}
-
-/**
- * @param {PlayState} state
- * @param {number} position
- * @param {number[]} answer
- * @param {import("../commands.js").Terminal} terminal
- */
-function reportTurn(state, position, answer, terminal) {
-  state.answeredPositions.add(position);
-  const status = state.match.players[position - 1].status;
+function printAnswer({ position, move }, { player }, terminal) {
+  const { status } = player.players[position - 1];
   terminal.print(
     text("finalAnswer.playerAnswers", {
       position,
-      items: formatItems(answer),
+      items: formatItems(move),
       status,
     }),
   );
-}
-
-/**
- * @param {PlayState} state
- * @param {CommandContext} context
- */
-function reportEnd(state, { terminal, debugLog }) {
-  const { match, finalAnswerSet, answeredPositions } = state;
-  const winner = match.players.find(
-    (player) => player.status === PlayerStatus.Winner,
-  );
-  if (!answeredPositions.has(winner.position)) {
-    terminal.print(
-      text("finalAnswer.lastPlayer", { position: winner.position }),
-    );
-  }
-  terminal.print(
-    text("finalAnswer.answerSet", { items: formatItems(finalAnswerSet) }),
-  );
-  terminal.print(text("finalAnswer.winner", { position: winner.position }));
-  debugLog("play.end", { winnerPosition: winner.position });
 }

@@ -29,18 +29,18 @@ The engine is linked with `"mystery-game-engine": "file:../engine"`.
 
 A file name is unique in `src/` and says what the file holds, so it is clear without its folder: `match-screen.js`, not `match/settings.js`. A unit test fails on a repeated name.
 
-| Folder                 | What goes in it                                                                                                                                                                |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `item-collection/`     | Only the item collection command: `partition`                                                                                                                                  |
-| `final-answer/`        | Only the final answer flow: `final-answer-commands`, `play-final-answer`, `judge`, `answers`, `final-answer-output`, `final-answer-screen` (its menu screen)                   |
-| `guessing-response/`   | Only the guessing response flow: `guessing-response-commands`, `play-guessing-response`, `responses`, `guessing-response-output`, `guessing-response-screen` (its menu screen) |
-| `guess/`               | Only the guess flow: `play-guess`, `guess-screen` (its menu screen)                                                                                                            |
-| `match/`               | Only the whole match: `play-match`, `replay`, `moves`, `match-output`, `match-screen` (its menu screen)                                                                        |
-| `shared/`              | General helpers several flows use: `texts`, `formatting` (`formatItems`, `table`), `debug-log`, `random-source`, `own-value`                                                   |
-| `shared/terminal/`     | Input and output devices: `key-reader`, `key-queue`, `key-terminal`, `line-terminal`                                                                                           |
-| `shared/menu/`         | The arrow-key screens: `menu-widget`, `flow-screen`                                                                                                                            |
-| `shared/command-line/` | Reading typed options: `arguments`, `combinations`                                                                                                                             |
-| `shared/round/`        | Playing a round: `guess-round` (sizes, settings, the sub turn after the guess and results of the flows with a guess), `read-items`                                             |
+| Folder                 | What goes in it                                                                                                                                                                                                   |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `item-collection/`     | Only the item collection command: `partition`                                                                                                                                                                     |
+| `final-answer/`        | Only the final answer flow: `final-answer-commands`, `play-final-answer`, `judge`, `answers`, `final-answer-output`, `final-answer-screen` (its menu screen)                                                      |
+| `guessing-response/`   | Only the guessing response flow: `guessing-response-commands`, `play-guessing-response`, `responses`, `guessing-response-output`, `guessing-response-screen` (its menu screen)                                    |
+| `guess/`               | Only the guess flow: `play-guess`, `guess-screen` (its menu screen)                                                                                                                                               |
+| `match/`               | Only the whole match: `play-match`, `moves`, `match-output`, `match-screen` (its menu screen)                                                                                                                     |
+| `shared/`              | General helpers several flows use: `texts`, `formatting` (`formatItems`, `table`), `debug-log`, `random-source`, `own-value`                                                                                      |
+| `shared/terminal/`     | Input and output devices: `key-reader`, `key-queue`, `key-terminal`, `line-terminal`                                                                                                                              |
+| `shared/menu/`         | The arrow-key screens: `menu-widget`, `flow-screen`                                                                                                                                                               |
+| `shared/command-line/` | Reading typed options: `arguments`, `combinations`                                                                                                                                                                |
+| `shared/round/`        | Playing a game of the engine: `client-games` (the settings of each flow), `session-round` (the session loop: ask, send, print), `guess-round` (menu settings and results of the flows with a guess), `read-items` |
 
 Code for one flow goes in that flow's folder. Only code several flows use goes in `shared/`, which never imports from a flow folder.
 
@@ -77,9 +77,12 @@ npm run web                     # browser terminal on http://localhost:4173
 ```
 
 - Words follow `prototype/vocabulary.md`.
-- In the guessing response flow player 1 guesses at random and the client is player 2. The guess has `--final-answer-set` items. In `play-guessing-response` an item another player shows stays hidden.
-- In `play-guess` you are player 1 and guess; the others respond at random, and you see what is shown. An invalid guess is asked again.
-- `play-match` plays a whole match with the engine's `connected-config`: you are player 1 and type `guess 1 2 3` or `answer 1 2 3`, or a response. `runMatchScenario` cannot wait for typing, so `match/replay.js` runs the match again from the same seed for every move.
+- Every `play-*` command is one game session of the engine: you are the only player of the client, and bots play the other positions, at once (`shared/round/client-games.js`).
+- In the guessing response flow a bot guesses at random as player 1 and the client is player 2, the first to respond. The guess has `--final-answer-set` items. An item another player shows stays hidden.
+- In `play-guess` you are player 1 and guess; the bots respond, and you see what is shown. An invalid guess is asked again. Both are the engine's tutorials: one main turn, and every set is shown at the end.
+- `play-final-answer` is a game of only Final Answers. Every player holds `--player-set` items (default 1), because every player holds at least one (D106).
+- `play-match` plays the complete game: you are player 1 and type `guess 1 2 3` or `answer 1 2 3`, or a response.
+- `scenario` and `scale` play the same games with the engine's `runScale`, with a ready-made move. A scenario is a run with one combination of sizes.
 - `--flow final-answer|guessing-response` chooses the flow of `scenario` and `scale`.
 - `--response` (guessing response `scenario`, `scale`): `valid`, `skip`, `outside`. These only build inputs; the engine judges them.
 - `--answer` (scenario, scale): `correct`, `incorrect`, `short`, `empty`, `duplicate`. These only build inputs; the engine judges them.
@@ -151,7 +154,7 @@ Keep the version pinned. Upgrade it on purpose, in its own commit.
 | M1  | `help`                                                                                                                                                           | The list of commands, with `play-final-answer`, `play-guessing-response` and `play-guess`   |
 | M2  | `scenario --answer correct --seed 7`                                                                                                                             | `Client (player 1): Winner` and one `Winner:` line                                          |
 | M3  | `scenario --answer incorrect --seed 7`                                                                                                                           | `Client (player 1): Eliminated` and one `Winner: player N` with N from 2 to 4               |
-| M4  | `scenario --global 5 --final-answer-set 5`                                                                                                                       | `Reason: subset must be smaller than the global item set`                                   |
+| M4  | `scenario --global 5 --final-answer-set 5`                                                                                                                       | `Reason: not enough items for every set`                                                    |
 | M5  | `scenario --global 2 --final-answer-set 1`                                                                                                                       | `Reason: global item set must have at least 3 items`                                        |
 | M6  | `scenario --players 1`                                                                                                                                           | `Reason: at least 2 players are needed`                                                     |
 | M7  | `scenario --answer duplicate --seed 7`                                                                                                                           | `Reason: duplicate item`                                                                    |
@@ -160,8 +163,8 @@ Keep the version pinned. Upgrade it on purpose, in its own commit.
 | M10 | `scale --global 3,5 --final-answer-set 1,4 --players 1,3 --seed 7`                                                                                               | 8 rows; the invalid ones keep their reason                                                  |
 | M11 | `play-final-answer --seed 7`, then `1 1 2`, then `4 5 6`                                                                                                         | `Invalid final answer: duplicate item. Try again.`, then exactly one `Winner:` line         |
 | M12 | `play-final-answer --seed 21`, any 3 numbers; read `Final Answer Set`; run it again with it                                                                      | `Player 1 answers …: Winner` and `Winner: player 1`                                         |
-| M13 | `play-guessing-response --seed 4`, then `skip`, then `3`                                                                                                         | `Invalid response: a matching item must be shown. Try again.`, then `Shown: 3 by player 2`  |
-| M14 | `scenario --flow guessing-response --response skip --seed 4`                                                                                                     | `Reason: a matching item must be shown`                                                     |
+| M13 | `play-guessing-response --seed 14`, then `skip`, then `2`                                                                                                        | `Invalid response: a matching item must be shown. Try again.`, then `Shown: 2 by player 2`  |
+| M14 | `scenario --flow guessing-response --response skip --seed 14`                                                                                                    | `Reason: a matching item must be shown`                                                     |
 | M15 | `jump`                                                                                                                                                           | `Error: unknown command "jump": type help for the commands`, and the prompt returns         |
 | M16 | Menu (open `http://localhost:4173`): wait for `What do you want to try?`, click the terminal, `browser_press_key` `Enter` twice, `browser_type` `4 5 6`, `Enter` | `Your final answer`, one `Winner:` line, and `Repeat: mystery play-final-answer`            |
 | M17 | Menu: `ArrowDown`, `Enter`, `ArrowDown`, `Enter` (Settings of guessing response), `ArrowDown` three times, `ArrowRight`                                          | `> Player Set  < 2 >`; `Escape` shows `Player Set 2` in the summary                         |

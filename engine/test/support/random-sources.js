@@ -1,4 +1,4 @@
-// Fake random sources for the config tests.
+// Fake random sources for the tests: the lowest values, a seeded one, or a script.
 
 // With the lowest values, every draw is the first items still available.
 export class LowestRandomSource {

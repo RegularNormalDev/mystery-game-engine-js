@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction3/turn/sequential-main-turn
+// Spec: prototype/deliverable4/interaction4/turn/sequential-main-turn
 // SequentialMainTurn, "I go, you go": one player must act, their move is
 // resolved at once, and then the next player in turn order who is still in the
 // match must act. It follows the blueprint of turn, and holds no rule about
@@ -8,8 +8,8 @@ import { PlayerStatus } from "../shared/player-status.js";
 import { loseMainTurn, playMainAction } from "./main-turn.js";
 
 /** @typedef {import("../match/match.js").Match} Match */
-/** @typedef {import("../shared/item-collection.js").Partition} Partition */
-/** @typedef {import("../shared/randomness.js").RandomInteger} RandomInteger */
+/** @typedef {import("../item/item-collection.js").Partition} Partition */
+/** @typedef {import("../randomness/randomness.js").RandomInteger} RandomInteger */
 /** @typedef {import("./main-turn.js").ChosenAction} ChosenAction */
 
 /**

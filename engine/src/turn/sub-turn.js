@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction3/turn/sub-turn
+// Spec: prototype/deliverable4/interaction4/turn/sub-turn
 // The other players do a chained action, one at a time, until a move ends it
 // or everyone has acted. It is the same for every chained action: the kind
 // says which moves are allowed and which end it (D80). It receives its order
@@ -11,8 +11,8 @@ import {
 
 /** @typedef {import("../action/action.js").Action} Action */
 /** @typedef {import("../action/action.js").PlayerMove} PlayerMove */
-/** @typedef {import("../shared/item-collection.js").Partition} Partition */
-/** @typedef {import("../shared/randomness.js").RandomInteger} RandomInteger */
+/** @typedef {import("../item/item-collection.js").Partition} Partition */
+/** @typedef {import("../randomness/randomness.js").RandomInteger} RandomInteger */
 /**
  * @typedef {object} SubTurn
  * @property {Action} mainAction The action that requires the others.
@@ -123,8 +123,26 @@ export function playChainedAction(subTurn, partition, move) {
 }
 
 /**
+ * What the current actor can submit. `match` shows it only to that player
+ * (D105).
+ *
+ * @example
+ * allowedChainedMoves(subTurn, partition); // ["Skip"] when 2 holds nothing guessed
+ *
+ * @param {SubTurn} subTurn Not over.
+ * @param {Partition} partition
+ * @returns {unknown[]}
+ * @throws {Error} When the sub turn is over: nobody has to act.
+ */
+export function allowedChainedMoves(subTurn, partition) {
+  const { kind, actorPosition } = currentAction(subTurn);
+  return kind.allowedMoves(partition, actorPosition, subTurn.mainMove);
+}
+
+/**
  * One allowed move of the current actor, for a player who does not choose:
- * an eliminated player, or one whose time ran out. The sub turn does not change.
+ * a bot, an eliminated player, or one whose time ran out. The sub turn does
+ * not change.
  *
  * @example
  * randomChainedMove(subTurn, partition, (low) => low);
@@ -136,9 +154,7 @@ export function playChainedAction(subTurn, partition, move) {
  * @throws {Error} When the sub turn is over.
  */
 export function randomChainedMove(subTurn, partition, randomInteger) {
-  const { kind, actorPosition } = currentAction(subTurn);
-  const allowed = kind.allowedMoves(partition, actorPosition, subTurn.mainMove);
-  return automaticMove(allowed, randomInteger);
+  return automaticMove(allowedChainedMoves(subTurn, partition), randomInteger);
 }
 
 /**

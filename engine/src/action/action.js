@@ -1,12 +1,13 @@
-// Spec: prototype/deliverable4/interaction3/action
+// Spec: prototype/deliverable4/interaction4/action/action
 // What every action has in common: who must act, who submits the move, whether
 // there is a choice and what is required next. It never looks inside a move, so
 // a new kind of action needs no change here. Each kind gives its own functions,
 // and main-turn, sub-turn and match only use those (D82).
+import { pickOneOf } from "../randomness/randomness.js";
 import { VALID, invalid } from "../shared/verdict.js";
 
-/** @typedef {import("../shared/randomness.js").RandomInteger} RandomInteger */
-/** @typedef {import("../shared/item-collection.js").Partition} Partition */
+/** @typedef {import("../randomness/randomness.js").RandomInteger} RandomInteger */
+/** @typedef {import("../item/item-collection.js").Partition} Partition */
 /** @typedef {import("../shared/player-status.js").Status} Status */
 /** @typedef {import("../shared/verdict.js").Check} Check */
 /**
@@ -28,13 +29,19 @@ import { VALID, invalid } from "../shared/verdict.js";
  * @property {(outcome: unknown, viewerPosition: number) => unknown} [outcomeSeenBy]
  *   The outcome, with Hidden instead of what this player may not know.
  * @property {(partition: Partition, randomInteger: RandomInteger) => unknown} [randomMainMove]
- *   An allowed move, picked at random, for when the Engine plays it.
+ *   An allowed move, picked at random, for a bot.
  * @property {(partition: Partition, position: number, mainMove: unknown) => unknown[]} [allowedMoves]
  *   The moves this player can submit.
  * @property {(partition: Partition, position: number, mainMove: unknown, move: unknown) => unknown} [acceptChainedMove]
  *   The move, or the error of its module when it is not allowed.
  * @property {(move: unknown) => boolean} [endsSubTurn]
  *   True when nobody after this player has to act.
+ *
+ * Every function of a kind is a rule, also in a kind that a client adds: it
+ * returns its result and changes nothing it receives. Only randomMainMove
+ * makes a random choice, and only with the randomInteger it gets. The Engine
+ * cannot look inside a function to check this; a scale run helps to find a
+ * mistake (see R12 of scale-run).
  */
 /**
  * A move, and the player it was submitted for.
@@ -180,8 +187,9 @@ export function moveSubmitter(actorIsEliminated) {
 }
 
 /**
- * The move the Engine submits. It draws once even with a single allowed move,
- * so its speed does not reveal whether there was a choice.
+ * The move for whoever does not choose: a bot, an eliminated player, or one
+ * whose time ran out. It draws once even with a single allowed move, so its
+ * speed does not reveal whether there was a choice.
  *
  * @example
  * automaticMove(["a", "b"], (low) => low); // "a"
@@ -194,7 +202,7 @@ export function moveSubmitter(actorIsEliminated) {
  */
 export function automaticMove(allowedMoves, randomInteger) {
   assertAllowedMoves(allowedMoves);
-  return allowedMoves[randomInteger(0, allowedMoves.length - 1)];
+  return pickOneOf(allowedMoves, randomInteger);
 }
 
 /**

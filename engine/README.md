@@ -12,12 +12,17 @@ The game as a Node library: plain JavaScript (ES modules), Node 22 or later, no 
 
 ## Layout
 
-| Folder    | Contents                                                                       |
-| --------- | ------------------------------------------------------------------------------ |
-| `action/` | What a player does: see "Actions"                                              |
-| `turn/`   | `turn-flow` (main turns of a match) and `sub-turn` (the responses to a guess)  |
-| `config/` | `item-distribution`, and two configs that only test: isolated flows or matches |
-| `shared/` | Item sets and partitions, random picks, validity checks                        |
+| Folder        | Contents                                                                                      |
+| ------------- | --------------------------------------------------------------------------------------------- |
+| `game/`       | What a client uses: `game-settings` (the blocks of a game) and `game-session` (the one shell) |
+| `item/`       | Item sets and partitions, and the distribution of the items                                   |
+| `action/`     | What a player does: see "Actions"                                                             |
+| `turn/`       | The main turns of a match, and the sub turn of the responses to a main action                 |
+| `match/`      | The players, the played turns, and what each player may see                                   |
+| `randomness/` | Every random choice                                                                           |
+| `bot/`        | The moves of a player that the engine plays                                                   |
+| `scale-run/`  | Only for testing: the same game, played with many sizes                                       |
+| `shared/`     | Small helpers: verdicts, player statuses, `Hidden`, copies                                    |
 
 `src/index.js` is the only entry. Tests in `test/` use the same folders.
 
@@ -25,27 +30,19 @@ The game as a Node library: plain JavaScript (ES modules), Node 22 or later, no 
 
 An action is one step a player takes, and it takes exactly one allowed **move**.
 
-| Action            | Folder                      | Origin  | Move             | Requires next              |
-| ----------------- | --------------------------- | ------- | ---------------- | -------------------------- |
-| Guess             | `action/guess/`             | Main    | A list of items  | A response from each other |
-| Final Answer      | `action/final-answer/`      | Main    | A list of items  | Nothing                    |
-| Guessing response | `action/guessing-response/` | Chained | `Show` or `Skip` | Nothing                    |
+| Action            | Folder                        | Origin  | Move             | Requires next              |
+| ----------------- | ----------------------------- | ------- | ---------------- | -------------------------- |
+| Guess             | `action/guess.js`             | Main    | A list of items  | A response from each other |
+| Final Answer      | `action/final-answer.js`      | Main    | A list of items  | Nothing                    |
+| Guessing response | `action/guessing-response.js` | Chained | `Show` or `Skip` | Nothing                    |
 
 A **main** action is picked by a player on their turn. A **chained** action is only asked for by another action.
 
 ### `action/action.js`: what every action shares
 
-It never looks inside a move, so a new kind of action needs no change here. An action kind is `{ origin, requires }`, and an action is `{ kind, actorPosition }`.
+It never looks inside a move, so a new kind of action needs no change here. A kind is a frozen object that carries its own functions: `acceptMainMove`, `outcomeOf`, `statusAfter`, `outcomeSeenBy` and `randomMainMove` for a main kind, with `canEndMatch`; `allowedMoves`, `acceptChainedMove` and `endsSubTurn` for a chained one. A client can add its own main action to the settings: `validateMainAction` says whether it is complete, and its functions must be pure. A refused move throws an `InvalidMove`, or an error that extends it.
 
-| Function          | What it answers                                                         | Public |
-| ----------------- | ----------------------------------------------------------------------- | ------ |
-| `startMainAction` | The action a player picks; refuses chained kinds and eliminated players | Yes    |
-| `requiredActions` | Which chained actions the other players must do                         | No     |
-| `activeOrPassive` | Whether the actor has a choice                                          | No     |
-| `moveSubmitter`   | Who submits the move: the actor, or the engine when eliminated          | No     |
-| `automaticMove`   | The move the engine submits                                             | No     |
-
-### `action/final-answer/`
+### `action/final-answer.js`
 
 The move must hold exactly the items of the Final Answer Set, in any order.
 
@@ -54,15 +51,15 @@ The move must hold exactly the items of the Final Answer Set, in any order.
 - An answer that cannot be judged throws `InvalidFinalAnswer`: empty, repeated item, unknown item or a size that differs from the Final Answer Set. It eliminates nobody.
 - Also exported: `FinalAnswerAction`, `FinalAnswerCorrectness`, `FinalAnswerOutcome`.
 
-### `action/guess/`
+### `action/guess.js`
 
 A guess holds distinct global items, as many as the Final Answer Set. An invalid one throws `InvalidGuess`, and nobody is asked. The module never reads the hidden items.
 
-- `guessOutcomeSeenBy(outcome, position)`: only the guesser and the player who showed know the shown item; everyone else gets `"Hidden"`.
+- Only the guesser and the player who showed know the shown item; everyone else sees `"Hidden"`.
 - An outcome is `{ guesserPosition, guess, skippedBy, shownBy, shownItem }`; the last two are `null` when everyone skipped.
-- Also exported: `GuessAction`, `Hidden`. Accepting a guess and building its outcome stay internal; a match or a round does both.
+- Exported: `GuessAction`, `Hidden`. Accepting a guess and building its outcome stay internal: a game does both.
 
-### `action/guessing-response/`
+### `action/guessing-response.js`
 
 A response is `{ type: "Show", item }` or `{ type: "Skip" }`.
 
@@ -99,92 +96,59 @@ Install it from a sibling folder:
 { "dependencies": { "mystery-game-engine": "file:../engine" } }
 ```
 
-A client provides the input, the output and the randomness. The engine takes randomness as `randomInteger(low, high)`, both ends inclusive.
+A client provides the input, the output, the time and the randomness. The engine takes randomness as `randomInteger(low, high)`, both ends inclusive, and the time as a number in the unit of the time limits.
 
-A whole match, with you at position 1:
+The door is a game session (D86):
 
-1. Check the sizes with `validateSetSizes`, then `distributeItems` and `startMatch`.
-2. While `isMatchOver(match)` is false, look at `match.subTurn`.
-3. When it is `null`, `currentPlayer(match)` picks `{ kind, move }` for `playMainAction`.
-4. Otherwise `currentResponder(match.subTurn)` picks a response for `respondToGuess`.
-5. Show each player only `matchSeenBy(match, partition, position)`.
+1. Build the settings: `completeGame(playerIds)` is a whole match, and any block can be changed on a copy, such as `botCount`, `chosenPositions`, `mainActions`, `mainTurnLimit`, `showSetsAtEnd` or the sizes.
+2. `startGameSession(settings, now, randomInteger)` gives the session, or `Invalid` with a reason.
+3. `viewFor(session, playerId, now, randomInteger)` gives what that player may know: their view of the match, who must act and until when, and whether the game is over.
+4. `sendMove(session, playerId, move, now, randomInteger)` sends a move: `{ kind, move }` on a main turn, or one of `view.player.allowedMoves` in a sub turn. It gives the new view, or `Invalid` with a reason; nothing has changed then, so ask again.
 
-This one runs as it is. Your input replaces the two `choose…` functions:
+The bots act inside the engine, at once, so whenever the game is not over a player of the client must act. This one runs as it is. Your input replaces `chooseMove`:
 
 ```js
 import {
   FinalAnswerAction,
-  allowedResponses,
-  currentPlayer,
-  currentResponder,
-  distributeItems,
-  isMatchOver,
-  matchSeenBy,
-  matchingItems,
-  playMainAction,
-  randomOpponentAction,
-  randomResponse,
-  respondToGuess,
-  startMatch,
-  validateSetSizes,
+  completeGame,
+  isInvalid,
+  sendMove,
+  startGameSession,
+  viewFor,
 } from "mystery-game-engine";
 
 const randomInteger = (low, high) =>
   low + Math.floor(Math.random() * (high - low + 1));
-const sizes = {
-  globalSize: 10,
-  playerCount: 3,
-  finalAnswerSetSize: 2,
-  playerSetSize: 2,
-};
+const settings = { ...completeGame(["you"]), botCount: 2 };
 
-// Replace these two with your user's input.
-const chooseMainAction = (view) => ({
-  kind: FinalAnswerAction,
-  move: view.globalItemSet.slice(0, view.finalAnswerSetSize),
-});
-const chooseResponse = (partition, guess) =>
-  allowedResponses(matchingItems(partition, 1, guess))[0];
+// Replace this with your user's input.
+const chooseMove = ({ player }) =>
+  player.allowedMoves?.[0] ?? {
+    kind: FinalAnswerAction,
+    move: player.globalItemSet.slice(0, player.finalAnswerSetSize),
+  };
 
-const check = validateSetSizes(sizes);
-if (check.status === "Invalid") {
-  throw new Error(check.reason);
+const session = startGameSession(settings, 0, randomInteger);
+if (isInvalid(session)) {
+  throw new Error(session.reason);
 }
-const partition = distributeItems(sizes, randomInteger);
-const match = startMatch(sizes.playerCount);
-
-while (!isMatchOver(match)) {
-  if (match.subTurn === null) {
-    const isYou = currentPlayer(match).position === 1;
-    const chosen = isYou
-      ? chooseMainAction(matchSeenBy(match, partition, 1))
-      : randomOpponentAction(
-          partition.globalItemSet,
-          sizes.finalAnswerSetSize,
-          randomInteger,
-        );
-    playMainAction(match, partition, chosen, randomInteger);
-  } else {
-    const response =
-      currentResponder(match.subTurn) === 1
-        ? chooseResponse(partition, match.subTurn.guess)
-        : randomResponse(match.subTurn, partition, randomInteger);
-    respondToGuess(match, partition, response, randomInteger);
+let view = viewFor(session, "you", 0, randomInteger);
+while (!view.isGameOver) {
+  const answer = sendMove(session, "you", chooseMove(view), 0, randomInteger);
+  if (isInvalid(answer)) {
+    throw new Error(answer.reason);
   }
+  view = answer;
 }
-
-console.log(matchSeenBy(match, partition, 1).players);
+console.log(view.player.players);
 ```
 
 Things to know:
 
-- `match` is changed in place.
-- A refused move throws `InvalidMainAction`, `InvalidFinalAnswer`, `InvalidGuess` or `InvalidResponse`, each with a `reason`. Nothing has changed, so ask again.
-- Any other `Error` is a broken precondition: a bug in the caller.
-- `partition` holds every hidden set, so never send it to a player.
-- `match.playedTurns` holds full outcomes; `matchSeenBy` hides what the viewer may not know.
-- To respond to a single guess outside a match, use `startGuessingResponseRound`, `currentResponder`, `playGuessingResponseTurn`, `isGuessingResponseRoundOver` and `outcomeOfGuessingResponseRound`.
-- `runScenario`, `runMatchScenario` and the `run…Scale` functions are for testing. Their client callbacks must answer at once, so they cannot wait for a user.
+- The session is the only state, and only the engine changes it. A view is a copy: changing it changes nothing.
+- A view shows positions, never the ID of another player. `positionOfPlayer` gives a player's own position.
+- Any thrown `Error` is a bug: a broken precondition, or a mistake in the code of an action.
+- `runScale(settings, sizesToTry, clientMoveFor, randomInteger)` is for testing: it plays the same game once for each combination of sizes, and its reports hold every set.
 
 `client/` in this repository is a complete command line client.
 

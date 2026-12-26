@@ -30,21 +30,18 @@ test.describe("typed shell", () => {
     await expectTranscript(page, "scenario  Run one scenario");
   });
 
-  test("an invalid config shows the engine's reason", async ({ page }) => {
+  test("invalid settings show the engine's reason", async ({ page }) => {
     await typeLine(page, "scenario --global 5 --final-answer-set 5");
-    await expectTranscript(
-      page,
-      "Reason: subset must be smaller than the global item set",
-    );
+    await expectTranscript(page, "Reason: not enough items for every set");
   });
 
   test("a guessing response round ends with what was shown", async ({
     page,
   }) => {
-    await typeLine(page, "play-guessing-response --seed 4");
+    await typeLine(page, "play-guessing-response --seed 14");
     await expectTranscript(page, "Your response");
-    await typeLine(page, "3");
-    await expectTranscript(page, "Shown: 3 by player 2");
+    await typeLine(page, "2");
+    await expectTranscript(page, "Shown: 2 by player 2");
   });
 
   test("a guess ends with what was shown", async ({ page }) => {

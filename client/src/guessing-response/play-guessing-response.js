@@ -1,42 +1,25 @@
-// An interactive guessing response round: player 1 guesses at random and the
-// client is player 2, asked first. The engine sets the round up, judges every
-// response and says what the client may see.
-import {
-  Hidden,
-  InvalidResponse,
-  ResponseType,
-  currentActor,
-  distributeItems,
-  guessOutcomeSeenBy,
-  isSubTurnOver,
-  pickRandomItems,
-  playChainedAction,
-  randomChainedMove,
-} from "mystery-game-engine";
-
+// An interactive guessing response: a bot guesses at random as player 1, and
+// the client is player 2, the first to respond. It is the engine's tutorial
+// of the guessing response: one main turn, and every set is shown at the
+// end. The engine judges every response and says what the client may see.
+import { guessingResponseGame, sizesOf } from "../shared/round/client-games.js";
 import { formatItems } from "../shared/formatting.js";
-import { readResponse } from "../shared/round/read-items.js";
 import {
   announceOwnSet,
-  formatSets,
-  formatShown,
-  guessOutcomeOf,
-  readRoundSizes,
-  startGuessSubTurn,
+  reportGuessRoundEnd,
+  showGuessRound,
 } from "../shared/round/guess-round.js";
+import { readResponse } from "../shared/round/read-items.js";
+import {
+  askUntilRead,
+  playRound,
+  startRound,
+} from "../shared/round/session-round.js";
 import { text } from "../shared/texts.js";
 
 /** @typedef {import("../commands.js").CommandContext} CommandContext */
-/** @typedef {import("../commands.js").Terminal} Terminal */
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
-/** @typedef {{ type: string, item?: number }} Response */
-
-const CLIENT_POSITION = 2;
-/**
- * @typedef {object} PlayState
- * @property {ReturnType<typeof distributeItems>} partition
- * @property {import("../shared/round/guess-round.js").SubTurn} round
- */
+/** @typedef {import("../shared/round/session-round.js").SessionView} SessionView */
 
 /**
  * @example
@@ -48,169 +31,46 @@ const CLIENT_POSITION = 2;
  * @returns {Promise<void>}
  */
 export async function playGuessingResponse(options, context) {
-  const sizes = readRoundSizes(options, context.terminal);
-  if (sizes === null) {
+  const { terminal } = context;
+  const settings = guessingResponseGame(sizesOf(options));
+  const session = startRound(settings, context);
+  if (session === null) {
     return;
   }
-  const state = drawRound(sizes, context);
-  const finished = await playResponseTurns(state, context);
-  if (!finished) {
-    context.terminal.print(text("guessingResponse.noResponse"));
+  const end = await playRound(session, context, {
+    askMove: () => askForResponse(terminal),
+    showView: (view) =>
+      showGuessRound(view, terminal, () => announceGuess(view, terminal)),
+    invalidKey: "guessingResponse.invalid",
+  });
+  if (end === null) {
+    terminal.print(text("guessingResponse.noResponse"));
     return;
   }
-  reportEnd(state, context);
+  reportGuessRoundEnd(end, context);
 }
 
 /**
- * Distributes the items and then draws the guess, in the order a scenario does, so a
- * seed gives the same round in both.
+ * The client's own set, and the guess of the bot they respond to.
  *
- * @param {import("../shared/round/guess-round.js").RoundSizes} sizes Valid ones.
- * @param {CommandContext} context
- * @returns {PlayState}
+ * @param {SessionView} view
+ * @param {import("../commands.js").Terminal} terminal
  */
-function drawRound(sizes, { terminal, randomInteger, debugLog }) {
-  const partition = distributeItems(sizes, randomInteger);
-  const guess = pickRandomItems(
-    partition.globalItemSet,
-    sizes.finalAnswerSetSize,
-    randomInteger,
+function announceGuess(view, terminal) {
+  announceOwnSet(view, "guessingResponse.youArePlayer", terminal);
+  const guess = formatItems(view.player.subTurn.mainMove);
+  terminal.print(text("result.guess", { items: guess }));
+}
+
+/**
+ * @param {import("../commands.js").Terminal} terminal
+ * @returns {Promise<unknown | null>} Null when input ended.
+ */
+function askForResponse(terminal) {
+  return askUntilRead(
+    terminal,
+    "guessingResponse.prompt",
+    "guessingResponse.notAnItem",
+    readResponse,
   );
-  const { subsets, remainingItemSet } = partition;
-  debugLog("play.start", { sizes, guess, subsets, remainingItemSet });
-  announceRound(partition, guess, terminal);
-  const round = startGuessSubTurn(partition, guess, sizes.playerCount);
-  return { partition, round };
-}
-
-/**
- * The client sees its own set and the guess.
- *
- * @param {PlayState["partition"]} partition
- * @param {number[]} guess
- * @param {Terminal} terminal
- */
-function announceRound(partition, guess, terminal) {
-  const key = "guessingResponse.youArePlayer";
-  announceOwnSet(partition, CLIENT_POSITION, key, terminal);
-  terminal.print(text("result.guess", { items: formatItems(guess) }));
-}
-
-/**
- * @param {PlayState} state
- * @param {CommandContext} context
- * @returns {Promise<boolean>} False when input ended.
- */
-async function playResponseTurns(state, { terminal, randomInteger }) {
-  const { partition } = state;
-  while (!isSubTurnOver(state.round)) {
-    const position = currentActor(state.round);
-    if (position !== CLIENT_POSITION) {
-      const response = randomChainedMove(state.round, partition, randomInteger);
-      playAndReport(state, position, response, terminal);
-    } else if (!(await playClientResponseTurn(state, terminal))) {
-      return false;
-    }
-  }
-  return true;
-}
-
-/**
- * Asks until the engine accepts a response, or input ends. A refused response
- * changes nothing in the engine, so asking again is safe.
- *
- * @param {PlayState} state
- * @param {Terminal} terminal
- * @returns {Promise<boolean>} False when input ended.
- */
-async function playClientResponseTurn(state, terminal) {
-  for (;;) {
-    const line = await terminal.ask(text("guessingResponse.prompt"));
-    if (line === null) {
-      return false;
-    }
-    const response = readResponse(line);
-    if (response === null) {
-      terminal.print(text("guessingResponse.notAnItem"));
-      continue;
-    }
-    if (tryResponse(state, response, terminal)) {
-      return true;
-    }
-  }
-}
-
-/**
- * @param {PlayState} state
- * @param {Response} response The client's.
- * @param {Terminal} terminal
- * @returns {boolean} False when the engine refused the response.
- */
-function tryResponse(state, response, terminal) {
-  try {
-    playAndReport(state, CLIENT_POSITION, response, terminal);
-  } catch (error) {
-    if (!(error instanceof InvalidResponse)) {
-      throw error;
-    }
-    terminal.print(text("guessingResponse.invalid", { reason: error.reason }));
-    return false;
-  }
-  return true;
-}
-
-/**
- * Keeps the new round the engine gives, in the client's own state.
- *
- * @param {PlayState} state Its round is replaced.
- * @param {number} position
- * @param {Response} response
- * @param {Terminal} terminal
- */
-function playAndReport(state, position, response, terminal) {
-  state.round = playChainedAction(state.round, state.partition, response);
-  terminal.print(
-    text(responseKey(state.round, response), {
-      position,
-      item: response.item,
-    }),
-  );
-}
-
-/**
- * A shown item ends the round, so the engine can say what the client may know
- * of it: the item itself, or Hidden.
- *
- * @param {PlayState["round"]} round
- * @param {Response} response
- * @returns {string} The key of the sentence that reports the response.
- */
-function responseKey(round, { type }) {
-  if (type !== ResponseType.Show) {
-    return "play.playerSkips";
-  }
-  const outcome = guessOutcomeOf(round);
-  const { shownItem } = guessOutcomeSeenBy(outcome, CLIENT_POSITION);
-  return shownItem === Hidden
-    ? "guessingResponse.playerShowsHidden"
-    : "play.playerShows";
-}
-
-/**
- * The other players' sets stay hidden until here. The shown item stays hidden
- * unless the client may know it.
- *
- * @param {PlayState} state
- * @param {CommandContext} context
- */
-function reportEnd({ partition, round }, { terminal, debugLog }) {
-  const outcome = guessOutcomeOf(round);
-  const { shownBy, shownItem } = guessOutcomeSeenBy(outcome, CLIENT_POSITION);
-  terminal.print(formatSets(partition).join("\n"));
-  terminal.print(
-    shownItem === Hidden
-      ? text("guessingResponse.shownHidden", { player: shownBy })
-      : formatShown(shownBy, shownItem),
-  );
-  debugLog("play.end", { shownBy, shownItem });
 }

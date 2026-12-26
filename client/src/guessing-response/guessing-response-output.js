@@ -1,24 +1,18 @@
-// Plain-text formatting of guessing response results for the terminal.
-
+// Plain-text formatting of the reports of guessing response games.
 import { formatSets, formatShown } from "../shared/round/guess-round.js";
 import { formatItems, formatResult, table } from "../shared/formatting.js";
 import { text } from "../shared/texts.js";
 
 /**
- * @typedef {object} GuessingResponseSizes
- * @property {number} globalSize
- * @property {number} finalAnswerSetSize
- * @property {number} playerCount
- * @property {number} playerSetSize
- */
-/**
- * What the engine's runScenario returns for the guessing response flow.
+ * What the engine's runScale returns for one game: its only played turn is
+ * the guess of the bot, with its full outcome.
  *
- * @typedef {object} GuessingResponseResult
+ * @typedef {object} GuessingResponseReport
+ * @property {{ globalSize: number, finalAnswerSetSize: number, playerCount: number, playerSetSize: number }} sizes
  * @property {"Completed" | "Invalid"} status
  * @property {string | null} reason
- * @property {{ subsets: { ownerPosition: number | null, items: number[] }[], remainingItemSet: number[] } | null} partition
- * @property {{ guess: number[], shownBy: number | null, shownItem: number | null } | null} outcome
+ * @property {import("../shared/round/guess-round.js").RoundSets | null} partition
+ * @property {{ move: number[], outcome: { shownBy: number | null, shownItem: number | null } }[] | null} playedTurns
  */
 
 const GUESSING_RESPONSE_COLUMNS = [
@@ -33,45 +27,53 @@ const GUESSING_RESPONSE_COLUMNS = [
 ];
 
 /**
- * The lines of one guessing response scenario.
+ * The lines of the report of one game.
  *
  * @example
  * formatGuessingResponseResult({ status: "Invalid", reason: "guess must not be empty" });
  *
- * @param {GuessingResponseResult} result
+ * @param {GuessingResponseReport} report
  * @returns {string[]}
  */
-export function formatGuessingResponseResult(result) {
-  return formatResult(result, () => [
-    ...formatSets(result.partition),
-    text("result.guess", { items: formatItems(result.outcome.guess) }),
-    formatShown(result.outcome.shownBy, result.outcome.shownItem),
-  ]);
+export function formatGuessingResponseResult(report) {
+  return formatResult(report, () => {
+    const [{ move, outcome }] = report.playedTurns;
+    return [
+      ...formatSets(report.partition),
+      text("result.guess", { items: formatItems(move) }),
+      formatShown(outcome.shownBy, outcome.shownItem),
+    ];
+  });
 }
 
 /**
- * A table with one row per guessing response scenario of a scale run.
+ * A table with one row per game of a scale run.
  *
  * @example
- * formatGuessingResponseReport(sizes, results);
+ * formatGuessingResponseReport(reports);
  *
- * @param {GuessingResponseSizes[]} sizes In the same order as the results.
- * @param {GuessingResponseResult[]} results
+ * @param {GuessingResponseReport[]} reports
  * @returns {string[]} A header line, then one line per row.
  */
-export function formatGuessingResponseReport(sizes, results) {
-  const rows = results.map((result, index) => {
-    const size = sizes[index];
-    return [
-      String(size.globalSize),
-      String(size.finalAnswerSetSize),
-      String(size.playerCount),
-      String(size.playerSetSize),
-      result.status,
-      String(result.outcome?.shownBy ?? "-"),
-      String(result.outcome?.shownItem ?? "-"),
-      result.reason ?? "",
-    ];
-  });
+export function formatGuessingResponseReport(reports) {
+  const rows = reports.map(reportCells);
   return table(GUESSING_RESPONSE_COLUMNS, rows);
+}
+
+/**
+ * @param {GuessingResponseReport} report
+ * @returns {string[]}
+ */
+function reportCells({ sizes, status, reason, playedTurns }) {
+  const { shownBy, shownItem } = playedTurns?.[0].outcome ?? {};
+  return [
+    String(sizes.globalSize),
+    String(sizes.finalAnswerSetSize),
+    String(sizes.playerCount),
+    String(sizes.playerSetSize),
+    status,
+    String(shownBy ?? "-"),
+    String(shownItem ?? "-"),
+    reason ?? "",
+  ];
 }

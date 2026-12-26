@@ -1,35 +1,26 @@
-// An interactive guess: the client is player 1 and guesses, and the opponents
-// respond at random. The engine checks the guess, judges every response and
-// says what the client may see.
-import {
-  InvalidGuess,
-  ResponseType,
-  currentActor,
-  distributeItems,
-  guessOutcomeSeenBy,
-  isSubTurnOver,
-  playChainedAction,
-  randomChainedMove,
-} from "mystery-game-engine";
+// An interactive guess: the client is player 1 and guesses, and the bots
+// respond at once. It is the engine's tutorial of the guess: one main turn,
+// and every set is shown at the end. The engine checks the guess, judges every
+// response and says what the client may see.
+import { GuessAction } from "mystery-game-engine";
 
+import { guessGame, sizesOf } from "../shared/round/client-games.js";
 import {
   announceOwnSet,
-  formatSets,
-  formatShown,
-  guessOutcomeOf,
-  readRoundSizes,
-  startGuessSubTurn,
+  reportGuessRoundEnd,
+  showGuessRound,
 } from "../shared/round/guess-round.js";
 import { readItems } from "../shared/round/read-items.js";
+import {
+  askUntilRead,
+  playRound,
+  startRound,
+} from "../shared/round/session-round.js";
 import { text } from "../shared/texts.js";
 
 /** @typedef {import("../commands.js").CommandContext} CommandContext */
-/** @typedef {import("../commands.js").Terminal} Terminal */
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
-/** @typedef {ReturnType<typeof distributeItems>} Partition */
-/** @typedef {import("../shared/round/guess-round.js").SubTurn} Round */
-
-const CLIENT_POSITION = 1;
+/** @typedef {import("../shared/round/session-round.js").SessionView} SessionView */
 
 /**
  * @example
@@ -41,102 +32,36 @@ const CLIENT_POSITION = 1;
  * @returns {Promise<void>}
  */
 export async function playGuess(options, context) {
-  const { terminal, randomInteger, debugLog } = context;
-  const sizes = readRoundSizes(options, terminal);
-  if (sizes === null) {
+  const { terminal } = context;
+  const session = startRound(guessGame(sizesOf(options)), context);
+  if (session === null) {
     return;
   }
-  const partition = distributeItems(sizes, randomInteger);
-  const { subsets, remainingItemSet } = partition;
-  debugLog("play.start", { sizes, subsets, remainingItemSet });
-  announceOwnSet(partition, CLIENT_POSITION, "guess.youArePlayer", terminal);
-  const round = await askForGuess(partition, sizes.playerCount, terminal);
-  if (round === null) {
+  const end = await playRound(session, context, {
+    askMove: () => askForGuess(terminal),
+    showView: (view) =>
+      showGuessRound(view, terminal, () =>
+        announceOwnSet(view, "guess.youArePlayer", terminal),
+      ),
+    invalidKey: "guess.invalid",
+  });
+  if (end === null) {
     terminal.print(text("guess.noGuess"));
     return;
   }
-  const finished = playOpponentResponses(round, partition, context);
-  reportEnd(finished, partition, context);
+  reportGuessRoundEnd(end, context);
 }
 
 /**
- * Asks until the engine accepts a guess, or input ends. A refused guess starts
- * no round, so asking again is safe.
- *
- * @param {Partition} partition
- * @param {number} playerCount
- * @param {Terminal} terminal
- * @returns {Promise<Round | null>} Null when input ended.
+ * @param {import("../commands.js").Terminal} terminal
+ * @returns {Promise<{ kind: object, move: number[] } | null>}
  */
-async function askForGuess(partition, playerCount, terminal) {
-  for (;;) {
-    const line = await terminal.ask(text("guess.prompt"));
-    if (line === null) {
-      return null;
-    }
-    const guess = readItems(line);
-    if (guess === null) {
-      terminal.print(text("play.notNumbers"));
-      continue;
-    }
-    const round = tryGuess(partition, guess, playerCount, terminal);
-    if (round !== null) {
-      return round;
-    }
-  }
-}
-
-/**
- * @param {Partition} partition
- * @param {number[]} guess
- * @param {number} playerCount
- * @param {Terminal} terminal
- * @returns {Round | null} Null when the engine refused the guess.
- */
-function tryGuess(partition, guess, playerCount, terminal) {
-  try {
-    return startGuessSubTurn(partition, guess, playerCount);
-  } catch (error) {
-    if (!(error instanceof InvalidGuess)) {
-      throw error;
-    }
-    terminal.print(text("guess.invalid", { reason: error.reason }));
-    return null;
-  }
-}
-
-/**
- * @param {Round} round The engine gives a new round for each response.
- * @param {Partition} partition
- * @param {CommandContext} context
- * @returns {Round} The finished round.
- */
-function playOpponentResponses(round, partition, { terminal, randomInteger }) {
-  let current = round;
-  while (!isSubTurnOver(current)) {
-    const position = currentActor(current);
-    const response = randomChainedMove(current, partition, randomInteger);
-    current = playChainedAction(current, partition, response);
-    const key =
-      response.type === ResponseType.Show
-        ? "play.playerShows"
-        : "play.playerSkips";
-    terminal.print(text(key, { position, item: response.item }));
-  }
-  return current;
-}
-
-/**
- * The opponents' sets stay hidden until here.
- *
- * @param {Round} round A finished one.
- * @param {Partition} partition
- * @param {CommandContext} context
- */
-function reportEnd(round, partition, { terminal, debugLog }) {
-  const outcome = guessOutcomeOf(round);
-  const { shownBy, shownItem } = guessOutcomeSeenBy(outcome, CLIENT_POSITION);
-  terminal.print(formatSets(partition).join("\n"));
-  terminal.print(formatShown(shownBy, shownItem));
-  debugLog("play.end", { shownBy, shownItem });
+async function askForGuess(terminal) {
+  const guess = await askUntilRead(
+    terminal,
+    "guess.prompt",
+    "play.notNumbers",
+    readItems,
+  );
+  return guess === null ? null : { kind: GuessAction, move: guess };
 }

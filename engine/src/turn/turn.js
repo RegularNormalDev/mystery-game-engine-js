@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction3/turn/turn
+// Spec: prototype/deliverable4/interaction4/turn/turn
 // What every turn has in common: who must act now, what happens with a move,
 // what happens when the time runs out, and what comes next. A turn type gives
 // the answers for the main turns (D66); the sub turn is the same in all of
@@ -10,8 +10,8 @@ import { playSubTurnMove } from "./main-turn.js";
 import { currentActor, randomChainedMove } from "./sub-turn.js";
 
 /** @typedef {import("../match/match.js").Match} Match */
-/** @typedef {import("../shared/item-collection.js").Partition} Partition */
-/** @typedef {import("../shared/randomness.js").RandomInteger} RandomInteger */
+/** @typedef {import("../item/item-collection.js").Partition} Partition */
+/** @typedef {import("../randomness/randomness.js").RandomInteger} RandomInteger */
 /**
  * Four functions about the main turns. Each turn type gives its own.
  *
