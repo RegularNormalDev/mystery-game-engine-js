@@ -39,6 +39,9 @@ describe("parseCommandLine", () => {
       answer: "correct",
       response: "valid",
       responder: 1,
+      position: undefined,
+      "turn-time": undefined,
+      "response-time": undefined,
       subsets: "",
       find: "",
       seed: undefined,
@@ -95,6 +98,51 @@ describe("splitLine", () => {
       "--seed",
       "3",
     ]);
+  });
+});
+
+describe("parseCommandLine for the blocks of a game", () => {
+  test("--position, --turn-time and --response-time are whole numbers", () => {
+    const { options } = parseCommandLine([
+      "play-match",
+      "--position",
+      "2",
+      "--turn-time",
+      "30",
+      "--response-time",
+      "10",
+    ]);
+    assert.equal(options.position, 2);
+    assert.equal(options["turn-time"], 30);
+    assert.equal(options["response-time"], 10);
+  });
+
+  test("they are never lists, not even for scale", () => {
+    assert.equal(
+      parseCommandLine(["scale", "--position", "3"]).options.position,
+      3,
+    );
+  });
+
+  test("the times also take the names of the presets", () => {
+    const { options } = parseCommandLine([
+      "play-match",
+      "--turn-time",
+      "fast",
+      "--response-time",
+      "Turbo",
+    ]);
+    assert.equal(options["turn-time"], 30);
+    assert.equal(options["response-time"], 15);
+    const off = parseCommandLine(["play-match", "--turn-time", "off"]);
+    assert.equal(off.options["turn-time"], undefined);
+  });
+
+  test("a time that is neither a name nor seconds is a usage error", () => {
+    assert.throws(
+      () => parseCommandLine(["play-match", "--turn-time", "soon"]),
+      /--turn-time expects off, slow, medium, fast, turbo or seconds/,
+    );
   });
 });
 

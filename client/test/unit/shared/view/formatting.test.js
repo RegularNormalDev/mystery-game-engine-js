@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { formatItems } from "../../../src/shared/formatting.js";
+import { formatItems } from "../../../../src/shared/view/formatting.js";
 
 describe("shared output", () => {
   test("formatItems joins items and names an empty list", () => {

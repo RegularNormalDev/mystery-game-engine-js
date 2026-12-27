@@ -28,8 +28,17 @@ describe("play-guess", () => {
     assert.deepEqual(lines, [
       "Global Item Set: 1 2 3",
       "You are player 1 of 2. Your Player Set: 2",
+      "",
       "No guess: the round stopped.",
     ]);
+  });
+
+  test("the responses and the end are paragraphs of their own", async () => {
+    const { lines } = await play(["3"]);
+    const shownAt = lines.indexOf("Player 2 shows 3");
+    assert.equal(lines[shownAt - 1], "");
+    assert.equal(lines[shownAt + 1], "");
+    assert.equal(lines[shownAt + 2], "Final Answer Set: 1");
   });
 
   test("the client sees the item a bot shows", async () => {

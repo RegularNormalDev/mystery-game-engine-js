@@ -13,7 +13,13 @@ const CLI_PATH = fileURLToPath(
  */
 export function runCli(args, input = "") {
   return new Promise((resolve, reject) => {
-    const cli = spawn(process.execPath, [CLI_PATH, ...args]);
+    // The menu and shell --keys animate, with emoji; the tests run without.
+    const env = {
+      ...process.env,
+      MYSTERY_ANIMATION: "off",
+      MYSTERY_EMOJI: "off",
+    };
+    const cli = spawn(process.execPath, [CLI_PATH, ...args], { env });
     let stdout = "";
     let stderr = "";
     cli.stdout.on("data", (chunk) => (stdout += chunk));

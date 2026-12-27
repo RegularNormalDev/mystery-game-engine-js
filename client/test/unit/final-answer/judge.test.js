@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { runCommand } from "../../../src/commands.js";
+import { runCommand } from "../../../src/program/commands.js";
 import { FakeTerminal } from "../../support/fake-terminal.js";
 
 const GLOBAL_SIZE = 9;

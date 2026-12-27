@@ -4,10 +4,14 @@ import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { allTextKeys, rawText, text } from "../../../src/shared/texts.js";
+import {
+  allTextKeys,
+  rawText,
+  text,
+} from "../../../../src/shared/view/texts.js";
 
 const SOURCE_DIRECTORY = fileURLToPath(
-  new URL("../../../src", import.meta.url),
+  new URL("../../../../src", import.meta.url),
 );
 const MIN_SENTENCE_LENGTH = 12;
 

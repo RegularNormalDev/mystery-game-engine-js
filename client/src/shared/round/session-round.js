@@ -12,20 +12,30 @@ import {
 } from "mystery-game-engine";
 
 import { CLIENT_ID } from "./client-games.js";
-import { formatItems } from "../formatting.js";
-import { text } from "../texts.js";
+import { TIME_UP } from "../terminal/key-terminal.js";
+import {
+  NOTHING_ON_SCREEN,
+  printOpenTurn,
+  printParagraph,
+  printReport,
+} from "./turn-report.js";
+import { formatItems } from "../view/formatting.js";
+import { text } from "../view/texts.js";
 
-/** The client flows have no time limit, so the time never matters. */
-const NOW = 0;
-
-/** @typedef {import("../../commands.js").CommandContext} CommandContext */
+/** @typedef {import("../../program/commands.js").CommandContext} CommandContext */
+/** @typedef {import("../terminal/key-terminal.js").Timer} Timer */
 /** @typedef {ReturnType<typeof startGameSession>} GameSession */
 /** @typedef {ReturnType<typeof viewFor>} SessionView */
 /**
  * @typedef {object} RoundPlay
- * @property {(view: SessionView) => Promise<unknown | null>} askMove The
- *   client's next move, or null when input ended.
- * @property {(view: SessionView) => void} showView Prints what is new in it.
+ * @property {(view: SessionView, timer?: Timer) => Promise<unknown | null>} askMove
+ *   The client's next move, null when input ended, or TIME_UP when the
+ *   countdown of the timer ran out first.
+ * @property {(view: SessionView) => void | Promise<void>} showView Prints what is new in it.
+ * @property {(view: SessionView) => Promise<void>} [showOpen] Prints, before
+ *   a prompt, what is known of the turn still open.
+ * @property {(view: SessionView) => void} [remind] Prints, before each
+ *   prompt, what the client should not have to scroll back for.
  * @property {string} invalidKey The text for a move the engine refused.
  */
 
@@ -39,8 +49,9 @@ const NOW = 0;
  * @param {CommandContext} context
  * @returns {GameSession | null}
  */
-export function startRound(settings, { terminal, randomInteger, debugLog }) {
-  const session = startGameSession(settings, NOW, randomInteger);
+export function startRound(settings, context) {
+  const { terminal, randomInteger, debugLog } = context;
+  const session = startGameSession(settings, context.now(), randomInteger);
   if (isInvalid(session)) {
     terminal.print(text("play.cannotPlay", { reason: session.reason }));
     return null;
@@ -53,8 +64,11 @@ export function startRound(settings, { terminal, randomInteger, debugLog }) {
 }
 
 /**
- * Asks for moves until the game is over. A move the engine refuses changes
- * nothing, so asking again is safe.
+ * Asks for moves until the game is over. Each prompt starts a paragraph,
+ * with the reminder of the play. A move the engine refuses changes
+ * nothing, so it is asked again at once, without the reminder. A move typed after the time ended is not
+ * sent: the engine has already played that turn (D91). With animation, the
+ * time left counts down on the prompt, and at 0 the round goes on by itself.
  *
  * @example
  * const view = await playRound(session, context, roundPlay); // null when input ended
@@ -65,33 +79,119 @@ export function startRound(settings, { terminal, randomInteger, debugLog }) {
  * @returns {Promise<SessionView | null>} The last view, or null when input ended.
  */
 export async function playRound(session, context, play) {
-  let view = viewFor(session, CLIENT_ID, NOW, context.randomInteger);
-  play.showView(view);
+  let view = viewFor(session, CLIENT_ID, context.now(), context.randomInteger);
+  await play.showView(view);
+  let changed = true;
   while (!view.isGameOver) {
-    const move = await play.askMove(view);
+    if (changed) {
+      await printPromptBlock(view, context, play);
+    }
+    const move = await play.askMove(view, timeLeft(view, context));
     if (move === null) {
       return null;
     }
-    view = sendClientMove(session, move, context, play) ?? view;
+    const next = await answerToMove(session, view, move, context, play);
+    changed = next !== view;
+    view = next;
   }
   return view;
 }
 
 /**
+ * A blank line, then the reminder, if the play has one, and a blank line
+ * between it and the prompt; then what is known of a turn still open. Only
+ * when something happened since the last prompt: after a refused move the
+ * prompt comes again at once.
+ *
+ * @param {SessionView} view
+ * @param {CommandContext} context
+ * @param {RoundPlay} play
+ */
+async function printPromptBlock(view, { terminal }, play) {
+  terminal.print("");
+  if (play.remind) {
+    play.remind(view);
+    terminal.print("");
+  }
+  await play.showOpen?.(view);
+}
+
+/**
+ * Prints the time left once, or, with animation, gives the timer that
+ * counts it down on the prompt.
+ *
+ * @param {SessionView} view
+ * @param {CommandContext} context
+ * @returns {Timer | undefined} Undefined without a countdown.
+ */
+function timeLeft({ timeEndsAt }, { terminal, now, animation }) {
+  if (timeEndsAt === null) {
+    return undefined;
+  }
+  if (animation.enabled) {
+    const label = (seconds) => text("play.countdown", { seconds });
+    return { endsAt: timeEndsAt, now, label };
+  }
+  const seconds = Math.max(0, Math.ceil(timeEndsAt - now()));
+  terminal.print(text("play.timeLeft", { seconds }));
+  return undefined;
+}
+
+/**
+ * One time for the check and the move, so the time cannot end in between.
+ *
  * @param {GameSession} session
+ * @param {SessionView} view The one the move was asked from.
  * @param {unknown} move
  * @param {CommandContext} context
  * @param {RoundPlay} play
- * @returns {SessionView | null} The new view, or null after printing why the
- *   engine refused the move.
+ * @returns {Promise<SessionView>} The view to go on from.
  */
-function sendClientMove(session, move, { terminal, randomInteger }, play) {
-  const answer = sendMove(session, CLIENT_ID, move, NOW, randomInteger);
+async function answerToMove(session, view, move, context, play) {
+  const now = context.now();
+  if (move === TIME_UP) {
+    return lateView(session, now, "play.timeOver", context, play);
+  }
+  if (view.timeEndsAt === null || now < view.timeEndsAt) {
+    return (await sendClientMove(session, move, now, context, play)) ?? view;
+  }
+  return lateView(session, now, "play.timeUp", context, play);
+}
+
+/**
+ * The time ended before a move was sent: the engine has played the turn.
+ *
+ * @param {GameSession} session
+ * @param {number} now
+ * @param {string} key Why no move was sent.
+ * @param {CommandContext} context
+ * @param {RoundPlay} play
+ * @returns {Promise<SessionView>}
+ */
+async function lateView(session, now, key, context, play) {
+  context.terminal.print(text(key));
+  const late = viewFor(session, CLIENT_ID, now, context.randomInteger);
+  await play.showView(late);
+  return late;
+}
+
+/**
+ * @param {GameSession} session
+ * @param {unknown} move
+ * @param {number} now
+ * @param {CommandContext} context
+ * @param {RoundPlay} play
+ * @returns {Promise<SessionView | null>} The new view, or null after printing
+ *   why the engine refused the move.
+ */
+async function sendClientMove(session, move, now, context, play) {
+  const { terminal, randomInteger } = context;
+  const answer = sendMove(session, CLIENT_ID, move, now, randomInteger);
   if (isInvalid(answer)) {
     terminal.print(text(play.invalidKey, { reason: answer.reason }));
     return null;
   }
-  play.showView(answer);
+  await play.showView(answer);
   return answer;
 }
 
@@ -101,17 +201,19 @@ function sendClientMove(session, move, { terminal, randomInteger }, play) {
  * @example
  * await askUntilRead(terminal, "guess.prompt", "play.notNumbers", readItems);
  *
- * @param {import("../../commands.js").Terminal} terminal
+ * @param {import("../../program/commands.js").Terminal} terminal
  * @param {string} promptKey
  * @param {string} hintKey Printed when the line does not read as a move.
  * @param {(line: string) => unknown | null} read
- * @returns {Promise<unknown | null>} Null when input ended.
+ * @param {Timer} [timer] The countdown, which goes on across the asks.
+ * @returns {Promise<unknown | null>} Null when input ended; TIME_UP when
+ *   the countdown ran out.
  */
-export async function askUntilRead(terminal, promptKey, hintKey, read) {
+export async function askUntilRead(terminal, promptKey, hintKey, read, timer) {
   for (;;) {
-    const line = await terminal.ask(text(promptKey));
-    if (line === null) {
-      return null;
+    const line = await terminal.ask(text(promptKey), timer);
+    if (line === null || line === TIME_UP) {
+      return line;
     }
     const move = read(line);
     if (move !== null) {
@@ -122,27 +224,62 @@ export async function askUntilRead(terminal, promptKey, hintKey, read) {
 }
 
 /**
- * Prints each turn once, as a view holds every finished turn again. The
- * first view is announced before any turn.
+ * Prints each turn once, as a paragraph of its own, as a view holds every
+ * finished turn again. The first view is announced before any turn. With
+ * animation, showOpen reveals a turn still open before the client's prompt;
+ * when it ends, only the rest of it is printed.
  *
  * @example
- * const showView = newTurnPrinter(announce, (turn) => terminal.print(formatTurn(turn)));
+ * const printer = newTurnPrinter(context, announce, reportTurn);
+ * await printer.showView(view);
  *
- * @param {(view: SessionView) => void} announce
- * @param {(turn: SessionView["player"]["playedTurns"][number], view: SessionView) => void} printTurn
- * @returns {(view: SessionView) => void}
+ * @param {CommandContext} context
+ * @param {(view: SessionView) => void | Promise<void>} announce
+ * @param {(turn: SessionView["player"]["playedTurns"][number], view: SessionView) => import("./turn-report.js").TurnReport} reportTurn
+ * @returns {{ showView: (view: SessionView) => Promise<void>, showOpen: (report: import("./turn-report.js").TurnReport | null) => Promise<void> }}
  */
-export function newTurnPrinter(announce, printTurn) {
-  let printed = null;
-  return (view) => {
-    if (printed === null) {
-      announce(view);
-      printed = 0;
+export function newTurnPrinter(context, announce, reportTurn) {
+  const state = { printed: null, onScreen: NOTHING_ON_SCREEN };
+  const showView = async (view) => {
+    if (state.printed === null) {
+      await announce(view);
+      state.printed = 0;
     }
-    const turns = view.player.playedTurns;
-    turns.slice(printed).forEach((turn) => printTurn(turn, view));
-    printed = turns.length;
+    const turns = view.player.playedTurns.slice(state.printed);
+    state.printed += turns.length;
+    for (const turn of turns) {
+      await printReport(reportTurn(turn, view), context, state.onScreen);
+      state.onScreen = NOTHING_ON_SCREEN;
+    }
   };
+  return { showView, showOpen: (report) => showOpen(report, context, state) };
+}
+
+/**
+ * With animation, the part of a turn still open that is new; remembered, so
+ * the finished turn leaves it out.
+ *
+ * @param {import("./turn-report.js").TurnReport | null} report
+ * @param {CommandContext} context
+ * @param {{ onScreen: import("./turn-report.js").OnScreen }} state
+ */
+async function showOpen(report, context, state) {
+  if (report !== null && context.animation.lists) {
+    state.onScreen = await printOpenTurn(report, context, state.onScreen);
+  }
+}
+
+/**
+ * The line of a main turn whose time ran out: it has no action and no move.
+ *
+ * @example
+ * outOfTimeLine(turn); // "Player 1 ran out of time and lost the turn."
+ *
+ * @param {SessionView["player"]["playedTurns"][number]} turn
+ * @returns {string | null} Null for a turn that was played.
+ */
+export function outOfTimeLine({ action, position }) {
+  return action === null ? text("play.outOfTime", { position }) : null;
 }
 
 /**
@@ -151,12 +288,12 @@ export function newTurnPrinter(announce, printTurn) {
  * is the last player left.
  *
  * @example
- * reportWinner(lastView, context); // "Final Answer Set: 2 7 9", "Winner: player 3"
+ * await reportWinner(lastView, context); // "Final Answer Set: 2 7 9", "Winner: player 3"
  *
  * @param {SessionView} view The last one: the game is over, with a winner.
  * @param {CommandContext} context
  */
-export function reportWinner({ player }, { terminal, debugLog }) {
+export async function reportWinner({ player }, context) {
   const winner = player.players.find(
     ({ status }) => status === PlayerStatus.Winner,
   );
@@ -164,11 +301,29 @@ export function reportWinner({ player }, { terminal, debugLog }) {
   const answered = player.playedTurns.some(
     (turn) => turn.position === position,
   );
-  if (!answered) {
-    terminal.print(text("finalAnswer.lastPlayer", { position }));
-  }
   const items = formatItems(player.finalAnswerSet);
-  terminal.print(text("finalAnswer.answerSet", { items }));
-  terminal.print(text("finalAnswer.winner", { position }));
-  debugLog("play.end", { winnerPosition: position });
+  await printParagraph(
+    [
+      ...(answered ? [] : [text("finalAnswer.lastPlayer", { position })]),
+      text("finalAnswer.answerSet", { items }),
+      text("finalAnswer.winner", { position }),
+    ],
+    context,
+  );
+  context.debugLog("play.end", { winnerPosition: position });
+}
+
+/**
+ * The items of the game, to remind them before a prompt.
+ *
+ * @example
+ * printGlobalItemSet(view.player, terminal); // "Global Item Set: 1 2 3"
+ *
+ * @param {SessionView["player"]} player
+ * @param {import("../../program/commands.js").Terminal} terminal
+ */
+export function printGlobalItemSet({ globalItemSet }, terminal) {
+  terminal.print(
+    text("play.globalItemSet", { items: formatItems(globalItemSet) }),
+  );
 }

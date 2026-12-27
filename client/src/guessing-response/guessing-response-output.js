@@ -1,7 +1,7 @@
 // Plain-text formatting of the reports of guessing response games.
 import { formatSets, formatShown } from "../shared/round/guess-round.js";
-import { formatItems, formatResult, table } from "../shared/formatting.js";
-import { text } from "../shared/texts.js";
+import { formatItems, formatResult, table } from "../shared/view/formatting.js";
+import { text } from "../shared/view/texts.js";
 
 /**
  * What the engine's runScale returns for one game: its only played turn is

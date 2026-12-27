@@ -11,11 +11,11 @@ import {
   partitionItemSet,
 } from "mystery-game-engine";
 
-import { formatItems } from "../shared/formatting.js";
-import { ownValue } from "../shared/own-value.js";
-import { text } from "../shared/texts.js";
+import { formatItems } from "../shared/view/formatting.js";
+import { ownValue } from "../shared/command-line/own-value.js";
+import { text } from "../shared/view/texts.js";
 
-/** @typedef {import("../commands.js").CommandContext} CommandContext */
+/** @typedef {import("../program/commands.js").CommandContext} CommandContext */
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
 /** @typedef {{ kind: string, items: number[], ownerPosition: number | null }} SubsetRecord */
 
@@ -90,7 +90,7 @@ function partitionInEngine(
 /**
  * @param {object} partition
  * @param {string} find kind[@owner] to look up, or "" for none.
- * @param {import("../commands.js").Terminal} terminal
+ * @param {import("../program/commands.js").Terminal} terminal
  */
 function printOutcome(partition, find, terminal) {
   terminal.print(
@@ -103,7 +103,7 @@ function printOutcome(partition, find, terminal) {
 
 /**
  * @param {number[]} globalItemSet
- * @param {import("../commands.js").Terminal} terminal
+ * @param {import("../program/commands.js").Terminal} terminal
  */
 function printGlobal(globalItemSet, terminal) {
   terminal.print(
@@ -114,7 +114,7 @@ function printGlobal(globalItemSet, terminal) {
 /**
  * @param {number[]} globalItemSet
  * @param {SubsetRecord[]} subsets
- * @param {import("../commands.js").Terminal} terminal
+ * @param {import("../program/commands.js").Terminal} terminal
  * @returns {object | null} The partition, or null after printing why not.
  */
 function partitionAndShow(globalItemSet, subsets, terminal) {

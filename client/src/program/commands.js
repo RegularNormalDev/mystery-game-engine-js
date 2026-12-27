@@ -3,37 +3,45 @@
 import {
   finalAnswerScale,
   finalAnswerScenario,
-} from "./final-answer/final-answer-commands.js";
+} from "../final-answer/final-answer-commands.js";
 import {
   guessingResponseScale,
   guessingResponseScenario,
-} from "./guessing-response/guessing-response-commands.js";
-import { playMatch } from "./match/play-match.js";
-import { playGuess } from "./guess/play-guess.js";
-import { judgeFinalAnswer } from "./final-answer/judge.js";
-import { playFinalAnswerMatch } from "./final-answer/play-final-answer.js";
-import { partitionItems } from "./item-collection/partition.js";
-import { playGuessingResponse } from "./guessing-response/play-guessing-response.js";
-import { respondToGuess } from "./guessing-response/respond.js";
-import { ownValue } from "./shared/own-value.js";
-import { text } from "./shared/texts.js";
+} from "../guessing-response/guessing-response-commands.js";
+import { playMatch } from "../match/play-match.js";
+import { showGameSettings } from "../match/settings-output.js";
+import { playGuess } from "../guess/play-guess.js";
+import { judgeFinalAnswer } from "../final-answer/judge.js";
+import { playFinalAnswerMatch } from "../final-answer/play-final-answer.js";
+import { partitionItems } from "../item-collection/partition.js";
+import { playGuessingResponse } from "../guessing-response/play-guessing-response.js";
+import { respondToGuess } from "../guessing-response/respond.js";
+import { ownValue } from "../shared/command-line/own-value.js";
+import { text } from "../shared/view/texts.js";
 
-/** @typedef {import("./shared/command-line/arguments.js").CommandLine} CommandLine */
-/** @typedef {import("./shared/command-line/arguments.js").CommandOptions} CommandOptions */
-/** @typedef {import("./shared/random-source.js").RandomInteger} RandomInteger */
-/** @typedef {import("./shared/debug-log.js").DebugLog} DebugLog */
+/** @typedef {import("../shared/command-line/arguments.js").CommandLine} CommandLine */
+/** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
+/** @typedef {import("../shared/round/random-source.js").RandomInteger} RandomInteger */
+/** @typedef {import("./debug-log.js").DebugLog} DebugLog */
 /**
  * Where a command reads and writes.
  *
  * @typedef {object} Terminal
  * @property {(text: string) => void} print
- * @property {(prompt: string) => Promise<string | null>} ask Null at end of input.
+ * @property {(text: string) => void} [write] Writes without ending the line;
+ *   only the key terminal, where animation types lines out.
+ * @property {(prompt: string, timer?: import("../shared/terminal/key-terminal.js").Timer) => Promise<string | null | symbol>} ask
+ *   Null at end of input. Only the key terminal draws the timer, and gives
+ *   TIME_UP when it runs out.
  */
 /**
  * @typedef {object} CommandContext
  * @property {Terminal} terminal
  * @property {RandomInteger} randomInteger
  * @property {DebugLog} debugLog
+ * @property {() => number} now The time in seconds, for the time limits.
+ * @property {import("../shared/view/animation.js").Animation} animation How the
+ *   output of a round is paced.
  */
 
 /** @type {Record<string, (options: CommandOptions, context: CommandContext) => Promise<number | void> | number | void>} */
@@ -42,6 +50,7 @@ const commands = {
   "play-guessing-response": playGuessingResponse,
   "play-guess": playGuess,
   "play-match": playMatch,
+  settings: showGameSettings,
   scenario: byFlow({
     "final-answer": finalAnswerScenario,
     "guessing-response": guessingResponseScenario,

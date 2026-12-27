@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 /** @typedef {Record<string, unknown>} TextGroup */
 
 const TEXTS = JSON.parse(
-  readFileSync(new URL("../texts.en.json", import.meta.url), "utf8"),
+  readFileSync(new URL("./texts.en.json", import.meta.url), "utf8"),
 );
 const PLACEHOLDER = /\{([A-Za-z][\w.]*)\}/g;
 const TERM_PREFIX = "vocabulary.";

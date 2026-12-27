@@ -11,10 +11,10 @@ import {
   partitionItemSet,
 } from "mystery-game-engine";
 
-import { formatItems } from "../shared/formatting.js";
-import { text } from "../shared/texts.js";
+import { formatItems } from "../shared/view/formatting.js";
+import { text } from "../shared/view/texts.js";
 
-/** @typedef {import("../commands.js").CommandContext} CommandContext */
+/** @typedef {import("../program/commands.js").CommandContext} CommandContext */
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
 
 const REJECTED_CODE = 1;
@@ -91,7 +91,7 @@ function partitionWithFinalAnswerSet(global, correct) {
 
 /**
  * @param {unknown} error
- * @param {import("../commands.js").Terminal} terminal
+ * @param {import("../program/commands.js").Terminal} terminal
  * @returns {number | void}
  * @throws {unknown} Anything that is not an engine rejection.
  */

@@ -3,17 +3,28 @@
 import {
   parseCommandLine,
   splitLine,
-} from "./shared/command-line/arguments.js";
+} from "../shared/command-line/arguments.js";
 import { runCommand } from "./commands.js";
-import { createDebugLog } from "./shared/debug-log.js";
-import { runMenuSession } from "./home-menu.js";
-import { createKeyTerminal } from "./shared/terminal/key-terminal.js";
-import { createLineTerminal } from "./shared/terminal/line-terminal.js";
-import { createRandomSource } from "./shared/random-source.js";
-import { text } from "./shared/texts.js";
+import { createDebugLog } from "./debug-log.js";
+import { runMenuSession } from "../menus/home-menu.js";
+import { createKeyTerminal } from "../shared/terminal/key-terminal.js";
+import { createLineTerminal } from "../shared/terminal/line-terminal.js";
+import { createRandomSource } from "../shared/round/random-source.js";
+import { secondsNow } from "../shared/round/clock.js";
+import {
+  NO_ANIMATION,
+  createAnimationSetting,
+  speedOf,
+} from "../shared/view/animation.js";
+import { text } from "../shared/view/texts.js";
 
-/** @typedef {import("./commands.js").Terminal} Terminal */
+/**
+ * A terminal may carry the animation setting of the rounds played on it.
+ *
+ * @typedef {import("./commands.js").Terminal & { animation?: AnimationSetting }} Terminal
+ */
 /** @typedef {(line: string) => void} WriteLine */
+/** @typedef {ReturnType<typeof createAnimationSetting>} AnimationSetting */
 
 const EXIT_WORDS = ["exit", "quit"];
 const BACK_WORD = "back";
@@ -112,11 +123,26 @@ async function runShellLine(line, terminal, writeDebugLine) {
 async function runWords(words, terminal, writeDebugLine) {
   const commandLine = parseCommandLine(words);
   const { seed, debug } = commandLine.options;
-  return runCommand(commandLine, {
+  return runCommand(
+    commandLine,
+    commandContext(terminal, { seed, debug }, writeDebugLine),
+  );
+}
+
+/**
+ * @param {Terminal} terminal
+ * @param {{ seed: number | undefined, debug: boolean }} options
+ * @param {WriteLine} writeDebugLine
+ * @returns {import("./commands.js").CommandContext}
+ */
+function commandContext(terminal, { seed, debug }, writeDebugLine) {
+  return {
     terminal,
     randomInteger: createRandomSource(seed),
     debugLog: createDebugLog(debug, writeDebugLine),
-  });
+    now: secondsNow,
+    animation: terminal.animation?.current() ?? NO_ANIMATION,
+  };
 }
 
 /**
@@ -127,14 +153,16 @@ async function runWords(words, terminal, writeDebugLine) {
  * process.exitCode = await runProgram(process.argv.slice(2), { input: process.stdin, output: process.stdout, writeError });
  *
  * @param {string[]} words The arguments after the program name.
- * @param {{ input: import("./shared/terminal/key-queue.js").KeyInput, output: import("node:stream").Writable, writeError: WriteLine }} streams
+ * @param {{ input: import("../shared/terminal/key-queue.js").KeyInput, output: import("node:stream").Writable, writeError: WriteLine, env?: Record<string, string | undefined> }} streams
+ *   env: MYSTERY_ANIMATION=off turns the animation off.
  * @returns {Promise<number>} The process exit code.
  */
-export async function runProgram(words, { input, output, writeError }) {
+export async function runProgram(
+  words,
+  { input, output, writeError, env = {} },
+) {
   const entry = chooseEntry(words, input.isTTY === true);
-  const terminal = entry.keys
-    ? createKeyTerminal(input, output)
-    : createLineTerminal(input, output);
+  const terminal = openTerminal(entry.keys, { input, output, env });
   try {
     if (entry.start === "menu") {
       await runMenuSession(terminal, menuSession(terminal, writeError));
@@ -182,17 +210,37 @@ function readEntryWords(words) {
 }
 
 /**
- * @param {import("./shared/terminal/key-terminal.js").KeyTerminal} terminal
+ * @param {import("../shared/terminal/key-terminal.js").KeyTerminal & Terminal} terminal
  * @param {WriteLine} writeError Also receives the JSON debug lines.
- * @returns {import("./home-menu.js").MenuSession}
+ * @returns {import("../menus/home-menu.js").MenuSession}
  */
 function menuSession(terminal, writeError) {
   return {
-    makeContext: (seed, _terminal, debug) => ({
-      terminal,
-      randomInteger: createRandomSource(seed),
-      debugLog: createDebugLog(debug, writeError),
-    }),
+    makeContext: (seed, _terminal, debug) =>
+      commandContext(terminal, { seed, debug }, writeError),
     runTypedShell: () => runShell(terminal, writeError, { fromMenu: true }),
+    animation: terminal.animation,
+  };
+}
+
+/**
+ * The key terminal draws the lines itself, so it can animate them: there,
+ * at the speed MYSTERY_ANIMATION names (off, slow, normal, fast; Normal when
+ * left out), with emoji unless MYSTERY_EMOJI is "off"; the home menu's
+ * Settings change both. A plain pipe never is.
+ *
+ * @param {boolean} keys
+ * @param {{ input: import("../shared/terminal/key-queue.js").KeyInput, output: import("node:stream").Writable, env: Record<string, string | undefined> }} streams
+ * @returns {Terminal & { close: () => void }}
+ */
+function openTerminal(keys, { input, output, env }) {
+  if (!keys) {
+    return createLineTerminal(input, output);
+  }
+  return {
+    ...createKeyTerminal(input, output),
+    animation: createAnimationSetting(speedOf(env.MYSTERY_ANIMATION), {
+      emoji: env.MYSTERY_EMOJI !== "off",
+    }),
   };
 }

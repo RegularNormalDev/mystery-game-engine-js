@@ -114,6 +114,43 @@ test.describe("scale", () => {
   });
 });
 
+test.describe("the complete game", () => {
+  test("--position chooses the client's seat", async () => {
+    const { stdout } = await runCli([
+      "play-match",
+      "--position",
+      "2",
+      "--seed",
+      "7",
+    ]);
+    expect(stdout).toContain("You are player 2 of 4.");
+  });
+
+  test("settings prints every block and whether the engine accepts them", async () => {
+    const { stdout, code } = await runCli(["settings", "--turn-time", "fast"]);
+    expect(stdout).toContain("Your position: random");
+    expect(stdout).toContain(
+      "Time limits: main turn fast · 30 seconds, response fast · 30 seconds",
+    );
+    expect(stdout).toContain("Settings: valid");
+    expect(code).toBe(0);
+  });
+
+  test("settings the engine refuses give its reason, and exit code 1", async () => {
+    const { stdout, code } = await runCli([
+      "settings",
+      "--players",
+      "3",
+      "--position",
+      "4",
+    ]);
+    expect(stdout).toContain(
+      "Cannot play: a position goes from 1 to the number of players",
+    );
+    expect(code).toBe(1);
+  });
+});
+
 test.describe("usage errors", () => {
   test("an unknown answer exits with code 2", async () => {
     const { stderr, code } = await scenario("--answer", "lucky");
@@ -126,24 +163,27 @@ test.describe("menu", () => {
   const DOWN = "\u001b[B";
   const CTRL_C = "\u0003";
 
-  test("shows the intro and both flows, and Ctrl+C leaves with code 0", async () => {
+  test("shows the intro and the home menu, and Ctrl+C leaves with code 0", async () => {
     const { stdout, code } = await runCli(["menu"], CTRL_C);
     expect(code).toBe(0);
     expect(stdout).toContain("Mystery game client");
-    expect(stdout).toContain("> Play final answer");
-    expect(stdout).toContain("  Play guessing response");
+    expect(stdout).toMatch(/^> Play$/m);
+    expect(stdout).toContain("  How to play");
   });
 
-  test("Enter, Enter plays a final answer match with a repeat command", async () => {
-    const { stdout } = await runCli(["menu"], "\r\r4 5 6\r\u001b\u001b");
+  test("How to play, Final Answer, Play plays a final answer match with a repeat command", async () => {
+    // How to play > Final Answer > Settings > Position (three rows down) 1 >
+    // Esc > Play: on a drawn seat the bots may finish before you answer.
+    const keys = `${DOWN}\r\r${DOWN}\r${DOWN}${DOWN}${DOWN}1\u001b\r4 5 6\r\u001b\u001b\u001b`;
+    const { stdout } = await runCli(["menu"], keys);
     expect(stdout).toContain("Your final answer");
     expect(countLines(stdout, /^Winner: player \d+$/)).toBe(1);
     expect(stdout).toMatch(/Repeat: mystery play-final-answer --global 10/);
   });
 
   test("an invalid size reaches the engine and shows its reason", async () => {
-    // Final answer > Settings > Players (two rows down) typed 1 > Esc > Play
-    const keys = `\r${DOWN}\r${DOWN}${DOWN}1\u001b\r\u001b\u001b`;
+    // How to play > Final Answer > Settings > Players (two rows down) typed 1 > Esc > Play
+    const keys = `${DOWN}\r\r${DOWN}\r${DOWN}${DOWN}1\u001b\r\u001b\u001b\u001b`;
     const { stdout } = await runCli(["menu"], keys);
     expect(stdout).toContain("Cannot play: at least 2 players are needed");
   });
@@ -151,7 +191,7 @@ test.describe("menu", () => {
   test("a menu round repeats with the printed command", async () => {
     const first = await runCli(
       ["menu"],
-      `${DOWN}\r${DOWN}\r${DOWN}${DOWN}${DOWN}${DOWN}7${DOWN}\r1\r\u001b\u001b\u001b`,
+      `${DOWN}\r${DOWN}${DOWN}\r${DOWN}\r${DOWN}${DOWN}${DOWN}${DOWN}7${DOWN}\r1\r\u001b\u001b\u001b\u001b`,
     );
     const repeat = first.stdout.match(/^Repeat: mystery (.+)$/m)[1];
     expect(repeat).toContain("--seed 7");
@@ -162,23 +202,23 @@ test.describe("menu", () => {
   test("the command line goes back to the menu with back, and exit leaves", async () => {
     const back = await runCli(
       ["menu"],
-      `${DOWN}${DOWN}${DOWN}${DOWN}\rhelp\rback\r${CTRL_C}`,
+      `${DOWN}${DOWN}${DOWN}\rhelp\rback\r${CTRL_C}`,
     );
     expect(back.code).toBe(0);
     expect(back.stdout).toContain("Commands:");
-    expect(back.stdout.lastIndexOf("What do you want to try?")).toBeGreaterThan(
+    expect(back.stdout.lastIndexOf("What do you want to do?")).toBeGreaterThan(
       back.stdout.indexOf("Commands:"),
     );
-    const exit = await runCli(["menu"], `${DOWN}${DOWN}${DOWN}${DOWN}\rexit\r`);
+    const exit = await runCli(["menu"], `${DOWN}${DOWN}${DOWN}\rexit\r`);
     const banner = exit.stdout.indexOf("Command line. Type help");
     expect(banner).toBeGreaterThan(0);
-    expect(exit.stdout.indexOf("What do you want to try?", banner)).toBe(-1);
+    expect(exit.stdout.indexOf("What do you want to do?", banner)).toBe(-1);
   });
 
   test("with no arguments on a pipe it stays the typed shell", async () => {
     const { stdout } = await runCli([], "help\nexit\n");
     expect(stdout).toContain("mystery> ");
-    expect(stdout).not.toContain("What do you want to try?");
+    expect(stdout).not.toContain("What do you want to do?");
   });
 });
 
@@ -196,6 +236,35 @@ test("play-match is played to a winner through the engine", async () => {
   expect(stdout).toContain("Invalid move: size differs from the Final Answer");
   expect(stdout).toMatch(/Winner: player \d/);
   expect(code).toBe(0);
+});
+
+test("play-match reminds the sets once per turn, not after a refused move", async () => {
+  const args = [
+    "play-match",
+    "--seed",
+    "4",
+    "--players",
+    "2",
+    "--position",
+    "1",
+  ];
+  const { stdout } = await runCli(args, "answer 1 2\nanswer 1 2 3\n");
+  const reminder =
+    "\n\nGlobal Item Set: 1 2 3 4 5 6 7 8 9 10\nYour Player Set: ";
+  expect(stdout.split(reminder)).toHaveLength(2);
+  expect(stdout).toContain("Shown to you: nothing yet");
+  expect(stdout).toMatch(
+    /^A mystery hides in the Global Item Set of 10 items: 3 of them/,
+  );
+  // 10 items, a Final Answer Set of 3, 2 players holding 1 each: 5 left over.
+  expect(stdout).toContain(
+    "The 5 left over form the Remaining Item Set: nobody holds them",
+  );
+  // On a pipe the prompt and its reply share no line: the prompt ends it.
+  expect(stdout).toContain(
+    "Invalid move: size differs from the Final Answer Set. Try again.\nYour turn",
+  );
+  expect(stdout).toContain("Lost\n\nPlayer 2 is the last player left");
 });
 
 test("help prints the commands and exits successfully", async () => {

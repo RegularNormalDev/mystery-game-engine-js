@@ -1,8 +1,8 @@
 // Ready-made client responses for guessing scenarios. They build test inputs
 // only: whether a response is allowed is decided by the engine.
 import { ResponseType } from "mystery-game-engine";
-import { ownValue } from "../shared/own-value.js";
-import { text } from "../shared/texts.js";
+import { ownValue } from "../shared/command-line/own-value.js";
+import { text } from "../shared/view/texts.js";
 
 /** @typedef {number} Item */
 /** @typedef {{ type: string, item?: number }} Response */

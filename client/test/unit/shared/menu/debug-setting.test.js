@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { GUESS_SCREEN } from "../../../src/guess/guess-screen.js";
-import { FINAL_ANSWER_SCREEN } from "../../../src/final-answer/final-answer-screen.js";
-import { GUESSING_RESPONSE_SCREEN } from "../../../src/guessing-response/guessing-response-screen.js";
-import { runFlowScreen } from "../../../src/shared/menu/flow-screen.js";
-import { FakeKeyTerminal } from "../../support/fake-key-terminal.js";
-import { makeContext } from "../../support/menu-session.js";
+import { GUESS_SCREEN } from "../../../../src/guess/guess-screen.js";
+import { FINAL_ANSWER_SCREEN } from "../../../../src/final-answer/final-answer-screen.js";
+import { GUESSING_RESPONSE_SCREEN } from "../../../../src/guessing-response/guessing-response-screen.js";
+import { runFlowScreen } from "../../../../src/shared/menu/flow-screen.js";
+import { FakeKeyTerminal } from "../../../support/fake-key-terminal.js";
+import { makeContext } from "../../../support/menu-session.js";
 
 const screens = [FINAL_ANSWER_SCREEN, GUESSING_RESPONSE_SCREEN, GUESS_SCREEN];
 

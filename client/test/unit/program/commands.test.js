@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { runCommand } from "../../src/commands.js";
-import { FakeTerminal } from "../support/fake-terminal.js";
+import { runCommand } from "../../../src/program/commands.js";
+import { NO_ANIMATION } from "../../../src/shared/view/animation.js";
+import { FakeClock } from "../../support/fake-clock.js";
+import { FakeTerminal } from "../../support/fake-terminal.js";
 
 // With the lowest values, the Final Answer Set is the first items of the
 // global set and every bot picks it too.
@@ -27,7 +29,13 @@ async function run(command, options, replies = [], randomInteger = lowest) {
   };
   await runCommand(
     { command, options: { ...defaults, ...options } },
-    { terminal, randomInteger, debugLog: noDebug },
+    {
+      terminal,
+      randomInteger,
+      debugLog: noDebug,
+      now: new FakeClock().now,
+      animation: NO_ANIMATION,
+    },
   );
   return terminal;
 }
@@ -137,6 +145,15 @@ describe("play-final-answer", () => {
     assert.ok(lines.includes("Pick 3 items. You are player 1 of 4."));
   });
 
+  test("reminds the Global Item Set, not again after a refusal", async () => {
+    const { lines, prompts } = await run("play-final-answer", {}, ["1 1 2"]);
+    const reminders = lines.filter((line) => line.startsWith("Global Item"));
+    assert.equal(prompts.length, 2);
+    assert.equal(reminders.length, 1);
+    assert.equal(lines[lines.indexOf(reminders[0]) - 1], "");
+    assert.equal(lines[lines.indexOf(reminders[0]) + 1], "");
+  });
+
   test("a correct answer wins at once", async () => {
     const { lines } = await run("play-final-answer", {}, ["1 2 3"]);
     assert.ok(lines.includes("Player 1 answers 1 2 3: Winner"));
@@ -153,6 +170,12 @@ describe("play-final-answer", () => {
     );
     assert.equal(prompts.length, 2);
     assert.ok(lines.includes("Winner: player 1"));
+    const refused = lines.indexOf(
+      "Invalid final answer: duplicate item. Try again.",
+    );
+    assert.ok(
+      !lines.slice(refused).some((line) => line.startsWith("Global Item Set")),
+    );
   });
 
   test("words that are not numbers are asked again", async () => {

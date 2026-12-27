@@ -44,6 +44,43 @@ describe("renderMenu", () => {
   });
 });
 
+describe("renderMenu with details", () => {
+  test("a blank line parts the title from the details", () => {
+    const lines = renderMenu({ ...menu, details: ["About it."] }, 0);
+    assert.deepEqual(lines.slice(0, 4), ["Pick one", "", "About it.", ""]);
+  });
+});
+
+describe("renderMenu with hints", () => {
+  const hinted = {
+    title: "Pick one",
+    items: [
+      { label: "First", value: "first", hint: "The first one." },
+      { label: "Second", value: "second", hint: "The second one." },
+      { label: "Back", value: BACK },
+    ],
+  };
+
+  test("shows only the hint of the selected item, under the items", () => {
+    const lines = renderMenu(hinted, 1);
+    assert.ok(lines.includes("The second one."));
+    assert.ok(!lines.includes("The first one."));
+    assert.ok(lines.indexOf("The second one.") > lines.indexOf("  Back"));
+    assert.match(lines.at(-1), /Up\/Down/);
+  });
+
+  test("an item without a hint adds no line", () => {
+    assert.deepEqual(renderMenu(hinted, 2), renderMenu(menu, 2));
+  });
+
+  test("the hint follows the selection as Down moves it", async () => {
+    const terminal = new FakeKeyTerminal(["down", "enter"]);
+    await runMenu(terminal, hinted);
+    assert.ok(terminal.frames[0].includes("The first one."));
+    assert.ok(terminal.frames[1].includes("The second one."));
+  });
+});
+
 describe("runMenu", () => {
   test("Enter chooses the selected item", async () => {
     const terminal = new FakeKeyTerminal(["down", "enter"]);
@@ -81,6 +118,60 @@ describe("renderSettings", () => {
     assert.ok(lines.includes("  Global Item Set  10"));
     assert.ok(lines.includes("  Seed             random"));
     assert.ok(lines.includes("  Play"));
+  });
+
+  test("a blank line sets each action apart from what is above it", () => {
+    const lines = renderSettings(screen, {
+      row: 4,
+      typing: false,
+      values: screen.values,
+    });
+    assert.deepEqual(lines.slice(0, 9), [
+      "Settings",
+      "",
+      "  Players          4",
+      "  Global Item Set  10",
+      "  Seed             random",
+      "",
+      "  Play",
+      "",
+      "> Back",
+    ]);
+  });
+});
+
+describe("renderSettings with hints", () => {
+  const hinted = {
+    ...screen,
+    fields: [
+      { ...screen.fields[0], hint: "You and the bots." },
+      { ...screen.fields[1], hint: "Items of the game." },
+      screen.fields[2],
+    ],
+  };
+  const at = (row) =>
+    renderSettings(hinted, { row, typing: false, values: screen.values });
+
+  test("shows the hint of the selected setting, under the rows", () => {
+    const lines = at(1);
+    assert.ok(lines.includes("Items of the game."));
+    assert.ok(!lines.includes("You and the bots."));
+    assert.ok(lines.indexOf("Items of the game.") > lines.indexOf("  Back"));
+    assert.match(lines.at(-1), /Up\/Down/);
+  });
+
+  test("a setting without a hint, or an action, adds no line", () => {
+    const plain = (row) =>
+      renderSettings(screen, { row, typing: false, values: screen.values });
+    assert.deepEqual(at(2), plain(2));
+    assert.deepEqual(at(3), plain(3));
+  });
+
+  test("the hint follows the selection as Down moves it", async () => {
+    const terminal = new FakeKeyTerminal(["down", "escape"]);
+    await runSettings(terminal, hinted);
+    assert.ok(terminal.frames[0].includes("You and the bots."));
+    assert.ok(terminal.frames[1].includes("Items of the game."));
   });
 });
 
@@ -135,5 +226,60 @@ describe("runSettings", () => {
       screen,
     );
     assert.equal(result.outcome, EXIT);
+  });
+});
+
+describe("a setting with choices", () => {
+  const speed = {
+    name: "speed",
+    label: "Speed",
+    min: 0,
+    choices: [undefined, 2, 1],
+    describe: (value) => (value === undefined ? "Off" : `Level ${value}`),
+  };
+  // The other setting never goes above speed.
+  const cap = {
+    name: "cap",
+    label: "Cap",
+    min: 0,
+    settle: (values) => ({
+      ...values,
+      speed: Math.max(values.speed ?? 0, values.cap),
+    }),
+  };
+  const choiceScreen = {
+    title: "Settings",
+    fields: [speed, cap],
+    actions: [{ label: "Back", value: BACK }],
+    values: { speed: undefined, cap: 0 },
+  };
+  const run = (keys) =>
+    runSettings(new FakeKeyTerminal([...keys, "escape"]), choiceScreen);
+
+  test("Left and Right step through the choices and stop at the ends", async () => {
+    assert.equal((await run(["right"])).values.speed, 2);
+    assert.equal((await run(["right", "right", "right"])).values.speed, 1);
+    assert.equal(
+      (await run(["right", "left", "left"])).values.speed,
+      undefined,
+    );
+  });
+
+  test("digits do not change it", async () => {
+    assert.equal((await run(["5", "backspace"])).values.speed, undefined);
+  });
+
+  test("its value is shown in its own words", () => {
+    const lines = renderSettings(choiceScreen, {
+      row: 0,
+      typing: false,
+      values: { speed: 2, cap: 0 },
+    });
+    assert.ok(lines.includes("> Speed  < Level 2 >"));
+  });
+
+  test("a change settles the settings linked to it", async () => {
+    const { values } = await run(["down", "right", "right", "right"]);
+    assert.deepEqual(values, { speed: 3, cap: 3 });
   });
 });

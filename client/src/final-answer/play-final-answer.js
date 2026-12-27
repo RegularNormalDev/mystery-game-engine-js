@@ -1,22 +1,26 @@
-// An interactive final answer game: the client is player 1, and the bots
-// answer at once, at random, until somebody wins. The engine decides every
-// outcome; this file only asks and reports.
-import { FinalAnswerAction } from "mystery-game-engine";
+// An interactive final answer game: the client sits where --position says,
+// or where the engine draws, and the bots answer at once, at random, until
+// somebody wins. The engine decides every outcome; this file only asks and
+// reports.
+import { FinalAnswerAction, PlayerStatus } from "mystery-game-engine";
 
-import { finalAnswerGame, sizesOf } from "../shared/round/client-games.js";
-import { formatItems } from "../shared/formatting.js";
+import { finalAnswerGameOf } from "../shared/round/client-games.js";
+import { formatItems } from "../shared/view/formatting.js";
 import { readItems } from "../shared/round/read-items.js";
 import {
   askUntilRead,
   newTurnPrinter,
+  outOfTimeLine,
   playRound,
+  printGlobalItemSet,
   reportWinner,
   startRound,
 } from "../shared/round/session-round.js";
-import { text } from "../shared/texts.js";
+import { verdictStep } from "../shared/round/turn-report.js";
+import { text } from "../shared/view/texts.js";
 
-/** @typedef {import("../commands.js").CommandContext} CommandContext */
-/** @typedef {import("../commands.js").Terminal} Terminal */
+/** @typedef {import("../program/commands.js").CommandContext} CommandContext */
+/** @typedef {import("../program/commands.js").Terminal} Terminal */
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
 /** @typedef {import("../shared/round/session-round.js").SessionView} SessionView */
 
@@ -31,37 +35,54 @@ import { text } from "../shared/texts.js";
  */
 export async function playFinalAnswerMatch(options, context) {
   const { terminal } = context;
-  const session = startRound(finalAnswerGame(sizesOf(options)), context);
+  const allowance = context.animation.allowance(options.players);
+  const session = startRound(finalAnswerGameOf(options, allowance), context);
   if (session === null) {
     return;
   }
-  const end = await playRound(session, context, {
-    askMove: () => askForAnswer(terminal),
-    showView: newTurnPrinter(
-      (view) => announceGame(view, terminal),
-      (turn, view) => printAnswer(turn, view, terminal),
-    ),
-    invalidKey: "finalAnswer.invalid",
-  });
+  const end = await playRound(session, context, finalAnswerPlay(context));
   if (end === null) {
     terminal.print(text("finalAnswer.noAnswer"));
     return;
   }
-  reportWinner(end, context);
+  await reportWinner(end, context);
+}
+
+/**
+ * @param {CommandContext} context
+ * @returns {import("../shared/round/session-round.js").RoundPlay}
+ */
+function finalAnswerPlay(context) {
+  const { terminal } = context;
+  return {
+    askMove: (_view, timer) => askForAnswer(terminal, timer),
+    showView: newTurnPrinter(
+      context,
+      (view) => announceGame(view, terminal),
+      reportAnswer,
+    ).showView,
+    remind: ({ player }) => printGlobalItemSet(player, terminal),
+    invalidKey: "finalAnswer.invalid",
+  };
 }
 
 /**
  * @param {Terminal} terminal
- * @returns {Promise<{ kind: object, move: number[] } | null>}
+ * @param {import("../shared/terminal/key-terminal.js").Timer} [timer]
+ * @returns {Promise<unknown>} The move; null when input ended, TIME_UP
+ *   when the countdown ran out.
  */
-async function askForAnswer(terminal) {
+async function askForAnswer(terminal, timer) {
   const answer = await askUntilRead(
     terminal,
     "finalAnswer.prompt",
     "play.notNumbers",
     readItems,
+    timer,
   );
-  return answer === null ? null : { kind: FinalAnswerAction, move: answer };
+  return Array.isArray(answer)
+    ? { kind: FinalAnswerAction, move: answer }
+    : answer;
 }
 
 /**
@@ -69,11 +90,10 @@ async function askForAnswer(terminal) {
  * @param {Terminal} terminal
  */
 function announceGame({ player }, terminal) {
-  const items = formatItems(player.globalItemSet);
-  terminal.print(text("play.globalItemSet", { items }));
   terminal.print(
     text("finalAnswer.pick", {
       size: player.finalAnswerSetSize,
+      position: player.position,
       players: player.players.length,
     }),
   );
@@ -81,19 +101,27 @@ function announceGame({ player }, terminal) {
 
 /**
  * A Final Answer, and the status it gave its player: Winner or Eliminated,
- * which no later turn changes.
+ * which no later turn changes. With animation, the status is the verdict
+ * revealed after the answer.
  *
  * @param {SessionView["player"]["playedTurns"][number]} turn
  * @param {SessionView} view
- * @param {Terminal} terminal
+ * @returns {import("../shared/round/turn-report.js").TurnReport}
  */
-function printAnswer({ position, move }, { player }, terminal) {
+function reportAnswer(turn, { player }) {
+  const lost = outOfTimeLine(turn);
+  if (lost !== null) {
+    return { line: lost, head: null, steps: [] };
+  }
+  const { position, move } = turn;
   const { status } = player.players[position - 1];
-  terminal.print(
-    text("finalAnswer.playerAnswers", {
-      position,
-      items: formatItems(move),
-      status,
-    }),
-  );
+  const items = formatItems(move);
+  const won = status === PlayerStatus.Winner;
+  return {
+    line: text("finalAnswer.playerAnswers", { position, items, status }),
+    head: text("play.answerHead", { position, items }),
+    deciding:
+      position === player.position ? null : text("play.deciding", { position }),
+    steps: [verdictStep(won, status)],
+  };
 }

@@ -8,15 +8,19 @@ import {
 } from "mystery-game-engine";
 
 import { clientAnswerFor } from "./answers.js";
-import { finalAnswerGame, sizesToTryOf } from "../shared/round/client-games.js";
+import {
+  SCENARIO_BLOCKS,
+  finalAnswerGame,
+  sizesToTryOf,
+} from "../shared/round/client-games.js";
 import {
   formatScaleReport,
   formatScenarioReport,
 } from "./final-answer-output.js";
-import { text } from "../shared/texts.js";
+import { text } from "../shared/view/texts.js";
 
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
-/** @typedef {import("../commands.js").CommandContext} CommandContext */
+/** @typedef {import("../program/commands.js").CommandContext} CommandContext */
 
 /**
  * @example
@@ -70,7 +74,7 @@ function runFinalAnswerGames(options, context) {
     move: answerFor(findSubset(partition, SubsetKind.FinalAnswerSet).items),
   });
   return runScale(
-    finalAnswerGame(null),
+    finalAnswerGame(null, SCENARIO_BLOCKS),
     sizesToTryOf(options),
     clientMoveFor,
     context.randomInteger,

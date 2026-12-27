@@ -5,11 +5,12 @@ import {
   GLOBAL_FIELD,
   PLAYERS_FIELD,
   SEED_FIELD,
+  PLAYER_SET_FIELD,
   formatRepeatCommand,
   runFlowScreen,
 } from "../../../../src/shared/menu/flow-screen.js";
 import { BACK, EXIT } from "../../../../src/shared/menu/menu-widget.js";
-import { createRandomSource } from "../../../../src/shared/random-source.js";
+import { createRandomSource } from "../../../../src/shared/round/random-source.js";
 import { FakeKeyTerminal } from "../../../support/fake-key-terminal.js";
 
 /** @returns {{ flow: object, played: object[], session: object }} */
@@ -34,7 +35,7 @@ function setUp() {
 describe("runFlowScreen", () => {
   test("Play uses the default settings and draws a seed", async () => {
     const { flow, played, session } = setUp();
-    const terminal = new FakeKeyTerminal(["enter", "escape"]);
+    const terminal = new FakeKeyTerminal(["enter", "enter", "escape"]);
     assert.equal(await runFlowScreen(terminal, flow, session), BACK);
     assert.equal(played.length, 1);
     assert.equal(played[0].global, 10);
@@ -51,12 +52,35 @@ describe("runFlowScreen", () => {
     assert.ok(screens.some((screen) => screen.includes("  Back to Play demo")));
   });
 
+  test("Back names the screen it came from", async () => {
+    const { flow, session } = setUp();
+    const terminal = new FakeKeyTerminal(["escape"]);
+    await runFlowScreen(terminal, flow, session, "How to play");
+    assert.ok(terminal.frames[0].includes("  Back to How to play"));
+  });
+
+  test("the about lines come first, then the settings", async () => {
+    const { flow, session } = setUp();
+    const terminal = new FakeKeyTerminal(["escape"]);
+    const explained = { ...flow, about: ["What it is.", "How to play it."] };
+    await runFlowScreen(terminal, explained, session);
+    assert.deepEqual(terminal.frames[0].slice(0, 6), [
+      "Play demo",
+      "",
+      "What it is.",
+      "How to play it.",
+      "",
+      "Global Item Set 10 · Players 4 · Seed random",
+    ]);
+  });
+
   test("shows the settings under the title", async () => {
     const { flow, session } = setUp();
     const terminal = new FakeKeyTerminal(["escape"]);
     await runFlowScreen(terminal, flow, session);
-    assert.deepEqual(terminal.frames[0].slice(0, 2), [
+    assert.deepEqual(terminal.frames[0].slice(0, 3), [
       "Play demo",
+      "",
       "Global Item Set 10 · Players 4 · Seed random",
     ]);
   });
@@ -73,7 +97,9 @@ describe("runFlowScreen", () => {
       "7", // Seed 7
       "down",
       "enter", // Play with these settings
+      "enter", // Back to the menu after reading the end
       "enter", // Play again from the flow menu
+      "enter",
       "escape",
     ];
     await runFlowScreen(new FakeKeyTerminal(keys), flow, session);
@@ -84,6 +110,23 @@ describe("runFlowScreen", () => {
         [11, 3, 7],
       ],
     );
+  });
+
+  test("after a round, the screen waits for Enter before the menu comes back", async () => {
+    const { flow, played, session } = setUp();
+    const terminal = new FakeKeyTerminal(["enter", "x", "enter", "escape"]);
+    assert.equal(await runFlowScreen(terminal, flow, session), BACK);
+    assert.equal(played.length, 1);
+    const wait = terminal.lines.indexOf("Press Enter to return to the menu.");
+    assert.ok(wait > 0);
+    assert.match(terminal.lines[wait - 2], /^Repeat: /);
+    assert.equal(terminal.frames.length, 2);
+  });
+
+  test("Ctrl+C while waiting leaves the program", async () => {
+    const { flow, session } = setUp();
+    const terminal = new FakeKeyTerminal(["enter", "interrupt"]);
+    assert.equal(await runFlowScreen(terminal, flow, session), EXIT);
   });
 
   test("prints the command that repeats the round", async () => {
@@ -105,6 +148,28 @@ describe("runFlowScreen", () => {
         "Repeat: mystery play-demo --global 10 --players 4 --seed 7",
       ),
     );
+  });
+
+  test("the round and the Repeat line stand apart from the screens", async () => {
+    const { flow } = setUp();
+    const session = {
+      makeContext: (seed, terminal) => ({ terminal }),
+    };
+    const playing = {
+      ...flow,
+      play: (options, { terminal }) => terminal.print("Cannot play: no"),
+    };
+    const terminal = new FakeKeyTerminal(["enter", "escape"]);
+    await runFlowScreen(terminal, playing, session);
+    const at = terminal.lines.indexOf("Cannot play: no");
+    assert.deepEqual(terminal.lines.slice(at - 1, at + 4), [
+      "",
+      "Cannot play: no",
+      "",
+      terminal.lines[at + 2],
+      "",
+    ]);
+    assert.match(terminal.lines[at + 2], /^Repeat: mystery play-demo/);
   });
 
   test("an invalid size still reaches the play function", async () => {
@@ -134,6 +199,31 @@ describe("runFlowScreen", () => {
   });
 });
 
+describe("the hints of the settings", () => {
+  test("Settings explain the highlighted setting, and follow Down", async () => {
+    const { flow, session } = setUp();
+    const withSets = { ...flow, fields: [GLOBAL_FIELD, PLAYER_SET_FIELD] };
+    const keys = ["down", "enter", "down", "escape", "escape"];
+    const terminal = new FakeKeyTerminal(keys);
+    await runFlowScreen(terminal, withSets, session);
+    const settings = terminal.frames.filter(
+      ([title]) => title === "Play demo: settings",
+    );
+    assert.ok(
+      settings[0].includes("How many items the game has, numbered from 1."),
+    );
+    assert.ok(
+      settings[1].includes("How many items each player holds; at least 1."),
+    );
+  });
+
+  test("every shared setting has a hint", () => {
+    for (const field of [GLOBAL_FIELD, PLAYERS_FIELD, SEED_FIELD]) {
+      assert.equal(typeof field.hint, "string", field.name);
+    }
+  });
+});
+
 describe("formatRepeatCommand", () => {
   test("names the command and each option", () => {
     assert.equal(
@@ -142,6 +232,16 @@ describe("formatRepeatCommand", () => {
         seed: 3,
       }),
       "mystery play-final-answer --global 10 --seed 3",
+    );
+  });
+
+  test("leaves out an option left empty, such as a random position", () => {
+    assert.equal(
+      formatRepeatCommand("play-match", ["position", "seed"], {
+        position: undefined,
+        seed: 3,
+      }),
+      "mystery play-match --seed 3",
     );
   });
 });

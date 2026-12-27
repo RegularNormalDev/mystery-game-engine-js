@@ -1,6 +1,7 @@
 // Turns command line words into a command and its options. Only the input
 // format is checked here; sizes are checked by the engine.
-import { text } from "../texts.js";
+import { readTime } from "./time-presets.js";
+import { text } from "../view/texts.js";
 
 /**
  * @typedef {object} CommandOptions
@@ -26,6 +27,9 @@ import { text } from "../texts.js";
  * @property {number} responder Used by respond: the position of the player who responds to the guess.
  * @property {number | undefined} show For respond: the item of the Show response to check.
  * @property {boolean} skip For respond: check the Skip response.
+ * @property {number | undefined} position The client's position in a whole game; random when left out.
+ * @property {number | undefined} turn-time Seconds for each main turn; no limit when left out.
+ * @property {number | undefined} response-time Seconds for each response; the turn time when left out.
  */
 /** @typedef {{ command: string, options: CommandOptions }} CommandLine */
 
@@ -44,6 +48,8 @@ const DEFAULT_NAMES = {
   find: "",
 };
 const TEXT_OPTIONS = Object.keys(DEFAULT_NAMES);
+/** Options that take a time preset's name or whole seconds. */
+const TIME_OPTIONS = ["turn-time", "response-time"];
 const FLAG_OPTIONS = ["debug", "keys", "raw", "skip"];
 // Item lists for judge: option name to its key in CommandOptions.
 const ITEM_LIST_OPTIONS = {
@@ -54,8 +60,15 @@ const ITEM_LIST_OPTIONS = {
   guessed: "guessed",
   items: "items",
 };
-// Numbers that are never lists, not even for scale.
-const SINGLE_NUMBERS = { responder: 1, show: undefined };
+// Numbers that are never lists, not even for scale. The blocks of a game
+// (position, time limits) are left out when not given.
+const SINGLE_NUMBERS = {
+  responder: 1,
+  show: undefined,
+  position: undefined,
+  "turn-time": undefined,
+  "response-time": undefined,
+};
 const EMPTY_LIST = "[]";
 
 /**
@@ -171,11 +184,14 @@ function isListOption(name, sizesAreLists) {
  * @param {string} name
  * @param {string | undefined} value
  * @param {boolean} sizesAreLists
- * @returns {string | number | number[]}
+ * @returns {string | number | number[] | undefined} Undefined for a time of "off".
  */
 function readValue(name, value, sizesAreLists) {
   if (TEXT_OPTIONS.includes(name)) {
     return value ?? "";
+  }
+  if (TIME_OPTIONS.includes(name)) {
+    return readTime(name, value);
   }
   return isListOption(name, sizesAreLists)
     ? wholeNumbers(name, value)

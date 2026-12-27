@@ -12,10 +12,10 @@ import {
   formatGuessingResponseResult,
 } from "./guessing-response-output.js";
 import { clientResponseFor } from "./responses.js";
-import { text } from "../shared/texts.js";
+import { text } from "../shared/view/texts.js";
 
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
-/** @typedef {import("../commands.js").CommandContext} CommandContext */
+/** @typedef {import("../program/commands.js").CommandContext} CommandContext */
 
 /**
  * @example

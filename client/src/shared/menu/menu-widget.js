@@ -1,6 +1,6 @@
 // Arrow-key screens: a list of choices, and a list of settings to change.
 // Both only read keys and render lines; what a choice does is up to the caller.
-import { text } from "../texts.js";
+import { text } from "../view/texts.js";
 
 /** @typedef {import("../terminal/key-terminal.js").KeyTerminal} KeyTerminal */
 /** @typedef {import("../terminal/key-reader.js").Key} Key */
@@ -8,6 +8,7 @@ import { text } from "../texts.js";
  * @typedef {object} MenuItem
  * @property {string} label
  * @property {unknown} value Returned when the item is chosen.
+ * @property {string} [hint] One line about the item, shown while it is selected.
  */
 /** @typedef {{ title: string, details?: string[], items: MenuItem[] }} Menu */
 /**
@@ -15,8 +16,16 @@ import { text } from "../texts.js";
  * @property {string} name Key in the values.
  * @property {string} label
  * @property {number} min
- * @property {boolean} [optional] Below the minimum the value is "random" (undefined).
+ * @property {boolean} [optional] Below the minimum the value is empty (undefined).
+ * @property {string} [emptyLabel] What an empty value shows; "random" when left out.
+ * @property {string} [hint] One line about the setting, shown while it is selected.
  * @property {boolean} [toggle] On or off: Left and Right switch it.
+ * @property {Array<number | undefined>} [choices] The only values: Left and
+ *   Right step through them, stopping at the ends; digits do nothing.
+ * @property {(value: number | undefined) => string} [describe] The words
+ *   for a value, instead of the number.
+ * @property {(values: Record<string, number | boolean | undefined>) => Record<string, number | boolean | undefined>} [settle]
+ *   Run after this setting changes, to keep the settings linked to it consistent.
  */
 /**
  * @typedef {object} SettingsScreen
@@ -63,7 +72,26 @@ export function renderMenu(menu, selected) {
     (item, index) =>
       `${index === selected ? SELECTED : NOT_SELECTED}${item.label}`,
   );
-  return [menu.title, ...(menu.details ?? []), "", ...items, "", MENU_HINT];
+  const details = menu.details === undefined ? [] : ["", ...menu.details];
+  return [
+    menu.title,
+    ...details,
+    "",
+    ...items,
+    ...hintLines(menu.items[selected]?.hint),
+    "",
+    MENU_HINT,
+  ];
+}
+
+/**
+ * The lines of the selected row's hint: none when it has no hint.
+ *
+ * @param {string | undefined} hint
+ * @returns {string[]}
+ */
+function hintLines(hint) {
+  return hint === undefined ? [] : ["", hint];
 }
 
 /**
@@ -93,6 +121,30 @@ export async function runMenu(terminal, menu) {
 }
 
 /**
+ * Holds the screen until the person has read it: Enter or Esc goes back to
+ * the menu, Ctrl+C leaves the program.
+ *
+ * @example
+ * await waitForEnter(terminal); // BACK or EXIT
+ *
+ * @param {KeyTerminal} terminal
+ * @returns {Promise<symbol>} BACK or EXIT.
+ */
+export async function waitForEnter(terminal) {
+  terminal.print(text("menu.pressEnter"));
+  for (;;) {
+    const key = await terminal.readKey();
+    if (key === "enter") {
+      return BACK;
+    }
+    const leave = leaveFor(key, MENU_LEAVES);
+    if (leave !== undefined) {
+      return leave;
+    }
+  }
+}
+
+/**
  * The words for a setting's value.
  *
  * @example
@@ -106,7 +158,13 @@ export function describeValue(field, value) {
   if (field.toggle) {
     return text(value ? "menu.on" : "menu.off");
   }
-  return value === undefined ? text("menu.random") : String(value);
+  if (field.describe) {
+    return field.describe(value);
+  }
+  if (value === undefined) {
+    return field.emptyLabel ?? text("menu.random");
+  }
+  return String(value);
 }
 
 /**
@@ -118,8 +176,31 @@ export function describeValue(field, value) {
  * @returns {string[]}
  */
 export function renderSettings(screen, state) {
+  // A blank line before each action: they stand apart from the settings.
+  const actions = screen.actions.flatMap((action, index) => {
+    const marker =
+      screen.fields.length + index === state.row ? SELECTED : NOT_SELECTED;
+    return ["", `${marker}${action.label}`];
+  });
+  return [
+    screen.title,
+    "",
+    ...settingRows(screen, state),
+    ...actions,
+    ...hintLines(screen.fields[state.row]?.hint),
+    "",
+    SETTINGS_HINT,
+  ];
+}
+
+/**
+ * @param {SettingsScreen} screen
+ * @param {{ row: number, typing: boolean, values: SettingsScreen["values"] }} state
+ * @returns {string[]} One row per setting, the values lined up.
+ */
+function settingRows(screen, state) {
   const width = Math.max(...screen.fields.map((field) => field.label.length));
-  const fields = screen.fields.map((field, index) => {
+  return screen.fields.map((field, index) => {
     const marker = index === state.row ? SELECTED : NOT_SELECTED;
     const value = showValue(
       field,
@@ -128,12 +209,6 @@ export function renderSettings(screen, state) {
     );
     return `${marker}${field.label.padEnd(width + 2)}${value}`;
   });
-  const actions = screen.actions.map((action, index) => {
-    const marker =
-      screen.fields.length + index === state.row ? SELECTED : NOT_SELECTED;
-    return `${marker}${action.label}`;
-  });
-  return [screen.title, "", ...fields, ...actions, "", SETTINGS_HINT];
 }
 
 /**
@@ -218,8 +293,34 @@ function nextState(state, key, rows) {
   if (!field) {
     return state;
   }
-  const edit = field.toggle ? switchToggle : editField;
-  return edit(state, field, key);
+  return editorOf(field)(state, field, key);
+}
+
+/**
+ * @param {SettingField} field
+ * @returns {(state: SettingsState, field: SettingField, key: Key) => SettingsState}
+ */
+function editorOf(field) {
+  if (field.toggle) {
+    return switchToggle;
+  }
+  return field.choices ? stepChoice : editField;
+}
+
+/**
+ * @param {SettingsState} state
+ * @param {SettingField} field
+ * @param {Key} key
+ * @returns {SettingsState}
+ */
+function stepChoice(state, field, key) {
+  if (!Object.hasOwn(CHANGES, key)) {
+    return state;
+  }
+  const { choices } = field;
+  const at = Math.max(0, choices.indexOf(state.values[field.name]));
+  const next = Math.min(choices.length - 1, Math.max(0, at + CHANGES[key]));
+  return withValue(state, field, choices[next], false);
 }
 
 /**
@@ -268,7 +369,8 @@ function editField(state, field, key) {
  * @returns {SettingsState}
  */
 function withValue(state, field, value, typing) {
-  return { ...state, typing, values: { ...state.values, [field.name]: value } };
+  const values = { ...state.values, [field.name]: value };
+  return { ...state, typing, values: field.settle?.(values) ?? values };
 }
 
 /**

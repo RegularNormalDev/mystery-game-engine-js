@@ -16,9 +16,9 @@ import {
   playRound,
   startRound,
 } from "../shared/round/session-round.js";
-import { text } from "../shared/texts.js";
+import { text } from "../shared/view/texts.js";
 
-/** @typedef {import("../commands.js").CommandContext} CommandContext */
+/** @typedef {import("../program/commands.js").CommandContext} CommandContext */
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
 /** @typedef {import("../shared/round/session-round.js").SessionView} SessionView */
 
@@ -40,20 +40,18 @@ export async function playGuess(options, context) {
   const end = await playRound(session, context, {
     askMove: () => askForGuess(terminal),
     showView: (view) =>
-      showGuessRound(view, terminal, () =>
-        announceOwnSet(view, "guess.youArePlayer", terminal),
-      ),
+      showGuessRound(view, context, () => announceOwnSet(view, terminal)),
     invalidKey: "guess.invalid",
   });
   if (end === null) {
     terminal.print(text("guess.noGuess"));
     return;
   }
-  reportGuessRoundEnd(end, context);
+  await reportGuessRoundEnd(end, context);
 }
 
 /**
- * @param {import("../commands.js").Terminal} terminal
+ * @param {import("../program/commands.js").Terminal} terminal
  * @returns {Promise<{ kind: object, move: number[] } | null>}
  */
 async function askForGuess(terminal) {

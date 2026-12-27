@@ -5,6 +5,7 @@ import {
   FinalAnswerAction,
   GuessAction,
   completeGame,
+  createTimeLimits,
 } from "mystery-game-engine";
 
 /** The one player ID of the client. */
@@ -17,6 +18,73 @@ export const CLIENT_ID = "client";
  * @property {number} playerCount The client and the bots together.
  * @property {number} playerSetSize
  */
+
+/**
+ * The blocks of a whole game that the client chooses besides the sizes. A
+ * block left out stays open: the engine draws the seat, and there is no time
+ * limit.
+ *
+ * @typedef {object} PlayBlocks
+ * @property {number | null} position The client's position, or null for a random one.
+ * @property {number | null} turnTime Seconds for a main turn, or null.
+ * @property {number | null} responseTime Seconds for a response, or null for the turn time.
+ */
+
+/**
+ * A scenario or a scale run always sits the client at position 1, with no
+ * time limit, so its reports read the same for a seed.
+ *
+ * @type {PlayBlocks}
+ */
+export const SCENARIO_BLOCKS = Object.freeze({
+  position: 1,
+  turnTime: null,
+  responseTime: null,
+});
+
+/**
+ * The blocks typed in the options of a command or a menu screen. With
+ * animation, each time limit also gets the seconds the animation may take,
+ * so it never eats the client's time; no limit stays none.
+ *
+ * @example
+ * playBlocksOf({ position: 2, "turn-time": 30 }); // { position: 2, turnTime: 30, responseTime: 30 }
+ *
+ * @param {Partial<import("../command-line/arguments.js").CommandOptions>} options
+ * @param {import("../view/animation.js").TimeAllowance} [allowance] None by default.
+ * @returns {PlayBlocks}
+ */
+export function playBlocksOf(options, allowance = { turn: 0, response: 0 }) {
+  const turnTime = options["turn-time"] ?? null;
+  const responseTime = options["response-time"] ?? turnTime;
+  return {
+    position: options.position ?? null,
+    turnTime: plusAllowance(turnTime, allowance.turn),
+    responseTime: plusAllowance(responseTime, allowance.response),
+  };
+}
+
+/**
+ * @param {number | null} seconds Null for no limit.
+ * @param {number} allowance
+ * @returns {number | null}
+ */
+function plusAllowance(seconds, allowance) {
+  return seconds === null ? null : seconds + allowance;
+}
+
+/**
+ * @param {object} game
+ * @param {PlayBlocks} blocks
+ * @returns {object} The game with the blocks of the client.
+ */
+function withBlocks(game, { position, turnTime, responseTime }) {
+  return {
+    ...game,
+    chosenPositions: position === null ? null : [position],
+    timeLimits: createTimeLimits(turnTime, responseTime ?? turnTime),
+  };
+}
 
 /**
  * The sizes typed in the options of a command or a menu screen.
@@ -58,33 +126,60 @@ function sizedGame(sizes) {
 }
 
 /**
- * A whole match against bots, with the client at position 1.
+ * The complete game against bots.
  *
  * @example
- * matchGame({ globalSize: 10, finalAnswerSetSize: 2, playerCount: 3, playerSetSize: 2 });
+ * matchGame({ globalSize: 10, finalAnswerSetSize: 2, playerCount: 3, playerSetSize: 2 }, playBlocksOf({}));
  *
  * @param {RoundSizes | null} sizes Null for a scale run.
+ * @param {PlayBlocks} blocks
  * @returns {object} The settings.
  */
-export function matchGame(sizes) {
-  return { ...sizedGame(sizes), chosenPositions: [1] };
+export function matchGame(sizes, blocks) {
+  return withBlocks(sizedGame(sizes), blocks);
 }
 
 /**
- * Only Final Answers, until somebody wins, with the client at position 1.
+ * Only Final Answers, until somebody wins.
  *
  * @example
- * finalAnswerGame(sizes).mainActions; // [FinalAnswerAction]
+ * finalAnswerGame(sizes, SCENARIO_BLOCKS).mainActions; // [FinalAnswerAction]
  *
  * @param {RoundSizes | null} sizes Null for a scale run.
+ * @param {PlayBlocks} blocks
  * @returns {object} The settings.
  */
-export function finalAnswerGame(sizes) {
-  return {
-    ...sizedGame(sizes),
-    mainActions: [FinalAnswerAction],
-    chosenPositions: [1],
-  };
+export function finalAnswerGame(sizes, blocks) {
+  const game = { ...sizedGame(sizes), mainActions: [FinalAnswerAction] };
+  return withBlocks(game, blocks);
+}
+
+/**
+ * The complete game, as the options of a command or a menu screen set it.
+ *
+ * @example
+ * matchGameOf({ ...defaultOptions(false), position: 2 }).chosenPositions; // [2]
+ *
+ * @param {import("../command-line/arguments.js").CommandOptions} options
+ * @param {import("../view/animation.js").TimeAllowance} [allowance] Added to the time limits.
+ * @returns {object} The settings.
+ */
+export function matchGameOf(options, allowance) {
+  return matchGame(sizesOf(options), playBlocksOf(options, allowance));
+}
+
+/**
+ * The game of only Final Answers, as the options set it.
+ *
+ * @example
+ * finalAnswerGameOf(defaultOptions(false)).chosenPositions; // null: a random seat
+ *
+ * @param {import("../command-line/arguments.js").CommandOptions} options
+ * @param {import("../view/animation.js").TimeAllowance} [allowance] Added to the time limits.
+ * @returns {object} The settings.
+ */
+export function finalAnswerGameOf(options, allowance) {
+  return finalAnswerGame(sizesOf(options), playBlocksOf(options, allowance));
 }
 
 /**

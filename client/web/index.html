@@ -54,9 +54,15 @@
         // sees and no cursor codes.
         const terminal = new Terminal({ convertEol: true, cursorBlink: true });
         const transcript = document.getElementById("transcript");
-        const mode = new URLSearchParams(location.search).get("mode");
+        const search = new URLSearchParams(location.search);
+        const mode = search.get("mode") === "shell" ? "shell" : "menu";
+        // ?animation= and ?emoji= are passed on; without them the server decides.
+        const display = ["animation", "emoji"]
+          .filter((name) => search.has(name))
+          .map((name) => `&${name}=${search.get(name)}`)
+          .join("");
         const socket = new WebSocket(
-          `ws://${location.host}/terminal?mode=${mode === "shell" ? "shell" : "menu"}`,
+          `ws://${location.host}/terminal?mode=${mode}${display}`,
         );
 
         const screenText = () => {

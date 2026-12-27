@@ -1,6 +1,9 @@
 // Browser terminal for the CLI. Each browser session runs bin/mystery.js, so
 // Playwright MCP can drive the same client a person uses: the arrow-key menu by
 // default, or the typed shell with ?mode=shell. The page sends raw keys.
+// ?animation=on|off|slow|normal|fast and ?emoji=on|off set MYSTERY_ANIMATION and
+// MYSTERY_EMOJI for that session's CLI; without them,
+// the server's own environment decides (the end-to-end tests set it off).
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -45,6 +48,9 @@ async function serveStatic(request, response) {
   response.writeHead(200, { "content-type": entry[1] }).end(body);
 }
 
+/** The ?animation= words passed on: a speed, or "on" for the default one. */
+const ANIMATION_WORDS = ["on", "off", "slow", "normal", "fast"];
+
 /** @type {Record<string, string[]>} Mode to the CLI arguments. */
 const MODE_ARGUMENTS = { menu: ["menu"], shell: ["shell", "--keys"] };
 
@@ -58,16 +64,36 @@ function sessionMode(request) {
 }
 
 /**
+ * Starts the session's CLI in its mode, with MYSTERY_ANIMATION and
+ * MYSTERY_EMOJI from ?animation= and ?emoji= when given.
+ *
+ * @param {import("node:http").IncomingMessage} request
+ * @returns {{ cli: import("node:child_process").ChildProcess, mode: string }}
+ */
+function spawnCli(request) {
+  const mode = sessionMode(request);
+  const url = new URL(request.url, "http://localhost");
+  const animation = url.searchParams.get("animation");
+  const emoji = url.searchParams.get("emoji");
+  const env = {
+    ...process.env,
+    ...(ANIMATION_WORDS.includes(animation) && {
+      MYSTERY_ANIMATION: animation,
+    }),
+    ...(["on", "off"].includes(emoji) && { MYSTERY_EMOJI: emoji }),
+  };
+  const args = [CLI_PATH, ...MODE_ARGUMENTS[mode]];
+  return { cli: spawn(process.execPath, args, { stdio: "pipe", env }), mode };
+}
+
+/**
  * Pipes one browser session to its own CLI process.
  *
  * @param {import("ws").WebSocket} socket
  * @param {import("node:http").IncomingMessage} request
  */
 function startSession(socket, request) {
-  const mode = sessionMode(request);
-  const cli = spawn(process.execPath, [CLI_PATH, ...MODE_ARGUMENTS[mode]], {
-    stdio: "pipe",
-  });
+  const { cli, mode } = spawnCli(request);
   logEvent("session.start", { pid: cli.pid, mode });
   const forward = (chunk) => socket.send(chunk.toString());
   cli.stdout.on("data", forward);

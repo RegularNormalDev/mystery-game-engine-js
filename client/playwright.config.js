@@ -34,7 +34,13 @@ export default defineConfig({
   webServer: {
     command: "node web/server.js",
     url: `http://localhost:${WEB_PORT}`,
-    env: { PORT: String(WEB_PORT) },
+    // Animation and emoji are off for every browser test unless it opens
+    // ?animation=…&emoji=on.
+    env: {
+      PORT: String(WEB_PORT),
+      MYSTERY_ANIMATION: "off",
+      MYSTERY_EMOJI: "off",
+    },
     reuseExistingServer: !process.env.CI,
   },
 });

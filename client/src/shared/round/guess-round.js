@@ -4,27 +4,31 @@ import { Hidden } from "mystery-game-engine";
 
 import {
   DEBUG_FIELD,
+  FINAL_ANSWER_SET_FIELD,
   GLOBAL_FIELD,
+  PLAYER_SET_FIELD,
   PLAYERS_FIELD,
   SEED_FIELD,
 } from "../menu/flow-screen.js";
-import { formatItems } from "../formatting.js";
-import { text } from "../texts.js";
+import { guessSteps, printParagraph, printReport } from "./turn-report.js";
+import { formatItems } from "../view/formatting.js";
+import { text } from "../view/texts.js";
 
 /** @typedef {{ subsets: { ownerPosition: number | null, items: number[] }[], remainingItemSet: number[] }} RoundSets */
 /** @typedef {{ skippedBy: number[], shownBy: number | null, shownItem: number | string | null }} GuessOutcome */
 /** @typedef {import("./session-round.js").SessionView} SessionView */
 
-/** The menu settings of a flow with a guess. */
-export const GUESS_ROUND_FIELDS = [
+/** The sizes a flow with a guess offers in the menu. */
+export const ROUND_SIZE_FIELDS = [
   GLOBAL_FIELD,
   PLAYERS_FIELD,
-  {
-    name: "final-answer-set",
-    label: text("vocabulary.finalAnswerSet"),
-    min: 0,
-  },
-  { name: "player-set", label: text("vocabulary.playerSet"), min: 0 },
+  FINAL_ANSWER_SET_FIELD,
+  PLAYER_SET_FIELD,
+];
+
+/** The menu settings of a flow with a guess. */
+export const GUESS_ROUND_FIELDS = [
+  ...ROUND_SIZE_FIELDS,
   SEED_FIELD,
   DEBUG_FIELD,
 ];
@@ -33,17 +37,17 @@ export const GUESS_ROUND_FIELDS = [
  * Prints the Global Item Set and the client's own set, the only one they see.
  *
  * @example
- * announceOwnSet(view, "guess.youArePlayer", terminal);
+ * announceOwnSet(view, terminal);
  *
  * @param {SessionView} view
- * @param {string} key The sentence that says which player they are.
- * @param {import("../../commands.js").Terminal} terminal
+ * @param {import("../../program/commands.js").Terminal} terminal
  */
-export function announceOwnSet({ player }, key, terminal) {
+export function announceOwnSet({ player }, terminal) {
   const all = formatItems(player.globalItemSet);
   terminal.print(text("play.globalItemSet", { items: all }));
   terminal.print(
-    text(key, {
+    text("play.youArePlayer", {
+      position: player.position,
       players: player.players.length,
       own: formatItems(player.playerSet),
     }),
@@ -122,19 +126,22 @@ export function formatShown(shownBy, shownItem) {
  * the main turn is finished, every response, as the client may know it.
  *
  * @example
- * showGuessRound(view, terminal, () => announceOwnSet(view, key, terminal));
+ * await showGuessRound(view, context, () => announceOwnSet(view, terminal));
  *
  * @param {SessionView} view
- * @param {import("../../commands.js").Terminal} terminal
+ * @param {import("../../program/commands.js").CommandContext} context
  * @param {() => void} announce
+ * @returns {Promise<void>}
  */
-export function showGuessRound(view, terminal, announce) {
+export async function showGuessRound(view, context, announce) {
   const [turn] = view.player.playedTurns;
   if (turn === undefined) {
     announce();
     return;
   }
-  formatResponses(turn.outcome).forEach((line) => terminal.print(line));
+  const line = formatResponses(turn.outcome).join("\n");
+  const steps = guessSteps(turn.outcome, view.player.position);
+  await printReport({ line, head: null, steps }, context);
 }
 
 /**
@@ -142,14 +149,14 @@ export function showGuessRound(view, terminal, announce) {
  * the client may know it.
  *
  * @example
- * reportGuessRoundEnd(lastView, context);
+ * await reportGuessRoundEnd(lastView, context);
  *
  * @param {SessionView} view The last one: the game is over, with its sets.
- * @param {import("../../commands.js").CommandContext} context
+ * @param {import("../../program/commands.js").CommandContext} context
  */
-export function reportGuessRoundEnd(view, { terminal, debugLog }) {
+export async function reportGuessRoundEnd(view, context) {
   const { shownBy, shownItem } = view.player.playedTurns[0].outcome;
-  terminal.print(formatSets(view.partition).join("\n"));
-  terminal.print(formatShown(shownBy, shownItem));
-  debugLog("play.end", { shownBy, shownItem });
+  const shown = formatShown(shownBy, shownItem);
+  await printParagraph([...formatSets(view.partition), shown], context);
+  context.debugLog("play.end", { shownBy, shownItem });
 }

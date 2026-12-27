@@ -3,7 +3,7 @@
 // of the guessing response: one main turn, and every set is shown at the
 // end. The engine judges every response and says what the client may see.
 import { guessingResponseGame, sizesOf } from "../shared/round/client-games.js";
-import { formatItems } from "../shared/formatting.js";
+import { formatItems } from "../shared/view/formatting.js";
 import {
   announceOwnSet,
   reportGuessRoundEnd,
@@ -15,9 +15,9 @@ import {
   playRound,
   startRound,
 } from "../shared/round/session-round.js";
-import { text } from "../shared/texts.js";
+import { text } from "../shared/view/texts.js";
 
-/** @typedef {import("../commands.js").CommandContext} CommandContext */
+/** @typedef {import("../program/commands.js").CommandContext} CommandContext */
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
 /** @typedef {import("../shared/round/session-round.js").SessionView} SessionView */
 
@@ -40,30 +40,30 @@ export async function playGuessingResponse(options, context) {
   const end = await playRound(session, context, {
     askMove: () => askForResponse(terminal),
     showView: (view) =>
-      showGuessRound(view, terminal, () => announceGuess(view, terminal)),
+      showGuessRound(view, context, () => announceGuess(view, terminal)),
     invalidKey: "guessingResponse.invalid",
   });
   if (end === null) {
     terminal.print(text("guessingResponse.noResponse"));
     return;
   }
-  reportGuessRoundEnd(end, context);
+  await reportGuessRoundEnd(end, context);
 }
 
 /**
  * The client's own set, and the guess of the bot they respond to.
  *
  * @param {SessionView} view
- * @param {import("../commands.js").Terminal} terminal
+ * @param {import("../program/commands.js").Terminal} terminal
  */
 function announceGuess(view, terminal) {
-  announceOwnSet(view, "guessingResponse.youArePlayer", terminal);
+  announceOwnSet(view, terminal);
   const guess = formatItems(view.player.subTurn.mainMove);
   terminal.print(text("result.guess", { items: guess }));
 }
 
 /**
- * @param {import("../commands.js").Terminal} terminal
+ * @param {import("../program/commands.js").Terminal} terminal
  * @returns {Promise<unknown | null>} Null when input ended.
  */
 function askForResponse(terminal) {

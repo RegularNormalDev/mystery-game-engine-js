@@ -199,7 +199,7 @@ async function judgeInTerminal(
 test.describe("final-answer: play", () => {
   test("an invalid answer is asked again, then the match ends with one winner", async () => {
     const { stdout } = await runCli(
-      ["play-final-answer", "--seed", "7"],
+      ["play-final-answer", "--seed", "7", "--position", "1"],
       "1 1 2\n4 5 6\n",
     );
     expect(stdout).toContain(
@@ -211,12 +211,12 @@ test.describe("final-answer: play", () => {
 
   test("replaying a seed with its Final Answer Set wins", async () => {
     const first = await runCli(
-      ["play-final-answer", "--seed", "21"],
+      ["play-final-answer", "--seed", "21", "--position", "1"],
       "1 2 3\n",
     );
     const correct = first.stdout.match(/^Final Answer Set: (.+)$/m)[1];
     const second = await runCli(
-      ["play-final-answer", "--seed", "21"],
+      ["play-final-answer", "--seed", "21", "--position", "1"],
       `${correct}\n`,
     );
     expect(second.stdout).toContain(`Player 1 answers ${correct}: Winner`);

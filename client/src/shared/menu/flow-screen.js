@@ -4,15 +4,17 @@ import { defaultOptions } from "../command-line/arguments.js";
 import {
   BACK,
   EXIT,
+  waitForEnter,
   describeValue,
   runMenu,
   runSettings,
 } from "./menu-widget.js";
-import { createRandomSource } from "../random-source.js";
-import { text } from "../texts.js";
+import { createRandomSource } from "../round/random-source.js";
+import { TIME_PRESETS, describeTime } from "../command-line/time-presets.js";
+import { text } from "../view/texts.js";
 
-/** @typedef {import("../../commands.js").CommandContext} CommandContext */
-/** @typedef {import("../../commands.js").Terminal} Terminal */
+/** @typedef {import("../../program/commands.js").CommandContext} CommandContext */
+/** @typedef {import("../../program/commands.js").Terminal} Terminal */
 /** @typedef {import("../terminal/key-terminal.js").KeyTerminal} KeyTerminal */
 /** @typedef {import("./menu-widget.js").SettingField} SettingField */
 /**
@@ -22,6 +24,7 @@ import { text } from "../texts.js";
  * @property {string} command Name of the command that plays it, such as play-final-answer.
  * @property {string} title
  * @property {SettingField[]} fields Names are option names of the command line.
+ * @property {string[]} [about] What the flow is, shown above its settings.
  * @property {(options: import("../command-line/arguments.js").CommandOptions, context: CommandContext) => Promise<void> | void} play
  */
 /**
@@ -29,29 +32,98 @@ import { text } from "../texts.js";
  * @property {(seed: number, terminal: KeyTerminal, debug: boolean) => CommandContext} makeContext
  */
 
-/** Fields every flow has. */
+/** Fields every flow has. Each hint says what the setting changes. */
 export const GLOBAL_FIELD = {
   name: "global",
   label: text("vocabulary.globalItemSet"),
   min: 0,
+  hint: text("settingHints.global"),
 };
 export const PLAYERS_FIELD = {
   name: "players",
   label: text("vocabulary.players"),
   min: 0,
+  hint: text("settingHints.players"),
+};
+export const FINAL_ANSWER_SET_FIELD = {
+  name: "final-answer-set",
+  label: text("vocabulary.finalAnswerSet"),
+  min: 0,
+  hint: text("settingHints.finalAnswerSet"),
+};
+export const PLAYER_SET_FIELD = {
+  name: "player-set",
+  label: text("vocabulary.playerSet"),
+  min: 0,
+  hint: text("settingHints.playerSet"),
 };
 export const SEED_FIELD = {
   name: "seed",
   label: text("vocabulary.seed"),
   min: 1,
   optional: true,
+  hint: text("settingHints.seed"),
 };
+
+/** The blocks of a whole game: an empty one is left to the engine. */
+export const POSITION_FIELD = {
+  name: "position",
+  label: text("menu.position"),
+  min: 1,
+  optional: true,
+  hint: text("settingHints.position"),
+};
+/**
+ * The Turn time and the Response time, picked from the presets. The turn
+ * is never shorter than the response: changing one pushes the other.
+ */
+export const TIME_FIELDS = [
+  {
+    name: "turn-time",
+    label: text("menu.turnTime"),
+    hint: text("settingHints.turnTime"),
+    settle: keepTurnAtLeastResponse("response-time"),
+  },
+  {
+    name: "response-time",
+    label: text("menu.responseTime"),
+    hint: text("settingHints.responseTime"),
+    settle: keepTurnAtLeastResponse("turn-time"),
+  },
+].map((field) => ({
+  ...field,
+  min: 0,
+  choices: TIME_PRESETS.map(({ seconds }) => seconds),
+  describe: describeTime,
+}));
+
+/**
+ * When the response is longer than the turn, the setting that did not move
+ * takes the value of the one that did. Off is no limit, for both: a limited
+ * turn pulls an Off response down to it, and an Off response pushes the turn
+ * to Off.
+ *
+ * @param {"turn-time" | "response-time"} follower
+ * @returns {(values: Record<string, number | boolean | undefined>) => Record<string, number | boolean | undefined>}
+ */
+function keepTurnAtLeastResponse(follower) {
+  const leader = follower === "turn-time" ? "response-time" : "turn-time";
+  return (values) => {
+    const response = values["response-time"] ?? Infinity;
+    const turn = values["turn-time"] ?? Infinity;
+    if (turn >= response) {
+      return values;
+    }
+    return { ...values, [follower]: values[leader] };
+  };
+}
 
 export const DEBUG_FIELD = {
   name: "debug",
   label: text("menu.debug"),
   min: 0,
   toggle: true,
+  hint: text("settingHints.debug"),
 };
 
 const SEED_LIMIT = 999999;
@@ -65,18 +137,20 @@ const SEED_LIMIT = 999999;
  * @param {KeyTerminal} terminal
  * @param {FlowScreen} flow
  * @param {Session} session
+ * @param {string} [from] The title of the screen Back returns to.
  * @returns {Promise<symbol>} BACK or EXIT.
  */
-export async function runFlowScreen(terminal, flow, session) {
+export async function runFlowScreen(terminal, flow, session, from) {
   let values = startingValues(flow);
   for (;;) {
-    let choice = await runMenu(terminal, flowMenu(flow, values));
+    let choice = await runMenu(terminal, flowMenu(flow, values, from));
     if (choice === "settings") {
       ({ values, choice } = await editSettings(terminal, flow, values));
     }
     if (choice === "play") {
-      await playFlow(terminal, flow, values, session);
-    } else if (choice === BACK || choice === EXIT) {
+      choice = await playFlow(terminal, flow, values, session);
+    }
+    if (choice === EXIT || choice === BACK) {
       return choice;
     }
   }
@@ -96,7 +170,8 @@ async function editSettings(terminal, flow, values) {
 }
 
 /**
- * The command line that repeats a match or a round, for a bug report or an automated test.
+ * The command line that repeats a match or a round, for a bug report or an
+ * automated test. An empty option is left out: the command leaves it empty too.
  *
  * @example
  * formatRepeatCommand("play-final-answer", ["global", "players"], { global: 10, players: 4, seed: 7 });
@@ -108,7 +183,9 @@ async function editSettings(terminal, flow, values) {
  * @returns {string}
  */
 export function formatRepeatCommand(command, names, options) {
-  const flags = names.map((name) => `--${name} ${options[name]}`);
+  const flags = names
+    .filter((name) => options[name] !== undefined)
+    .map((name) => `--${name} ${options[name]}`);
   return ["mystery", command, ...flags].join(" ");
 }
 
@@ -126,16 +203,22 @@ function startingValues(flow) {
 /**
  * @param {FlowScreen} flow
  * @param {Record<string, number | boolean | undefined>} values
+ * @param {string | undefined} from
  * @returns {import("./menu-widget.js").Menu}
  */
-function flowMenu(flow, values) {
+function flowMenu(flow, values, from) {
+  const about = flow.about === undefined ? [] : [...flow.about, ""];
+  const back =
+    from === undefined
+      ? text("menu.backToMain")
+      : text("menu.backTo", { title: from });
   return {
     title: flow.title,
-    details: [summarize(flow, values)],
+    details: [...about, summarize(flow, values)],
     items: [
       { label: text("menu.play"), value: "play" },
       { label: text("menu.settings"), value: "settings" },
-      { label: text("menu.backToMain"), value: BACK },
+      { label: back, value: BACK },
     ],
   };
 }
@@ -171,19 +254,28 @@ function settingsScreen(flow, values) {
 }
 
 /**
- * Plays one match or round. With no seed set, one is drawn so it can be repeated.
+ * Plays one match or round. With no seed set, one is drawn so it can be
+ * repeated. Then it waits, so the person can read the end, before the menu
+ * comes back.
  *
  * @param {KeyTerminal} terminal
  * @param {FlowScreen} flow
  * @param {Record<string, number | boolean | undefined>} values
  * @param {Session} session
- * @returns {Promise<void>}
+ * @returns {Promise<symbol | null>} EXIT on Ctrl+C; null when the flow
+ *   screen comes back.
  */
 async function playFlow(terminal, flow, values, session) {
   const seed = values.seed ?? createRandomSource(undefined)(1, SEED_LIMIT);
   const options = { ...defaultOptions(false), ...values, seed };
+  terminal.print("");
   await flow.play(options, session.makeContext(seed, terminal, options.debug));
+  terminal.print("");
   terminal.print(text("menu.repeat", { command: repeatOf(flow, options) }));
+  terminal.print("");
+  const after = await waitForEnter(terminal);
+  terminal.print("");
+  return after === EXIT ? EXIT : null;
 }
 
 /**
