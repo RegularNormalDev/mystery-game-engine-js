@@ -9,18 +9,18 @@ import { isMatchOver } from "../match/match.js";
 import { playSubTurnMove } from "./main-turn.js";
 import { currentActor, randomChainedMove } from "./sub-turn.js";
 
-/** @typedef {import("../match/match.js").Match} Match */
+/** @typedef {import("../match/match.js").MatchState} MatchState */
 /** @typedef {import("../item/item-collection.js").Partition} Partition */
 /**
  * Four functions about the main turns. Each turn type gives its own.
  *
  * @typedef {object} TurnType
- * @property {(match: Match) => number[]} positionsToAct Who must act now.
- * @property {(match: Match, partition: Partition, position: number, move: unknown) => Match} playMove
+ * @property {(match: MatchState) => number[]} positionsToAct Who must act now.
+ * @property {(match: MatchState, partition: Partition, position: number, move: unknown) => MatchState} playMove
  *   The new match, after this move.
- * @property {(match: Match, partition: Partition) => Match} playOutOfTime
+ * @property {(match: MatchState, partition: Partition) => MatchState} playOutOfTime
  *   The new match, after the time ran out for whoever must act.
- * @property {(match: Match, partition: Partition) => Match} nextTurn
+ * @property {(match: MatchState, partition: Partition) => MatchState} nextTurn
  *   The new match, with whoever must act next. The same match while the main
  *   turn waits for someone.
  */
@@ -60,7 +60,7 @@ export class InvalidActor extends InvalidMove {
  * positionsToAct(SequentialMainTurn, match); // [1]
  *
  * @param {TurnType} turnType
- * @param {Match} match
+ * @param {MatchState} match
  * @returns {number[]} Empty only when the match is over.
  */
 export function positionsToAct(turnType, match) {
@@ -81,11 +81,11 @@ export function positionsToAct(turnType, match) {
  * match = submitMove(SequentialMainTurn, match, partition, 1, chosen);
  *
  * @param {TurnType} turnType
- * @param {Match} match Not changed.
+ * @param {MatchState} match Not changed.
  * @param {Partition} partition
  * @param {number} position Who submits the move.
  * @param {unknown} move
- * @returns {Match} A new match.
+ * @returns {MatchState} A new match.
  * @throws {InvalidActor} When this player does not have to act now.
  * @throws {Error} The error of the move's own module for a move it does not
  *   allow. Then there is no new match, and the player is still on the list.
@@ -107,9 +107,9 @@ export function submitMove(turnType, match, partition, position, move) {
  * match = runOutOfTime(SequentialMainTurn, match, partition);
  *
  * @param {TurnType} turnType
- * @param {Match} match Not changed. Somebody must act in it.
+ * @param {MatchState} match Not changed. Somebody must act in it.
  * @param {Partition} partition
- * @returns {Match} A new match.
+ * @returns {MatchState} A new match.
  * @throws {Error} When nobody must act, so no time was running.
  */
 export function runOutOfTime(turnType, match, partition) {
@@ -147,7 +147,7 @@ export function createTimeLimits(mainTurn = null, response = mainTurn) {
  * @example
  * currentTimeLimit(match, createTimeLimits(30, 10)); // 30 with no sub turn
  *
- * @param {Match} match
+ * @param {MatchState} match
  * @param {TimeLimits} timeLimits
  * @returns {number | null} Null: no time limit.
  */
@@ -163,9 +163,9 @@ export function currentTimeLimit(match, timeLimits) {
  * over, and the main turn waits while a sub turn is open.
  *
  * @param {TurnType} turnType
- * @param {Match} match
+ * @param {MatchState} match
  * @param {Partition} partition
- * @returns {Match}
+ * @returns {MatchState}
  */
 function continueMatch(turnType, match, partition) {
   if (isMatchOver(match) || match.subTurn !== null) {
@@ -176,7 +176,7 @@ function continueMatch(turnType, match, partition) {
 
 /**
  * @param {TurnType} turnType
- * @param {Match} match
+ * @param {MatchState} match
  */
 function assertSomebodyMustAct(turnType, match) {
   if (positionsToAct(turnType, match).length > 0) {
@@ -189,7 +189,7 @@ function assertSomebodyMustAct(turnType, match) {
 
 /**
  * @param {TurnType} turnType
- * @param {Match} match
+ * @param {MatchState} match
  * @param {number} position
  * @throws {InvalidActor} When this player does not have to act now.
  */

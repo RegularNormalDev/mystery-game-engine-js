@@ -14,7 +14,7 @@ import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.js";
 import { createTimeLimits } from "../../src/turn/turn.js";
 import { Four, Guess1 } from "../support/games.js";
 import { Ask, Dare } from "../support/made-up-actions.js";
-import { snapshotOf } from "../support/snapshot.js";
+import { copyOf } from "../../src/shared/copy.js";
 
 const reasonOf = (settings) => validateGameSettings(settings).reason;
 const ids = ["a", "b", "c", "d", "e", "f", "g", "h", "i"];
@@ -221,7 +221,7 @@ describe("invalid input", () => {
 
 test("the settings passed in stay as they were", () => {
   const settings = { ...Four, chosenPositions: [4, 3, 2, 1] };
-  const before = snapshotOf(settings);
+  const before = copyOf(settings);
   validateGameSettings(settings);
   setSizesOf(settings);
   assert.deepEqual(settings, before);

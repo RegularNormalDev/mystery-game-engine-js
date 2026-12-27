@@ -29,7 +29,7 @@ import {
 /** @typedef {import("../action/action.js").Action} Action */
 /** @typedef {import("../action/action.js").ActionKind} ActionKind */
 /** @typedef {import("../action/action.js").PlayerMove} PlayerMove */
-/** @typedef {import("../match/match.js").Match} Match */
+/** @typedef {import("../match/match.js").MatchState} MatchState */
 /** @typedef {import("../item/item-collection.js").Partition} Partition */
 /** @typedef {import("../shared/player-status.js").Status} Status */
 /**
@@ -64,12 +64,12 @@ export class InvalidMainAction extends InvalidMove {
  * @example
  * playMainAction(match, partition, { kind: GuessAction, move: [5, 7] }, [2, 3, 1]);
  *
- * @param {Match} match Not changed.
+ * @param {MatchState} match Not changed.
  * @param {Partition} partition
  * @param {ChosenAction} chosen
  * @param {number[]} positions Every player, in the order in which they act if
  *   the action requires it. The turn type gives it.
- * @returns {Match} A new match.
+ * @returns {MatchState} A new match.
  * @throws {Error} When the match is over or waits for a sub turn.
  * @throws {InvalidMainAction} For a kind that is not available.
  * @throws {Error} The error of the action for a move it does not allow. Then
@@ -94,8 +94,8 @@ export function playMainAction(match, partition, chosen, positions) {
  * @example
  * loseMainTurn(match).playedTurns.at(-1).outcome; // "OutOfTime"
  *
- * @param {Match} match Not changed.
- * @returns {Match} A new match.
+ * @param {MatchState} match Not changed.
+ * @returns {MatchState} A new match.
  * @throws {Error} When the match is over or waits for a sub turn: then the
  *   time that runs is the one of its current actor.
  */
@@ -110,10 +110,10 @@ export function loseMainTurn(match) {
  * @example
  * playSubTurnMove(match, partition, { type: "Skip" });
  *
- * @param {Match} match Not changed. Its sub turn is open.
+ * @param {MatchState} match Not changed. Its sub turn is open.
  * @param {Partition} partition
  * @param {unknown} move
- * @returns {Match} A new match.
+ * @returns {MatchState} A new match.
  * @throws {Error} When no sub turn is open.
  * @throws {Error} The error of the chained action for a move it does not
  *   allow. Then there is no new match.
@@ -134,9 +134,9 @@ export function playSubTurnMove(match, partition, move) {
  * Those moves of the engine use the random state of the match, and the new
  * match has the next one.
  *
- * @param {Match} match Not changed. Its sub turn is open.
+ * @param {MatchState} match Not changed. Its sub turn is open.
  * @param {Partition} partition
- * @returns {Match} A new match.
+ * @returns {MatchState} A new match.
  */
 export function continueMainTurn(match, partition) {
   const played = playForEliminated(
@@ -156,10 +156,10 @@ export function continueMainTurn(match, partition) {
 /**
  * The sub turn is over: the main turn is finished with its moves.
  *
- * @param {Match} match Not changed.
+ * @param {MatchState} match Not changed.
  * @param {Partition} partition
  * @param {import("./sub-turn.js").SubTurn} subTurn A finished one.
- * @returns {Match} A new match, with no open sub turn.
+ * @returns {MatchState} A new match, with no open sub turn.
  */
 function closeSubTurn(match, partition, subTurn) {
   const { mainAction, mainMove, required, moves } = subTurn;
@@ -175,7 +175,7 @@ function closeSubTurn(match, partition, subTurn) {
 }
 
 /**
- * @param {Match} match
+ * @param {MatchState} match
  * @returns {number[]} The positions of the eliminated players.
  */
 function eliminatedPositions(match) {
@@ -185,7 +185,7 @@ function eliminatedPositions(match) {
 }
 
 /**
- * @param {Match} match
+ * @param {MatchState} match
  * @param {ActionKind} kind
  * @returns {Action}
  * @throws {InvalidMainAction} For a kind that is not available.
@@ -202,13 +202,13 @@ function startChosenAction(match, kind) {
 /**
  * The kind gives the outcome and the status of its player after it.
  *
- * @param {Match} match Not changed. No sub turn is open.
+ * @param {MatchState} match Not changed. No sub turn is open.
  * @param {Partition} partition
  * @param {Action} action
  * @param {unknown} move
  * @param {Action[]} required Empty without a sub turn.
  * @param {PlayerMove[]} moves Empty without a sub turn.
- * @returns {Match} A new match.
+ * @returns {MatchState} A new match.
  */
 function finishMainTurn(match, partition, action, move, required, moves) {
   const { kind } = action;
@@ -221,9 +221,9 @@ function finishMainTurn(match, partition, action, move, required, moves) {
  * The status of the current player after their main action. After an
  * elimination, the only Active player left wins at once (D85).
  *
- * @param {Match} match Not changed.
+ * @param {MatchState} match Not changed.
  * @param {Status} status
- * @returns {Match} A new match.
+ * @returns {MatchState} A new match.
  */
 function applyStatus(match, status) {
   const afterStatus = matchWithStatus(match, match.currentPosition, status);
@@ -242,7 +242,7 @@ function applyStatus(match, status) {
   return matchWithStatus(afterStatus, active[0].position, PlayerStatus.Winner);
 }
 
-/** @param {Match} match */
+/** @param {MatchState} match */
 function assertMainTurnCanBePlayed(match) {
   if (isMatchOver(match)) {
     const received = JSON.stringify(match.players);
@@ -258,7 +258,7 @@ function assertMainTurnCanBePlayed(match) {
   }
 }
 
-/** @param {Match} match */
+/** @param {MatchState} match */
 function assertSubTurnOpen(match) {
   if (match.subTurn === null) {
     throw new Error(

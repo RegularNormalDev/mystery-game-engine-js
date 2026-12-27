@@ -14,7 +14,6 @@ import { completeGame } from "../../src/game/game-settings.js";
 import { copyOf } from "../../src/shared/copy.js";
 import { createTimeLimits } from "../../src/turn/turn.js";
 import { START, answer, guess, start } from "../support/sessions.js";
-import { snapshotOf } from "../support/snapshot.js";
 
 const settings = {
   ...completeGame(["a", "b"]),
@@ -110,7 +109,7 @@ describe("going on from a copy", () => {
   test("C2 a call to the copy does not change the original", () => {
     for (let seed = 1; seed <= GAMES; seed += 1) {
       const original = start(settings, seed);
-      const before = snapshotOf(original);
+      const before = copyOf(original);
       const copy = copyOf(original);
       let now = START;
       for (let step = 0; step < 20 && !isGameOver(copy); step += 1) {

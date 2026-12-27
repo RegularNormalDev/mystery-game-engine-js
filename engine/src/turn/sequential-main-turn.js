@@ -7,7 +7,7 @@ import { playerAt } from "../match/match.js";
 import { PlayerStatus } from "../shared/player-status.js";
 import { loseMainTurn, playMainAction } from "./main-turn.js";
 
-/** @typedef {import("../match/match.js").Match} Match */
+/** @typedef {import("../match/match.js").MatchState} MatchState */
 /** @typedef {import("../item/item-collection.js").Partition} Partition */
 /** @typedef {import("./main-turn.js").ChosenAction} ChosenAction */
 
@@ -30,7 +30,7 @@ export const SequentialMainTurn = Object.freeze({
  * @example
  * positionsToActInSequentialMainTurn(startMatch(3, mainActions)); // [1]
  *
- * @param {Match} match
+ * @param {MatchState} match
  * @returns {number[]}
  */
 export function positionsToActInSequentialMainTurn(match) {
@@ -44,11 +44,11 @@ export function positionsToActInSequentialMainTurn(match) {
  * @example
  * playMoveInSequentialMainTurn(match, partition, 1, chosen);
  *
- * @param {Match} match Not changed.
+ * @param {MatchState} match Not changed.
  * @param {Partition} partition
  * @param {number} position The current one: submitMove checked it.
  * @param {ChosenAction} chosen
- * @returns {Match} A new match.
+ * @returns {MatchState} A new match.
  */
 export function playMoveInSequentialMainTurn(
   match,
@@ -66,8 +66,8 @@ export function playMoveInSequentialMainTurn(
  * @example
  * playOutOfTimeInSequentialMainTurn(match).playedTurns.at(-1).outcome; // "OutOfTime"
  *
- * @param {Match} match Not changed.
- * @returns {Match} A new match.
+ * @param {MatchState} match Not changed.
+ * @returns {MatchState} A new match.
  */
 export function playOutOfTimeInSequentialMainTurn(match) {
   return loseMainTurn(match);
@@ -79,8 +79,8 @@ export function playOutOfTimeInSequentialMainTurn(match) {
  * @example
  * nextTurnInSequentialMainTurn(match).currentPosition; // 2 after position 1
  *
- * @param {Match} match Not changed.
- * @returns {Match} A new match.
+ * @param {MatchState} match Not changed.
+ * @returns {MatchState} A new match.
  */
 export function nextTurnInSequentialMainTurn(match) {
   return advanceTurn(match);
@@ -92,8 +92,8 @@ export function nextTurnInSequentialMainTurn(match) {
  * @example
  * advanceTurn(startMatch(3, mainActions)).currentPosition; // 2
  *
- * @param {Match} match Not changed. It is not over.
- * @returns {Match} A new match.
+ * @param {MatchState} match Not changed. It is not over.
+ * @returns {MatchState} A new match.
  */
 export function advanceTurn(match) {
   // Always found: a match that is not over has at least 2 active players.

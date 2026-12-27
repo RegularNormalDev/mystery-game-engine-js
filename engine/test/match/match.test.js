@@ -29,7 +29,7 @@ import {
   AlwaysLowest,
   manyCalls,
 } from "../support/random-states.js";
-import { snapshotOf } from "../support/snapshot.js";
+import { copyOf } from "../../src/shared/copy.js";
 import {
   answerOf,
   guessOf,
@@ -52,7 +52,7 @@ const statusesOf = (match) => match.players.map((player) => player.status);
 
 /** Calls `change` on `match`, checks that `match` did not change, and returns the result. */
 function unchangedBy(match, change) {
-  const before = snapshotOf(match);
+  const before = copyOf(match);
   const after = change(match);
   assert.deepEqual(match, before);
   return after;
@@ -212,7 +212,7 @@ describe("who knows what", () => {
 
   test("V7 a player only gets copies", () => {
     const match = played(guessOf([5, 7]), show(5));
-    const before = snapshotOf(match);
+    const before = copyOf(match);
     const view = matchSeenBy(match, P, 1);
     view.players[0].status = Winner;
     view.playedTurns[0].move.push(1);
@@ -334,7 +334,7 @@ describe("while the others respond", () => {
 
   test("V18 the open sub turn in a view is a copy too", () => {
     const match = guessed();
-    const before = snapshotOf(match);
+    const before = copyOf(match);
     const view = matchSeenBy(match, P, 2);
     view.subTurn.mainAction.actorPosition = 9;
     view.subTurn.mainMove.push(1);

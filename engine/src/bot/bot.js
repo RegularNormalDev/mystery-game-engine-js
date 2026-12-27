@@ -5,7 +5,7 @@ import { randomChainedMove } from "../turn/sub-turn.js";
 
 /** @typedef {import("../action/action.js").ActionKind} ActionKind */
 /** @typedef {import("../item/item-collection.js").Partition} Partition */
-/** @typedef {import("../match/match.js").Match} Match */
+/** @typedef {import("../match/match.js").MatchState} MatchState */
 /** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
 /**
  * @template T
@@ -29,7 +29,7 @@ export const BotTurnsPerEndingAction = 5;
  * move. The match still has the old one: whoever submits the move puts the
  * next one in it first.
  *
- * @param {Match} match
+ * @param {MatchState} match
  * @param {Partition} partition
  * @returns {RandomChoice<ChosenAction | unknown>} A ChosenAction for a main
  *   turn, or a chained move, with the next random state.

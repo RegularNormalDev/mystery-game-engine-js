@@ -26,7 +26,7 @@ import {
 import { threePlayerPartition } from "../support/partitions.js";
 import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
 import { show, skip } from "../support/player-sets.js";
-import { snapshotOf } from "../support/snapshot.js";
+import { copyOf } from "../../src/shared/copy.js";
 
 const { Active, Eliminated, Winner } = PlayerStatus;
 const P = threePlayerPartition;
@@ -252,7 +252,7 @@ describe("when the time runs out", () => {
 describe("the match passed in stays as it was", () => {
   test("U1 advanceTurn gives a new match", () => {
     const match = { ...newMatch(1), currentPosition: 2 };
-    const before = snapshotOf(match);
+    const before = copyOf(match);
     assert.equal(current(advanceTurn(match)), 3);
     assert.deepEqual(match, before);
   });

@@ -15,7 +15,7 @@ import {
 import { Ask, InvalidMove } from "../support/made-up-actions.js";
 import { partitionOf, tenItems } from "../support/partitions.js";
 import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
-import { snapshotOf } from "../support/snapshot.js";
+import { copyOf } from "../../src/shared/copy.js";
 
 const P = partitionOf(tenItems, [1, 2], [3, 4], [5, 6], [7, 8], [9, 10]);
 const ask = startMainAction(Ask, 1, false);
@@ -96,7 +96,7 @@ describe("the allowed moves", () => {
 describe("a random move", () => {
   test("R1 one allowed move of the current actor; the sub turn does not change", () => {
     const subTurn = start();
-    const before = snapshotOf(subTurn);
+    const before = copyOf(subTurn);
     assert.equal(randomChainedMove(subTurn, P, AlwaysLowest).chosen, "a");
     assert.equal(randomChainedMove(subTurn, P, AlwaysHighest).chosen, "end");
     assert.deepEqual(subTurn, before);
@@ -175,7 +175,7 @@ describe("eliminated players", () => {
 describe("the sub turn passed in stays as it was", () => {
   test("U1 a move gives a new sub turn", () => {
     const subTurn = start();
-    const before = snapshotOf(subTurn);
+    const before = copyOf(subTurn);
     const after = playChainedAction(subTurn, P, "a");
     assert.equal(currentActor(after), 3);
     assert.deepEqual(subTurn, before);
@@ -184,7 +184,7 @@ describe("the sub turn passed in stays as it was", () => {
 
   test("U2 playForEliminated gives a new sub turn", () => {
     const subTurn = start();
-    const before = snapshotOf(subTurn);
+    const before = copyOf(subTurn);
     playForEliminated(subTurn, P, [2], AlwaysLowest);
     assert.deepEqual(subTurn, before);
     assert.deepEqual(subTurn.moves, []);

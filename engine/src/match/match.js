@@ -22,7 +22,7 @@ import { copyOf } from "../shared/copy.js";
  * Only the player who must act in the open sub turn sees what they can
  * submit: the list can tell what they hold.
  *
- * @param {Match} match
+ * @param {MatchState} match
  * @param {Partition} partition
  * @param {number} viewerPosition
  * @returns {unknown[] | null}
@@ -45,7 +45,13 @@ function allowedMovesSeenBy(match, partition, viewerPosition) {
  * @property {unknown} outcome What the kind of the action gives, or OutOfTime.
  */
 /**
- * @typedef {object} Match
+ * A match at one moment: its players, whose turn it is, the open sub turn,
+ * the finished turns and the random state. It never changes: a move gives the
+ * next one, and that is what "returns a new match" means in every module. The
+ * record is MatchState, not Match, because a match is all of it, from the
+ * start to the winner (D120); the functions and the value keep the name match.
+ *
+ * @typedef {object} MatchState
  * @property {ActionKind[]} mainActions The main kinds of this match.
  * @property {Player[]} players In position order, from 1 to N.
  * @property {number} currentPosition Whose main turn is played now.
@@ -120,7 +126,7 @@ export function drawPositions(playerCount, randomState) {
  * @param {number} playerCount At least 2.
  * @param {ActionKind[]} mainActions At least one, each of origin Main.
  * @param {RandomState} randomState
- * @returns {Match}
+ * @returns {MatchState}
  * @throws {Error} With fewer than 2 players, or without main actions.
  */
 export function startMatch(playerCount, mainActions, randomState) {
@@ -146,7 +152,7 @@ export function startMatch(playerCount, mainActions, randomState) {
  * @example
  * isMatchOver(startMatch(3, mainActions)); // false
  *
- * @param {Match} match
+ * @param {MatchState} match
  * @returns {boolean}
  */
 export function isMatchOver(match) {
@@ -181,7 +187,7 @@ export function outcomeForRemainingPlayers(remainingPlayerCount) {
  * @example
  * playerAt(startMatch(3, mainActions), 2).status; // "Active"
  *
- * @param {Match} match
+ * @param {MatchState} match
  * @param {number} position
  * @returns {Player}
  */
@@ -196,7 +202,7 @@ export function playerAt(match, position) {
  * @example
  * currentPlayer(startMatch(3, mainActions)).position; // 1
  *
- * @param {Match} match
+ * @param {MatchState} match
  * @returns {Player}
  */
 export function currentPlayer(match) {
@@ -209,10 +215,10 @@ export function currentPlayer(match) {
  * @example
  * matchWithStatus(match, 2, "Eliminated").players[1].status; // "Eliminated"
  *
- * @param {Match} match Not changed.
+ * @param {MatchState} match Not changed.
  * @param {number} position
  * @param {Status} status
- * @returns {Match} A new match.
+ * @returns {MatchState} A new match.
  */
 export function matchWithStatus(match, position, status) {
   const players = match.players.map((player) =>
@@ -227,11 +233,11 @@ export function matchWithStatus(match, position, status) {
  * @example
  * matchWithPlayedTurn(match, null, null, OutOfTime).playedTurns.length; // 1
  *
- * @param {Match} match Not changed.
+ * @param {MatchState} match Not changed.
  * @param {Action | null} action Null when the time ran out.
  * @param {unknown} move Copied. Null when the time ran out.
  * @param {unknown} outcome
- * @returns {Match} A new match.
+ * @returns {MatchState} A new match.
  */
 export function matchWithPlayedTurn(match, action, move, outcome) {
   const turn = {
@@ -250,7 +256,7 @@ export function matchWithPlayedTurn(match, action, move, outcome) {
  * @example
  * matchSeenBy(startMatch(3, mainActions), partition, 1).finalAnswerSet; // "Hidden"
  *
- * @param {Match} match
+ * @param {MatchState} match
  * @param {Partition} partition
  * @param {number} viewerPosition
  * @returns {PlayerView}
@@ -283,7 +289,7 @@ export function matchSeenBy(match, partition, viewerPosition) {
  * @example
  * availableMainActions(startMatch(3, [GuessAction])); // [GuessAction]
  *
- * @param {Match} match
+ * @param {MatchState} match
  * @returns {ActionKind[]}
  */
 export function availableMainActions(match) {
@@ -291,7 +297,7 @@ export function availableMainActions(match) {
 }
 
 /**
- * @param {Match} match
+ * @param {MatchState} match
  * @param {Partition} partition
  * @returns {{ finalAnswerSetSize: number, finalAnswerSet: Item[] | "Hidden" }}
  *   The set is Hidden until there is a winner; its size is always known.

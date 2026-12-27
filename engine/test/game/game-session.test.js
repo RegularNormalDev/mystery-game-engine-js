@@ -28,7 +28,7 @@ import {
   threePlayers,
   viewOf,
 } from "../support/sessions.js";
-import { snapshotOf } from "../support/snapshot.js";
+import { copyOf } from "../../src/shared/copy.js";
 
 const { Active, Eliminated, Winner } = PlayerStatus;
 const timed = { ...threePlayers, timeLimits: createTimeLimits(30, 10) };
@@ -224,7 +224,7 @@ describe("views", () => {
 
   test("V4 changing a view does not change the game", () => {
     for (const session of [start(), guessed()]) {
-      const before = snapshotOf(session.match);
+      const before = copyOf(session.match);
       const view = viewOf(session, "b");
       view.player.players[0].status = Winner;
       view.player.playerSet.push(1);
@@ -352,7 +352,7 @@ describe("time limits", () => {
 describe("invalid input", () => {
   /** Calls `send`, checks that the match did not change, and returns its result. */
   function refused(session, send) {
-    const before = snapshotOf(session.match);
+    const before = copyOf(session.match);
     const result = send(session);
     assert.deepEqual(session.match, before);
     return result;

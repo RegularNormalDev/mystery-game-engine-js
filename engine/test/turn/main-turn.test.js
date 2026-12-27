@@ -29,7 +29,7 @@ import {
 } from "../support/made-up-actions.js";
 import { threePlayerPartition } from "../support/partitions.js";
 import { AlwaysLowest } from "../support/random-states.js";
-import { snapshotOf } from "../support/snapshot.js";
+import { copyOf } from "../../src/shared/copy.js";
 
 const { Active, Eliminated, Winner } = PlayerStatus;
 const P = threePlayerPartition;
@@ -60,7 +60,7 @@ function submit(match, ...moves) {
 
 /** Calls `change` on `match`, checks that `match` did not change, and returns the result. */
 function unchangedBy(match, change) {
-  const before = snapshotOf(match);
+  const before = copyOf(match);
   const after = change(match);
   assert.deepEqual(match, before);
   return after;

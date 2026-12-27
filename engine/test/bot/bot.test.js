@@ -26,7 +26,7 @@ import {
   countsOf,
   manyCalls,
 } from "../support/random-states.js";
-import { snapshotOf } from "../support/snapshot.js";
+import { copyOf } from "../../src/shared/copy.js";
 
 // The made-up kinds of this module: only End can end a match, and the
 // allowed moves of Reply are x and y.
@@ -139,7 +139,7 @@ describe("which move", () => {
 
   test("B6 the match and the partition stay as they were", () => {
     for (const match of [newMatch(5), asked(5), guessed()]) {
-      const before = snapshotOf({ match, P });
+      const before = copyOf({ match, P });
       botMove(match, P);
       assert.deepEqual({ match, P }, before);
     }

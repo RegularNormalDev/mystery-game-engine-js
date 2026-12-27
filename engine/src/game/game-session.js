@@ -28,7 +28,7 @@ import {
 } from "../turn/turn.js";
 
 /** @typedef {import("./game-settings.js").GameSettings} GameSettings */
-/** @typedef {import("../match/match.js").Match} Match */
+/** @typedef {import("../match/match.js").MatchState} MatchState */
 /** @typedef {import("../match/match.js").PlayerView} PlayerView */
 /** @typedef {import("../item/item-collection.js").Partition} Partition */
 /** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
@@ -46,8 +46,8 @@ import {
  * @typedef {object} GameSession
  * @property {GameSettings} settings Its own copy.
  * @property {Partition} partition
- * @property {Match} match It keeps the random state. The session does not
- *   keep the seed (D115).
+ * @property {MatchState} match The latest state of the match. The random
+ *   state is in it; the session does not keep the seed (D115).
  * @property {Seat[]} seats One for each player of the client. The position
  *   of a bot has none.
  * @property {number} actingSince When the time of whoever must act started.
@@ -186,7 +186,7 @@ export function positionOfPlayer(session, playerId) {
  * The only place where the session changes.
  *
  * @param {GameSession} session
- * @param {Match} match One that a rule returned.
+ * @param {MatchState} match One that a rule returned.
  * @param {number} now The time of whoever must act next starts.
  */
 function replaceMatch(session, match, now) {
@@ -202,7 +202,7 @@ function replaceMatch(session, match, now) {
  * @param {GameSession} session
  * @param {number} position
  * @param {unknown} move
- * @returns {Match | Invalid}
+ * @returns {MatchState | Invalid}
  */
 function tryMove(session, position, move) {
   const { settings, match, partition } = session;

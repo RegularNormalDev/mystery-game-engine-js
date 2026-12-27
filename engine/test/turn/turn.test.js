@@ -20,7 +20,7 @@ import { Together, Waiting } from "../support/made-up-turn-types.js";
 import { threePlayerPartition } from "../support/partitions.js";
 import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
 import { show, skip } from "../support/player-sets.js";
-import { snapshotOf } from "../support/snapshot.js";
+import { copyOf } from "../../src/shared/copy.js";
 
 const P = threePlayerPartition;
 const mainActions = [GuessAction, FinalAnswerAction];
@@ -75,7 +75,7 @@ describe("who must act, and what comes next", () => {
 
   test("T5 the match passed in stays as it was", () => {
     const match = together();
-    const before = snapshotOf(match);
+    const before = copyOf(match);
     submit(Together, match, [2, "a"]);
     assert.deepEqual(match, before);
   });
