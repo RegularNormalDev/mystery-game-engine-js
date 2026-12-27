@@ -1,4 +1,4 @@
-// Cases R and I: prototype/deliverable4/interaction4/scale-run
+// Cases R and I: prototype/deliverable4/interaction5/scale-run
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -6,11 +6,14 @@ import { FinalAnswerAction } from "../../src/action/final-answer.js";
 import { GuessAction } from "../../src/action/guess.js";
 import { completeGame } from "../../src/game/game-settings.js";
 import { SubsetKind, findSubset } from "../../src/item/item-collection.js";
-import { ReportStatus, runScale } from "../../src/scale-run/scale-run.js";
+import {
+  ReportStatus,
+  runGame,
+  runScale,
+} from "../../src/scale-run/scale-run.js";
 import { PlayerStatus } from "../../src/shared/player-status.js";
 import { Ask } from "../support/made-up-actions.js";
-import { lowest } from "../support/random-integers.js";
-import { SeededRandomSource } from "../support/random-sources.js";
+import { AlwaysLowest } from "../support/random-states.js";
 import { answer, ask, guess } from "../support/sessions.js";
 
 const { Completed, Invalid } = ReportStatus;
@@ -50,10 +53,9 @@ const givesTheAnswer = playing((partition) =>
   answer(finalAnswerSetOf(partition)),
 );
 
-/** A run with a random source that is not fixed, unless one is given. */
-function run(settings, sizes, clientMoveFor, randomInteger) {
-  const random = randomInteger ?? new SeededRandomSource().randomInteger;
-  return runScale(settings, sizes, clientMoveFor, random);
+/** A run with the seed 5, unless a case names another: any seed gives what these cases say. */
+function run(settings, sizes, clientMoveFor, seed = 5) {
+  return runScale(settings, sizes, clientMoveFor, seed);
 }
 
 const statusesOf = (reports) => reports.map((report) => report.status);
@@ -171,11 +173,24 @@ describe("results", () => {
     );
   });
 
-  test("R10 the same random numbers give the same reports", () => {
+  test("R10 the same seed gives the same reports", () => {
     const twice = [1, 2].map(() =>
-      run(completeGame(["a"]), Six, guessesTheAnswer),
+      run(completeGame(["a"]), Six, guessesTheAnswer, 5),
     );
     assert.deepEqual(twice[0], twice[1]);
+  });
+
+  test("R13 a game of a run can be repeated on its own", () => {
+    const [first] = run(completeGame(["a"]), Six, guessesTheAnswer, 5);
+    const sized = {
+      ...completeGame(["a"]),
+      globalSize: 10,
+      finalAnswerSetSize: 2,
+      playerSetSize: 2,
+      botCount: 1,
+    };
+    assert.deepEqual(first.sizes.playerCount, 2);
+    assert.deepEqual(runGame(sized, guessesTheAnswer, 5), first);
   });
 
   test("R11 a report has the sizes, every set, every full outcome and the views", () => {
@@ -205,7 +220,7 @@ describe("results", () => {
           withOnly(kind),
           sizes,
           playing(() => ({ kind, move: "m" })),
-          lowest,
+          AlwaysLowest,
         ),
       );
 

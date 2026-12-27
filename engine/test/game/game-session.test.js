@@ -1,4 +1,4 @@
-// Cases S, M, V, T and I: prototype/deliverable4/interaction4/game/game-session
+// Cases S, M, V, T and I: prototype/deliverable4/interaction5/game/game-session
 // The cases of games with bots (G and B) are in game-session-bots.test.js.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -15,7 +15,7 @@ import { createTimeLimits } from "../../src/turn/turn.js";
 import { Guess1 } from "../support/games.js";
 import { Ask } from "../support/made-up-actions.js";
 import { show, skip } from "../support/player-sets.js";
-import { highest, lowest } from "../support/random-integers.js";
+import { AlwaysHighest } from "../support/random-states.js";
 import {
   START,
   answer,
@@ -32,6 +32,13 @@ import { snapshotOf } from "../support/snapshot.js";
 
 const { Active, Eliminated, Winner } = PlayerStatus;
 const timed = { ...threePlayers, timeLimits: createTimeLimits(30, 10) };
+
+/** The items of the Final Answer Set, and then of each Player Set. */
+const setsOf = (session) =>
+  session.partition.subsets.map((subset) => subset.items);
+/** The positions of a, b and c. */
+const positionsOf = (session) =>
+  ["a", "b", "c"].map((id) => positionOfPlayer(session, id));
 
 describe("starting", () => {
   test("S1 each player sees their own position and Player Set", () => {
@@ -54,7 +61,7 @@ describe("starting", () => {
   });
 
   test("S2 each player gets a random position", () => {
-    const session = start(threePlayers, highest);
+    const session = start(threePlayers, AlwaysHighest);
     const positions = ["a", "b", "c"].map((id) =>
       positionOfPlayer(session, id),
     );
@@ -86,6 +93,29 @@ describe("starting", () => {
     );
     assert.deepEqual(positions, [2, 3, 1]);
     assert.deepEqual(viewOf(session, "c").positionsToAct, [1]);
+  });
+
+  test("S6 the seed 5 gives the same session in every language", () => {
+    const [first, second] = [5, 5].map((seed) => start(threePlayers, seed));
+    assert.deepEqual(setsOf(first), [
+      [6, 5],
+      [2, 4],
+      [3, 1],
+      [10, 8],
+    ]);
+    assert.deepEqual(positionsOf(first), [1, 2, 3]);
+    assert.deepEqual(second, first);
+  });
+
+  test("S7 different seeds give different sets, and every order of the players", () => {
+    const sessions = [];
+    for (let seed = 1; seed <= 200; seed += 1) {
+      sessions.push(start(threePlayers, seed));
+    }
+    const sets = sessions.map((session) => JSON.stringify(setsOf(session)));
+    const orders = sessions.map((session) => positionsOf(session).join());
+    assert.equal(new Set(sets).size, 200);
+    assert.equal(new Set(orders).size, 6);
   });
 });
 
@@ -141,6 +171,18 @@ describe("moves", () => {
       ["c", "b"],
     );
     assert.deepEqual(lastTurn(view).outcome, ["a", "b"]);
+  });
+});
+
+describe("moves that use up no random number", () => {
+  test("M6 invalid moves do not change what the bots do", () => {
+    const settings = { ...completeGame(["a"]), globalSize: 10, botCount: 2 };
+    const [plain, tried] = [start(settings, 5), start(settings, 5)];
+    play(tried, ["a", guess([])], ["a", guess([3, 99])]);
+    const [plainView] = play(plain, ["a", guess([1, 2])]);
+    const [triedView] = play(tried, ["a", guess([1, 2])]);
+    assert.notEqual(plainView.status, "Invalid");
+    assert.deepEqual(triedView, plainView);
   });
 });
 
@@ -211,6 +253,28 @@ describe("views", () => {
     play(session, ["a", answer([1, 2])]);
     for (const id of ids) {
       assert.deepEqual(viewOf(session, id).partition, session.partition);
+    }
+  });
+
+  test("V7 the seed and the random state are in no view, not even at the end", () => {
+    const settings = {
+      ...threePlayers,
+      showSetsAtEnd: true,
+      chosenPositions: [1, 2, 3],
+    };
+    const seed = 123456789;
+    const [fresh, responding, over] = [1, 2, 3].map(() =>
+      start(settings, seed),
+    );
+    play(responding, ["a", guess([7, 9])]);
+    play(over, ["a", answer(setsOf(over)[0])]);
+    assert.equal(viewOf(over, "a").isGameOver, true);
+    for (const session of [fresh, responding, over]) {
+      for (const id of ["a", "b", "c"]) {
+        const seen = JSON.stringify(viewOf(session, id));
+        assert.ok(!seen.includes(String(seed)), seen);
+        assert.ok(!seen.includes("randomState"), seen);
+      }
     }
   });
 });
@@ -294,11 +358,10 @@ describe("invalid input", () => {
     return result;
   }
   const reasonOf = (session, playerId, move) =>
-    refused(session, () => sendMove(session, playerId, move, START, lowest))
-      .reason;
+    refused(session, () => sendMove(session, playerId, move, START)).reason;
 
   test("I1 invalid settings start no session: 1 player and no bots", () => {
-    assert.deepEqual(startGameSession(completeGame(["a"]), START, lowest), {
+    assert.deepEqual(startGameSession(completeGame(["a"]), START, 5), {
       status: "Invalid",
       reason: "at least 2 players are needed",
     });
@@ -318,7 +381,7 @@ describe("invalid input", () => {
       "item is not in the global item set",
     );
     assert.equal(
-      sendMove(session, "a", guess([7, 9]), START, lowest).status,
+      sendMove(session, "a", guess([7, 9]), START).status,
       undefined,
     );
   });
@@ -373,10 +436,22 @@ describe("invalid input", () => {
     const session = start(settings);
     refused(session, () =>
       assert.throws(
-        () =>
-          sendMove(session, "a", { kind: Broken, move: "m" }, START, lowest),
+        () => sendMove(session, "a", { kind: Broken, move: "m" }, START),
         TypeError,
       ),
     );
+  });
+
+  test("I9 something that is not a seed starts no session", () => {
+    for (const seed of [0, 2147483647, 1.5, undefined]) {
+      assert.deepEqual(
+        startGameSession(threePlayers, START, seed),
+        {
+          status: "Invalid",
+          reason: "the seed must be a whole number from 1 to 2147483646",
+        },
+        `${seed}`,
+      );
+    }
   });
 });

@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction4/turn/turn
+// Spec: prototype/deliverable4/interaction5/turn/turn
 // What every turn has in common: who must act now, what happens with a move,
 // what happens when the time runs out, and what comes next. A turn type gives
 // the answers for the main turns (D66); the sub turn is the same in all of
@@ -11,17 +11,16 @@ import { currentActor, randomChainedMove } from "./sub-turn.js";
 
 /** @typedef {import("../match/match.js").Match} Match */
 /** @typedef {import("../item/item-collection.js").Partition} Partition */
-/** @typedef {import("../randomness/randomness.js").RandomInteger} RandomInteger */
 /**
  * Four functions about the main turns. Each turn type gives its own.
  *
  * @typedef {object} TurnType
  * @property {(match: Match) => number[]} positionsToAct Who must act now.
- * @property {(match: Match, partition: Partition, position: number, move: unknown, randomInteger: RandomInteger) => Match} playMove
+ * @property {(match: Match, partition: Partition, position: number, move: unknown) => Match} playMove
  *   The new match, after this move.
- * @property {(match: Match, partition: Partition, randomInteger: RandomInteger) => Match} playOutOfTime
+ * @property {(match: Match, partition: Partition) => Match} playOutOfTime
  *   The new match, after the time ran out for whoever must act.
- * @property {(match: Match, partition: Partition, randomInteger: RandomInteger) => Match} nextTurn
+ * @property {(match: Match, partition: Partition) => Match} nextTurn
  *   The new match, with whoever must act next. The same match while the main
  *   turn waits for someone.
  */
@@ -79,33 +78,25 @@ export function positionsToAct(turnType, match) {
  * turn is played here, the same for every turn type.
  *
  * @example
- * match = submitMove(SequentialMainTurn, match, partition, 1, chosen, randomInteger);
+ * match = submitMove(SequentialMainTurn, match, partition, 1, chosen);
  *
  * @param {TurnType} turnType
  * @param {Match} match Not changed.
  * @param {Partition} partition
  * @param {number} position Who submits the move.
  * @param {unknown} move
- * @param {RandomInteger} randomInteger
  * @returns {Match} A new match.
  * @throws {InvalidActor} When this player does not have to act now.
  * @throws {Error} The error of the move's own module for a move it does not
  *   allow. Then there is no new match, and the player is still on the list.
  */
-export function submitMove(
-  turnType,
-  match,
-  partition,
-  position,
-  move,
-  randomInteger,
-) {
+export function submitMove(turnType, match, partition, position, move) {
   assertActor(turnType, match, position);
   const afterMove =
     match.subTurn === null
-      ? turnType.playMove(match, partition, position, move, randomInteger)
-      : playSubTurnMove(match, partition, move, randomInteger);
-  return continueMatch(turnType, afterMove, partition, randomInteger);
+      ? turnType.playMove(match, partition, position, move)
+      : playSubTurnMove(match, partition, move);
+  return continueMatch(turnType, afterMove, partition);
 }
 
 /**
@@ -113,24 +104,25 @@ export function submitMove(
  * in a sub turn the engine submits a random allowed move for the player (D73).
  *
  * @example
- * match = runOutOfTime(SequentialMainTurn, match, partition, randomInteger);
+ * match = runOutOfTime(SequentialMainTurn, match, partition);
  *
  * @param {TurnType} turnType
  * @param {Match} match Not changed. Somebody must act in it.
  * @param {Partition} partition
- * @param {RandomInteger} randomInteger
  * @returns {Match} A new match.
  * @throws {Error} When nobody must act, so no time was running.
  */
-export function runOutOfTime(turnType, match, partition, randomInteger) {
+export function runOutOfTime(turnType, match, partition) {
   assertSomebodyMustAct(turnType, match);
   if (match.subTurn === null) {
-    const afterTime = turnType.playOutOfTime(match, partition, randomInteger);
-    return continueMatch(turnType, afterTime, partition, randomInteger);
+    const afterTime = turnType.playOutOfTime(match, partition);
+    return continueMatch(turnType, afterTime, partition);
   }
-  const move = randomChainedMove(match.subTurn, partition, randomInteger);
-  const afterTime = playSubTurnMove(match, partition, move, randomInteger);
-  return continueMatch(turnType, afterTime, partition, randomInteger);
+  // The engine acts for this player, with the random state of the match.
+  const move = randomChainedMove(match.subTurn, partition, match.randomState);
+  const afterChoice = { ...match, randomState: move.randomState };
+  const afterTime = playSubTurnMove(afterChoice, partition, move.chosen);
+  return continueMatch(turnType, afterTime, partition);
 }
 
 /**
@@ -173,14 +165,13 @@ export function currentTimeLimit(match, timeLimits) {
  * @param {TurnType} turnType
  * @param {Match} match
  * @param {Partition} partition
- * @param {RandomInteger} randomInteger
  * @returns {Match}
  */
-function continueMatch(turnType, match, partition, randomInteger) {
+function continueMatch(turnType, match, partition) {
   if (isMatchOver(match) || match.subTurn !== null) {
     return match;
   }
-  return turnType.nextTurn(match, partition, randomInteger);
+  return turnType.nextTurn(match, partition);
 }
 
 /**

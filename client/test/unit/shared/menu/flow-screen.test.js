@@ -10,7 +10,6 @@ import {
   runFlowScreen,
 } from "../../../../src/shared/menu/flow-screen.js";
 import { BACK, EXIT } from "../../../../src/shared/menu/menu-widget.js";
-import { createRandomSource } from "../../../../src/shared/round/random-source.js";
 import { FakeKeyTerminal } from "../../../support/fake-key-terminal.js";
 
 /** @returns {{ flow: object, played: object[], session: object }} */
@@ -25,7 +24,7 @@ function setUp() {
   const session = {
     makeContext: (seed, terminal) => ({
       terminal,
-      randomInteger: createRandomSource(seed),
+      seed,
       debugLog: () => {},
     }),
   };

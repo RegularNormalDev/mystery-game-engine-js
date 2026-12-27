@@ -1,4 +1,4 @@
-// Cases T, I and P: prototype/deliverable4/interaction4/item/item-distribution
+// Cases T, I and P: prototype/deliverable4/interaction5/item/item-distribution
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -8,12 +8,11 @@ import {
   distributePlayerSets,
   validateSetSizes,
 } from "../../src/item/item-distribution.js";
-import {
-  LowestRandomSource,
-  SeededRandomSource,
-} from "../support/random-sources.js";
+import { AlwaysLowest, countsOf, manyCalls } from "../support/random-states.js";
 
-const lowest = () => new LowestRandomSource().randomInteger;
+/** The partition, with the random state of a case. */
+const partitionOf = (setSizes, randomState = AlwaysLowest) =>
+  distributeItems(setSizes, randomState).chosen;
 
 const sizes = {
   globalSize: 10,
@@ -60,8 +59,7 @@ const tooManyPlayers = [
 
 describe("distributing the items", () => {
   test("T1 every set has its size and shares nothing", () => {
-    const { randomInteger } = new SeededRandomSource();
-    const partition = distributeItems(sizes, randomInteger);
+    const partition = partitionOf(sizes, 5);
     const all = itemsOf(partition).flat();
     assert.deepEqual(
       itemsOf(partition).map((items) => items.length),
@@ -72,7 +70,7 @@ describe("distributing the items", () => {
   });
 
   test("T2 the Final Answer Set comes first, then position 1", () => {
-    const partition = distributeItems(sizes, lowest());
+    const partition = partitionOf(sizes);
     assert.deepEqual(itemsOf(partition), [
       [1, 2],
       [3, 4],
@@ -83,20 +81,20 @@ describe("distributing the items", () => {
   });
 
   test("T3 the last player may get the last items", () => {
-    const partition = distributeItems({ ...sizes, globalSize: 8 }, lowest());
+    const partition = partitionOf({ ...sizes, globalSize: 8 });
     assert.deepEqual(itemsOf(partition).at(-1), [7, 8]);
     assert.deepEqual(partition.remainingItemSet, []);
   });
 
   test("T4 the smallest game gives one item to each set", () => {
-    const partition = distributeItems(smallest, lowest());
+    const partition = partitionOf(smallest);
     assert.deepEqual(itemsOf(partition), [[1], [2], [3]]);
     assert.deepEqual(partition.remainingItemSet, []);
   });
 
   test("T6 the largest number of players", () => {
     const largest = { ...sizes, playerCount: 8, globalSize: 18 };
-    const partition = distributeItems(largest, lowest());
+    const partition = partitionOf(largest);
     const playerSets = itemsOf(partition).slice(1);
     assert.equal(playerSets.length, 8);
     assert.ok(playerSets.every((items) => items.length === 2));
@@ -104,16 +102,25 @@ describe("distributing the items", () => {
   });
 
   test("T5 no item is likelier to be in the Final Answer Set", () => {
-    const counts = new Map();
-    // Seeded, so the run repeats; the picks are still uniform.
-    const { randomInteger } = new SeededRandomSource();
-    for (let call = 0; call < 3000; call += 1) {
-      for (const item of itemsOf(distributeItems(sizes, randomInteger))[0]) {
-        counts.set(item, (counts.get(item) ?? 0) + 1);
-      }
-    }
+    const { chosen } = manyCalls(3000, (state) =>
+      distributeItems(sizes, state),
+    );
+    const counts = countsOf(
+      chosen.flatMap((partition) => itemsOf(partition)[0]),
+    );
     assert.equal(counts.size, 10);
     assert.ok(Math.min(...counts.values()) >= 450);
+  });
+
+  test("T7 the seed 5 gives the same sets in every language", () => {
+    const [first, second] = [5, 5].map((seed) => distributeItems(sizes, seed));
+    assert.deepEqual(itemsOf(first.chosen), [
+      [6, 5],
+      [2, 4],
+      [3, 1],
+      [10, 8],
+    ]);
+    assert.deepEqual(second, first);
   });
 
   test("Player Sets are drawn from the items left only", () => {
@@ -122,8 +129,8 @@ describe("distributing the items", () => {
       [2, 3, 4, 5],
       2,
       2,
-      lowest(),
-    );
+      AlwaysLowest,
+    ).chosen;
     assert.deepEqual(
       sets.map((set) => [set.ownerPosition, set.items]),
       [
@@ -157,7 +164,7 @@ describe("invalid sizes", () => {
 describe("precondition failures", () => {
   test("P1 invalid sizes are not distributed", () => {
     assert.throws(
-      () => distributeItems({ ...sizes, globalSize: 7 }, lowest()),
+      () => distributeItems({ ...sizes, globalSize: 7 }, AlwaysLowest),
       { message: /not enough items for every set/ },
     );
   });

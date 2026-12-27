@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction4/match
+// Spec: prototype/deliverable4/interaction5/match
 // The players and the finished turns of a match, when it is over, and what each
 // player may know of it. It knows no action by name: each kind says what the
 // others may see (D82), and main-turn decides what a move does.
@@ -14,7 +14,7 @@ import { copyOf } from "../shared/copy.js";
 /** @typedef {import("../action/action.js").ActionKind} ActionKind */
 /** @typedef {import("../item/item-collection.js").Item} Item */
 /** @typedef {import("../item/item-collection.js").Partition} Partition */
-/** @typedef {import("../randomness/randomness.js").RandomInteger} RandomInteger */
+/** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
 /** @typedef {import("../shared/player-status.js").Status} Status */
 /** @typedef {import("../turn/sub-turn.js").SubTurn} SubTurn */
 /** @typedef {{ position: number, status: Status }} Player */
@@ -51,6 +51,10 @@ function allowedMovesSeenBy(match, partition, viewerPosition) {
  * @property {number} currentPosition Whose main turn is played now.
  * @property {SubTurn | null} subTurn The open sub turn.
  * @property {PlayedTurn[]} playedTurns Every finished main turn, in order.
+ * @property {RandomState} randomState Where the next random choice comes
+ *   from. A rule that makes one returns a new match with the next random
+ *   state (D112). No view has it, not even when the match is over: with it, a
+ *   player could work out every set, and what a bot will do next.
  */
 /**
  * @typedef {object} PlayerView
@@ -92,32 +96,34 @@ export const RemainingPlayersOutcome = Object.freeze({
  * nobody is more likely to play first (D69).
  *
  * @example
- * drawPositions(3, (low, high) => high); // [3, 1, 2]
+ * drawPositions(3, AlwaysHighest).chosen; // [3, 1, 2]
  *
  * @param {number} playerCount At least 2.
- * @param {RandomInteger} randomInteger
- * @returns {number[]}
+ * @param {RandomState} randomState
+ * @returns {import("../randomness/randomness.js").RandomChoice<number[]>}
  * @throws {Error} With fewer than 2 players.
  */
-export function drawPositions(playerCount, randomInteger) {
+export function drawPositions(playerCount, randomState) {
   assertPlayerCount(playerCount);
   const positions = Array.from({ length: playerCount }, (_, i) => i + 1);
-  return randomOrderOf(positions, randomInteger);
+  return randomOrderOf(positions, randomState);
 }
 
 /**
  * Starts a match: every player active and position 1 to play. It has these
- * main actions, and no others (D83).
+ * main actions, and no others (D83), and the random state of its next random
+ * choice.
  *
  * @example
- * startMatch(3, [GuessAction, FinalAnswerAction]).currentPosition; // 1
+ * startMatch(3, [GuessAction, FinalAnswerAction], 5).currentPosition; // 1
  *
  * @param {number} playerCount At least 2.
  * @param {ActionKind[]} mainActions At least one, each of origin Main.
+ * @param {RandomState} randomState
  * @returns {Match}
  * @throws {Error} With fewer than 2 players, or without main actions.
  */
-export function startMatch(playerCount, mainActions) {
+export function startMatch(playerCount, mainActions, randomState) {
   assertPlayerCount(playerCount);
   assertMainActions(mainActions);
   const players = Array.from({ length: playerCount }, (_, index) => ({
@@ -130,6 +136,7 @@ export function startMatch(playerCount, mainActions) {
     currentPosition: 1,
     subTurn: null,
     playedTurns: [],
+    randomState,
   };
 }
 

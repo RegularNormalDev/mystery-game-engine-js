@@ -5,6 +5,7 @@ import { playGuess } from "../../../src/guess/play-guess.js";
 import { defaultOptions } from "../../../src/shared/command-line/arguments.js";
 import { FakeTerminal } from "../../support/fake-terminal.js";
 import { makeContext } from "../../support/menu-session.js";
+import { AlwaysLowest } from "mystery-game-engine";
 
 // With the lowest values: the Final Answer Set is 1, player 1 holds 2 and
 // player 2 holds 3.
@@ -17,7 +18,7 @@ const smallest = {
 
 async function play(replies, options = smallest) {
   const terminal = new FakeTerminal(replies);
-  const context = { ...makeContext(1, terminal), randomInteger: (low) => low };
+  const context = { ...makeContext(1, terminal), seed: AlwaysLowest };
   await playGuess({ ...defaultOptions(false), ...options }, context);
   return terminal;
 }

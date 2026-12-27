@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction4/turn/sub-turn
+// Spec: prototype/deliverable4/interaction5/turn/sub-turn
 // The other players do a chained action, one at a time, until a move ends it
 // or everyone has acted. It is the same for every chained action: the kind
 // says which moves are allowed and which end it (D80). It receives its order
@@ -12,7 +12,11 @@ import {
 /** @typedef {import("../action/action.js").Action} Action */
 /** @typedef {import("../action/action.js").PlayerMove} PlayerMove */
 /** @typedef {import("../item/item-collection.js").Partition} Partition */
-/** @typedef {import("../randomness/randomness.js").RandomInteger} RandomInteger */
+/** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
+/**
+ * @template T
+ * @typedef {import("../randomness/randomness.js").RandomChoice<T>} RandomChoice
+ */
 /**
  * @typedef {object} SubTurn
  * @property {Action} mainAction The action that requires the others.
@@ -145,47 +149,61 @@ export function allowedChainedMoves(subTurn, partition) {
  * not change.
  *
  * @example
- * randomChainedMove(subTurn, partition, (low) => low);
+ * randomChainedMove(subTurn, partition, AlwaysLowest).chosen;
  *
  * @param {SubTurn} subTurn
  * @param {Partition} partition
- * @param {RandomInteger} randomInteger
- * @returns {unknown}
+ * @param {RandomState} randomState
+ * @returns {RandomChoice<unknown>} The move, and the next random state.
  * @throws {Error} When the sub turn is over.
  */
-export function randomChainedMove(subTurn, partition, randomInteger) {
-  return automaticMove(allowedChainedMoves(subTurn, partition), randomInteger);
+export function randomChainedMove(subTurn, partition, randomState) {
+  return automaticMove(allowedChainedMoves(subTurn, partition), randomState);
 }
 
 /**
  * The engine acts at once for eliminated players, until a player who is still
- * in the match must act, or the sub turn is over.
+ * in the match must act, or the sub turn is over. Each move uses the random
+ * state that the one before returned. The sub turn does not keep it: the
+ * match does.
  *
  * @example
- * playForEliminated(subTurn, partition, [2], randomInteger);
+ * playForEliminated(subTurn, partition, [2], match.randomState).chosen;
  *
  * @param {SubTurn} subTurn Not changed.
  * @param {Partition} partition
  * @param {number[]} eliminated The positions of those players.
- * @param {RandomInteger} randomInteger
- * @returns {SubTurn} The same sub turn, or a new one.
+ * @param {RandomState} randomState
+ * @returns {RandomChoice<SubTurn>} The same sub turn and random state when
+ *   the engine chose nothing, or new ones.
  */
-export function playForEliminated(
-  subTurn,
-  partition,
-  eliminated,
-  randomInteger,
-) {
-  let current = subTurn;
-  while (!isSubTurnOver(current)) {
-    const isEliminated = eliminated.includes(currentActor(current));
+export function playForEliminated(subTurn, partition, eliminated, randomState) {
+  let current = { chosen: subTurn, randomState };
+  while (!isSubTurnOver(current.chosen)) {
+    const isEliminated = eliminated.includes(currentActor(current.chosen));
     if (moveSubmitter(isEliminated) === MoveSubmitter.Actor) {
       return current;
     }
-    const move = randomChainedMove(current, partition, randomInteger);
-    current = playChainedAction(current, partition, move);
+    current = playRandomChainedMove(current, partition);
   }
   return current;
+}
+
+/**
+ * The engine picks the move of the current actor, and plays it.
+ *
+ * @param {RandomChoice<SubTurn>} current
+ * @param {Partition} partition
+ * @returns {RandomChoice<SubTurn>}
+ */
+function playRandomChainedMove(current, partition) {
+  const move = randomChainedMove(
+    current.chosen,
+    partition,
+    current.randomState,
+  );
+  const nextSubTurn = playChainedAction(current.chosen, partition, move.chosen);
+  return { chosen: nextSubTurn, randomState: move.randomState };
 }
 
 /** @param {SubTurn} subTurn */

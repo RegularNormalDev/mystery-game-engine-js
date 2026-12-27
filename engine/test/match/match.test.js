@@ -1,4 +1,4 @@
-// Cases O, F, W, V, U and P: prototype/deliverable4/interaction4/match
+// Cases O, F, W, V, U and P: prototype/deliverable4/interaction5/match
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -24,10 +24,18 @@ import {
   tenItems,
   threePlayerPartition,
 } from "../support/partitions.js";
-import { lowest, highest } from "../support/random-integers.js";
-import { SeededRandomSource } from "../support/random-sources.js";
+import {
+  AlwaysHighest,
+  AlwaysLowest,
+  manyCalls,
+} from "../support/random-states.js";
 import { snapshotOf } from "../support/snapshot.js";
-import { answerOf, guessOf, submitAll } from "../support/matches.js";
+import {
+  answerOf,
+  guessOf,
+  submitAll,
+  withRandomState,
+} from "../support/matches.js";
 import { show, skip } from "../support/player-sets.js";
 import { runOutOfTime } from "../../src/turn/turn.js";
 import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.js";
@@ -38,7 +46,8 @@ const { Active, Eliminated, Winner } = PlayerStatus;
 const P = threePlayerPartition;
 const mainActions = [GuessAction, FinalAnswerAction];
 
-const newMatch = (playerCount = 3) => startMatch(playerCount, mainActions);
+const newMatch = (playerCount = 3) =>
+  startMatch(playerCount, mainActions, AlwaysLowest);
 const statusesOf = (match) => match.players.map((player) => player.status);
 
 /** Calls `change` on `match`, checks that `match` did not change, and returns the result. */
@@ -50,23 +59,22 @@ function unchangedBy(match, change) {
 }
 
 describe("positions", () => {
-  test("O1 the lowest values keep the order in which the players joined", () => {
-    assert.deepEqual(drawPositions(3, lowest), [1, 2, 3]);
+  test("O1 AlwaysLowest keeps the order in which the players joined", () => {
+    assert.deepEqual(drawPositions(3, AlwaysLowest).chosen, [1, 2, 3]);
   });
 
-  test("O2 the highest values give the first player position 3", () => {
-    assert.deepEqual(drawPositions(3, highest), [3, 1, 2]);
+  test("O2 AlwaysHighest gives the first player position 3", () => {
+    assert.deepEqual(drawPositions(3, AlwaysHighest).chosen, [3, 1, 2]);
   });
 
   test("O3 the smallest match", () => {
-    assert.deepEqual(drawPositions(2, highest), [2, 1]);
+    assert.deepEqual(drawPositions(2, AlwaysHighest).chosen, [2, 1]);
   });
 
   test("O4 nobody is more likely to play first", () => {
-    const { randomInteger } = new SeededRandomSource();
+    const { chosen } = manyCalls(3000, (state) => drawPositions(3, state));
     const firsts = [0, 0, 0];
-    for (let draw = 0; draw < 3000; draw += 1) {
-      const positions = drawPositions(3, randomInteger);
+    for (const positions of chosen) {
       firsts[positions.indexOf(1)] += 1;
     }
     assert.ok(
@@ -85,6 +93,7 @@ describe("the match", () => {
     assert.equal(match.subTurn, null);
     assert.equal(isMatchOver(match), false);
     assert.deepEqual(match.mainActions, mainActions);
+    assert.equal(startMatch(3, mainActions, 5).randomState, 5);
   });
 
   test("F9 only that player gets the status", () => {
@@ -115,7 +124,7 @@ describe("the match", () => {
 
   test("F12 the main actions of the match are available", () => {
     assert.deepEqual(availableMainActions(newMatch()), mainActions);
-    const onlyFinalAnswer = startMatch(3, [FinalAnswerAction]);
+    const onlyFinalAnswer = startMatch(3, [FinalAnswerAction], AlwaysLowest);
     assert.deepEqual(availableMainActions(onlyFinalAnswer), [
       FinalAnswerAction,
     ]);
@@ -216,7 +225,7 @@ describe("who knows what", () => {
   });
 
   test("V8 everyone sees a lost turn", () => {
-    const lost = runOutOfTime(SequentialMainTurn, newMatch(), P, lowest);
+    const lost = runOutOfTime(SequentialMainTurn, newMatch(), P);
     const match = submitAll(lost, P, guessOf([7, 9]), show(7));
     const seen = views(match);
     for (const view of seen) {
@@ -290,13 +299,12 @@ describe("while the others respond", () => {
 
   test("V14 the move in the sub turn of a made-up action is in no view", () => {
     const asked = playMainAction(
-      startMatch(3, [Ask]),
+      startMatch(3, [Ask], AlwaysLowest),
       P,
       { kind: Ask, move: "m" },
       [2, 3, 1],
-      lowest,
     );
-    const match = playSubTurnMove(asked, P, "b", lowest);
+    const match = playSubTurnMove(asked, P, "b");
     for (const view of views(match)) {
       assert.deepEqual(view.subTurn.actedPositions, [2]);
       // 3 must act, so `b` is among their allowed moves: only the moves made are checked.
@@ -333,6 +341,20 @@ describe("while the others respond", () => {
     view.allowedMoves.push(show(1));
     assert.deepEqual(match, before);
   });
+
+  test("V19 the random state is in no view, not even when the match is over", () => {
+    const given = withRandomState(newMatch(), 123456789);
+    const respondedTo = submitAll(given, P, guessOf([7, 9]));
+    const over = submitAll(given, P, answerOf([1, 2]));
+    for (const match of [given, respondedTo, over]) {
+      for (const view of views(match)) {
+        const seen = JSON.stringify(view);
+        assert.ok(!seen.includes("123456789"), seen);
+        assert.ok(!seen.includes("randomState"), seen);
+      }
+    }
+    assert.equal(isMatchOver(over), true);
+  });
 });
 
 describe("the match passed in stays as it was", () => {
@@ -359,7 +381,10 @@ describe("the match passed in stays as it was", () => {
 
 describe("precondition failures", () => {
   test("P1 a match needs at least 2 players", () => {
-    assert.throws(() => startMatch(1, mainActions), /at least 2 players/);
+    assert.throws(
+      () => startMatch(1, mainActions, AlwaysLowest),
+      /at least 2 players/,
+    );
   });
 
   test("P3 zero players remain", () => {
@@ -377,16 +402,19 @@ describe("precondition failures", () => {
   });
 
   test("P15 positions need at least 2 players", () => {
-    assert.throws(() => drawPositions(1, lowest), /at least 2 players/);
+    assert.throws(() => drawPositions(1, AlwaysLowest), /at least 2 players/);
   });
 
   test("P16 a match needs a main action", () => {
-    assert.throws(() => startMatch(3, []), /at least one main action/);
+    assert.throws(
+      () => startMatch(3, [], AlwaysLowest),
+      /at least one main action/,
+    );
   });
 
   test("P17 a chained action is not a main action", () => {
     assert.throws(
-      () => startMatch(3, [GuessingResponseAction]),
+      () => startMatch(3, [GuessingResponseAction], AlwaysLowest),
       /every main action must have origin Main/,
     );
   });

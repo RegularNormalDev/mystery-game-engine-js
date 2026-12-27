@@ -1,5 +1,5 @@
 // Shared steps of the game-session cases
-// (prototype/deliverable4/interaction4/game/game-session).
+// (prototype/deliverable4/interaction5/game/game-session).
 import { FinalAnswerAction } from "../../src/action/final-answer.js";
 import { GuessAction } from "../../src/action/guess.js";
 import {
@@ -10,7 +10,7 @@ import {
 import { completeGame } from "../../src/game/game-settings.js";
 import { PlayerStatus } from "../../src/shared/player-status.js";
 import { Ask } from "./made-up-actions.js";
-import { lowest } from "./random-integers.js";
+import { AlwaysLowest } from "./random-states.js";
 
 /** Every call is at this time, unless a case says another one. */
 export const START = 100;
@@ -24,19 +24,19 @@ export const answer = (move) => ({ kind: FinalAnswerAction, move });
 export const ask = { kind: Ask, move: "m" };
 
 /** A session that starts at time 100. */
-export function start(settings = threePlayers, randomInteger = lowest) {
-  return startGameSession(settings, START, randomInteger);
+export function start(settings = threePlayers, seed = AlwaysLowest) {
+  return startGameSession(settings, START, seed);
 }
 
 /** Each step is [playerId, move] or [playerId, move, now], on the same session. */
 export function play(session, ...steps) {
   return steps.map(([playerId, move, now = START]) =>
-    sendMove(session, playerId, move, now, lowest),
+    sendMove(session, playerId, move, now),
   );
 }
 
 export const viewOf = (session, playerId, now = START) =>
-  viewFor(session, playerId, now, lowest);
+  viewFor(session, playerId, now);
 export const lastTurn = (view) => view.player.playedTurns.at(-1);
 export const statusesIn = (view) =>
   view.player.players.map(({ status }) => status);

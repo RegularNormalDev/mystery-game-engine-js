@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction4/action/final-answer
+// Spec: prototype/deliverable4/interaction5/action/final-answer
 import { ActionOrigin, InvalidMove } from "./action.js";
 import { PlayerStatus } from "../shared/player-status.js";
 import { pickRandomItems } from "../randomness/randomness.js";
@@ -14,7 +14,7 @@ import {
 /** @typedef {"Won" | "Lost"} Outcome */
 /** @typedef {import("./action.js").Action} Action */
 /** @typedef {import("../shared/player-status.js").Status} Status */
-/** @typedef {import("../randomness/randomness.js").RandomInteger} RandomInteger */
+/** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
 
 /**
  * Giving a Final Answer: a main action that requires nothing next. main-turn
@@ -232,14 +232,14 @@ function assertFinalAnswerSet(finalAnswerSet, partition) {
  * or not. It looks at the Final Answer Set only for its size.
  *
  * @example
- * randomFinalAnswer(partition, (low) => low); // [1, 2, 3]
+ * randomFinalAnswer(partition, AlwaysLowest).chosen; // [1, 2, 3]
  *
  * @param {Partition} partition
- * @param {RandomInteger} randomInteger
- * @returns {Item[]}
+ * @param {RandomState} randomState
+ * @returns {import("../randomness/randomness.js").RandomChoice<Item[]>} The move, and the next random state.
  */
-export function randomFinalAnswer(partition, randomInteger) {
+export function randomFinalAnswer(partition, randomState) {
   const finalAnswerSet = findSubset(partition, SubsetKind.FinalAnswerSet);
   const size = finalAnswerSet.items.length;
-  return pickRandomItems(partition.globalItemSet, size, randomInteger);
+  return pickRandomItems(partition.globalItemSet, size, randomState);
 }

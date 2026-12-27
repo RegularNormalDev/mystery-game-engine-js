@@ -1,4 +1,4 @@
-// Cases T, L, I and P: prototype/deliverable4/interaction4/turn/turn
+// Cases T, L, I and P: prototype/deliverable4/interaction5/turn/turn
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -18,7 +18,7 @@ import {
 import { InvalidMove } from "../support/made-up-actions.js";
 import { Together, Waiting } from "../support/made-up-turn-types.js";
 import { threePlayerPartition } from "../support/partitions.js";
-import { lowest, highest } from "../support/random-integers.js";
+import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
 import { show, skip } from "../support/player-sets.js";
 import { snapshotOf } from "../support/snapshot.js";
 
@@ -27,14 +27,14 @@ const mainActions = [GuessAction, FinalAnswerAction];
 
 /** The match of `Together`: 3 players, all on `waiting`, and no moves. */
 function together(waiting = [1, 2, 3]) {
-  return { ...startMatch(3, mainActions), waiting, moves: [] };
+  return { ...startMatch(3, mainActions, AlwaysLowest), waiting, moves: [] };
 }
 
 /** Each move is a [position, move] pair, played on the match the one before returned. */
 function submit(turnType, match, ...moves) {
   return moves.reduce(
     (current, [position, move]) =>
-      submitMove(turnType, current, P, position, move, lowest),
+      submitMove(turnType, current, P, position, move),
     match,
   );
 }
@@ -45,7 +45,7 @@ const keptMoves = (match) => match.moves.map(({ position }) => position);
 /** Position 1 guessed, and 2 and then 3 must respond. */
 function withGuess(guess, match = together()) {
   const chosen = { kind: GuessAction, move: guess };
-  return playMainAction(match, P, chosen, [2, 3, 1], lowest);
+  return playMainAction(match, P, chosen, [2, 3, 1]);
 }
 
 describe("who must act, and what comes next", () => {
@@ -68,7 +68,7 @@ describe("who must act, and what comes next", () => {
 
   test("T4 when the time runs out the next turn starts", () => {
     const afterMove = submit(Together, together(), [2, "a"]);
-    const match = runOutOfTime(Together, afterMove, P, lowest);
+    const match = runOutOfTime(Together, afterMove, P);
     assert.deepEqual(keptMoves(match), [2]);
     assert.deepEqual(mustAct(match), [1, 2, 3]);
   });
@@ -99,8 +99,9 @@ describe("while a sub turn is open", () => {
   });
 
   test("T9 when the time runs out the engine responds at random", () => {
-    const shown = [lowest, highest].map((randomInteger) => {
-      const match = runOutOfTime(Together, withGuess([5, 6]), P, randomInteger);
+    const shown = [AlwaysLowest, AlwaysHighest].map((randomState) => {
+      const given = { ...withGuess([5, 6]), randomState };
+      const match = runOutOfTime(Together, given, P);
       assert.deepEqual(match.waiting, [1, 2, 3]);
       return match.playedTurns[0].outcome.shownItem;
     });
@@ -108,15 +109,26 @@ describe("while a sub turn is open", () => {
   });
 
   test("T10 the engine skips only when the player has no guessed item", () => {
-    const match = runOutOfTime(Together, withGuess([7, 9]), P, lowest);
+    const match = runOutOfTime(Together, withGuess([7, 9]), P);
     assert.deepEqual(match.subTurn.moves, [{ position: 2, move: skip }]);
     assert.deepEqual(mustAct(match), [3]);
+  });
+
+  test("T13 the same match gives the same response, and the same next random state", () => {
+    const given = { ...withGuess([5, 6]), randomState: 5 };
+    const [first, second] = [given, given].map((match) =>
+      runOutOfTime(Together, match, P),
+    );
+    assert.equal(first.playedTurns[0].outcome.shownItem, 6);
+    assert.deepEqual(second, first);
+    assert.notEqual(first.randomState, 5);
+    assert.equal(given.randomState, 5);
   });
 });
 
 describe("when a main action was waiting", () => {
   const waiting = () => ({
-    ...startMatch(3, mainActions),
+    ...startMatch(3, mainActions, AlwaysLowest),
     waitingGuess: [7, 9],
   });
 
@@ -128,7 +140,7 @@ describe("when a main action was waiting", () => {
   });
 
   test("T12 when the time runs out, the waiting guess is played", () => {
-    const match = runOutOfTime(Waiting, waiting(), P, lowest);
+    const match = runOutOfTime(Waiting, waiting(), P);
     assert.deepEqual(match.subTurn.mainMove, [7, 9]);
     assert.deepEqual(mustAct(match, Waiting), [3]);
   });
@@ -197,10 +209,7 @@ describe("invalid input", () => {
 describe("precondition failures", () => {
   test("P1 the time cannot run out when nobody must act", () => {
     const over = matchWithStatus(together(), 3, PlayerStatus.Winner);
-    assert.throws(
-      () => runOutOfTime(Together, over, P, lowest),
-      /nobody must act/,
-    );
+    assert.throws(() => runOutOfTime(Together, over, P), /nobody must act/);
   });
 });
 

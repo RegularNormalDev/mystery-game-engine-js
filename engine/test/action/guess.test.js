@@ -1,4 +1,4 @@
-// Cases T, I and P: prototype/deliverable4/interaction4/action/guess
+// Cases T, I and P: prototype/deliverable4/interaction5/action/guess
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -36,8 +36,14 @@ import {
   threePlayerPartition,
 } from "../support/partitions.js";
 import { show, skip } from "../support/player-sets.js";
-import { highest, lowest } from "../support/random-integers.js";
-import { guessOf, matchWith, playMain, respond } from "../support/matches.js";
+import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
+import {
+  guessOf,
+  matchWith,
+  playMain,
+  respond,
+  withRandomState,
+} from "../support/matches.js";
 import { InvalidResponse } from "../../src/action/guessing-response.js";
 
 const P = threePlayerPartition;
@@ -129,9 +135,9 @@ describe("gives the outcome", () => {
     });
   });
 
-  test("T10 the engine's move for an eliminated player counts", () => {
+  test("T10 the engine's move for an eliminated player counts, with any random state", () => {
     const allowed = allowedResponses(matchingItems(P, 3, [7, 9]));
-    const automatic = automaticMove(allowed, (low) => low);
+    const automatic = automaticMove(allowed, 5).chosen;
     const responses = [playerResponse(2, skip), playerResponse(3, automatic)];
     assert.deepEqual(outcome([7, 9], responses), outcomeT9());
   });
@@ -188,8 +194,8 @@ describe("as a main action", () => {
 
 describe("when the Engine makes the guess", () => {
   test("T22 any items of the Global Item Set", () => {
-    const guesses = [lowest, highest].map((randomInteger) =>
-      GuessAction.randomMainMove(P, randomInteger),
+    const guesses = [AlwaysLowest, AlwaysHighest].map(
+      (randomState) => GuessAction.randomMainMove(P, randomState).chosen,
     );
     assert.deepEqual(guesses, [
       [1, 2],
@@ -200,10 +206,8 @@ describe("when the Engine makes the guess", () => {
     }
   });
 
-  test("T23 the size follows the Final Answer Set", () => {
-    // Neither end, so the size does not come from the lowest or highest pick.
-    const random = (low, high) => Math.floor((low + high) / 2);
-    const guess = GuessAction.randomMainMove(Q, random);
+  test("T23 the size follows the Final Answer Set, with any random state", () => {
+    const guess = GuessAction.randomMainMove(Q, 5).chosen;
     assert.equal(new Set(guess).size, 3);
     assert.ok(guess.every((item) => tenItems.includes(item)));
   });
@@ -286,8 +290,8 @@ describe("invalid input", () => {
 
 describe("in a match", () => {
   const P4 = partitionOf(tenItems, [1, 2], [3, 4], [5, 6], [7, 8], [9, 10]);
-  const guessed = (match, guess, partition = P, randomInteger = undefined) =>
-    playMain(match, partition, guessOf(guess), randomInteger);
+  const guessed = (match, guess, partition = P) =>
+    playMain(match, partition, guessOf(guess));
   const lastOutcome = (match) => match.playedTurns.at(-1).outcome;
   const statusesOf = (match) => match.players.map((player) => player.status);
   const { Active } = PlayerStatus;
@@ -333,10 +337,11 @@ describe("in a match", () => {
   });
 
   test("M8 the engine picks at random", () => {
-    const shown = [(low) => low, (low, high) => high].map(
-      (randomInteger) =>
-        lastOutcome(guessed(matchWith(3, 2), [5, 6], P, randomInteger))
-          .shownItem,
+    const shown = [AlwaysLowest, AlwaysHighest].map(
+      (randomState) =>
+        lastOutcome(
+          guessed(withRandomState(matchWith(3, 2), randomState), [5, 6]),
+        ).shownItem,
     );
     assert.deepEqual(shown, [5, 6]);
   });

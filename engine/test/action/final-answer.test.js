@@ -1,4 +1,4 @@
-// Cases T, W, I, A, F and P: prototype/deliverable4/interaction4/action/final-answer
+// Cases T, W, I, A, F and P: prototype/deliverable4/interaction5/action/final-answer
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -26,7 +26,7 @@ import {
 import { PlayerStatus } from "../../src/shared/player-status.js";
 import { isMatchOver } from "../../src/match/match.js";
 import { pickRandomItems } from "../../src/randomness/randomness.js";
-import { highest, lowest } from "../support/random-integers.js";
+import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
 import { answerOf, matchWith, playMain } from "../support/matches.js";
 import { partitionOf, tenItems } from "../support/partitions.js";
 
@@ -209,8 +209,8 @@ describe("as an action", () => {
 
 describe("when the Engine gives the Final Answer", () => {
   test("A9 any items of the Global Item Set, of the size of the Final Answer Set", () => {
-    const answers = [lowest, highest].map((randomInteger) =>
-      FinalAnswerAction.randomMainMove(P, randomInteger),
+    const answers = [AlwaysLowest, AlwaysHighest].map(
+      (randomState) => FinalAnswerAction.randomMainMove(P, randomState).chosen,
     );
     assert.deepEqual(answers, [
       [1, 2, 3],
@@ -249,7 +249,7 @@ describe("in a match", () => {
   });
 
   test("F5 the last Active player wins without giving a Final Answer", () => {
-    const answer = pickRandomItems(tenItems, 2, (low, high) => high);
+    const answer = pickRandomItems(tenItems, 2, AlwaysHighest).chosen;
     const match = answered(atPosition2(), answer);
     assert.deepEqual(statusesOf(match), [Eliminated, Eliminated, Winner]);
     assert.equal(

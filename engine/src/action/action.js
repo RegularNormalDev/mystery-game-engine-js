@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction4/action/action
+// Spec: prototype/deliverable4/interaction5/action/action
 // What every action has in common: who must act, who submits the move, whether
 // there is a choice and what is required next. It never looks inside a move, so
 // a new kind of action needs no change here. Each kind gives its own functions,
@@ -6,7 +6,7 @@
 import { pickOneOf } from "../randomness/randomness.js";
 import { VALID, invalid } from "../shared/verdict.js";
 
-/** @typedef {import("../randomness/randomness.js").RandomInteger} RandomInteger */
+/** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
 /** @typedef {import("../item/item-collection.js").Partition} Partition */
 /** @typedef {import("../shared/player-status.js").Status} Status */
 /** @typedef {import("../shared/verdict.js").Check} Check */
@@ -28,8 +28,8 @@ import { VALID, invalid } from "../shared/verdict.js";
  *   The status of the actor after it: Active when nothing changes.
  * @property {(outcome: unknown, viewerPosition: number) => unknown} [outcomeSeenBy]
  *   The outcome, with Hidden instead of what this player may not know.
- * @property {(partition: Partition, randomInteger: RandomInteger) => unknown} [randomMainMove]
- *   An allowed move, picked at random, for a bot.
+ * @property {(partition: Partition, randomState: RandomState) => import("../randomness/randomness.js").RandomChoice<unknown>} [randomMainMove]
+ *   An allowed move, picked at random, for a bot, with the next random state.
  * @property {(partition: Partition, position: number, mainMove: unknown) => unknown[]} [allowedMoves]
  *   The moves this player can submit.
  * @property {(partition: Partition, position: number, mainMove: unknown, move: unknown) => unknown} [acceptChainedMove]
@@ -39,8 +39,9 @@ import { VALID, invalid } from "../shared/verdict.js";
  *
  * Every function of a kind is a rule, also in a kind that a client adds: it
  * returns its result and changes nothing it receives. Only randomMainMove
- * makes a random choice, and only with the randomInteger it gets. The Engine
- * cannot look inside a function to check this; a scale run helps to find a
+ * makes a random choice. It uses the random state that it receives, returns
+ * the move with the next one, and has no random numbers of its own (D88). The
+ * Engine cannot look inside a function to check this; a scale run helps to find a
  * mistake (see R12 of scale-run).
  */
 /**
@@ -189,20 +190,20 @@ export function moveSubmitter(actorIsEliminated) {
 /**
  * The move for whoever does not choose: a bot, an eliminated player, or one
  * whose time ran out. It draws once even with a single allowed move, so its
- * speed does not reveal whether there was a choice.
+ * speed, and the next random state, do not reveal whether there was a choice.
  *
  * @example
- * automaticMove(["a", "b"], (low) => low); // "a"
+ * automaticMove(["a", "b"], AlwaysLowest).chosen; // "a"
  *
  * @template Move
  * @param {Move[]} allowedMoves At least one.
- * @param {RandomInteger} randomInteger
- * @returns {Move}
+ * @param {RandomState} randomState
+ * @returns {import("../randomness/randomness.js").RandomChoice<Move>}
  * @throws {Error} With no allowed move.
  */
-export function automaticMove(allowedMoves, randomInteger) {
+export function automaticMove(allowedMoves, randomState) {
   assertAllowedMoves(allowedMoves);
-  return pickOneOf(allowedMoves, randomInteger);
+  return pickOneOf(allowedMoves, randomState);
 }
 
 /**
@@ -229,7 +230,8 @@ function assertAllowedMoves(allowedMoves) {
 /**
  * Checks that a kind, maybe written by a client, gives everything the other
  * modules ask of a main action, and of the chained action it requires. It
- * cannot check that a function does what it should.
+ * cannot check that a function does what it should, nor that it is pure: a
+ * random move must use only the random state that it receives.
  *
  * @example
  * validateMainAction(GuessAction).status; // "Valid"

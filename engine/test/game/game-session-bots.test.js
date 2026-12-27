@@ -1,4 +1,4 @@
-// Cases G and B: prototype/deliverable4/interaction4/game/game-session
+// Cases G and B: prototype/deliverable4/interaction5/game/game-session
 // Games with bots. The other cases are in game-session.test.js.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -11,8 +11,7 @@ import {
   sendMove,
   viewFor,
 } from "../../src/game/game-session.js";
-import { completeGame, setSizesOf } from "../../src/game/game-settings.js";
-import { distributeItems } from "../../src/item/item-distribution.js";
+import { completeGame } from "../../src/game/game-settings.js";
 import { pickRandomItems } from "../../src/randomness/randomness.js";
 import { Hidden } from "../../src/shared/hidden.js";
 import { PlayerStatus } from "../../src/shared/player-status.js";
@@ -20,7 +19,6 @@ import { createTimeLimits } from "../../src/turn/turn.js";
 import { Guess1 } from "../support/games.js";
 import { Ask } from "../support/made-up-actions.js";
 import { show, skip } from "../support/player-sets.js";
-import { SeededRandomSource } from "../support/random-sources.js";
 import {
   START,
   answer,
@@ -77,7 +75,8 @@ describe("one main turn, against a bot", () => {
   });
 
   test("G6 the bot may guess an item of the client", () => {
-    const session = start(responding, lowThenHigh(setSizesOf(responding)));
+    const session = start(responding, 72);
+    assert.deepEqual(session.partition, start(responding).partition);
     const [view] = play(session, ["a", show(3)]);
     assert.equal(lastTurn(view).outcome.shownItem, 3);
     assert.equal(view.isGameOver, true);
@@ -204,18 +203,16 @@ describe("bots in longer games", () => {
   const randomGames = { ...withBots, botCount: 3, globalSize: null };
 
   test("B6 a client who only guesses: every game has exactly one Winner", () => {
-    const { randomInteger } = new SeededRandomSource();
-    for (let game = 0; game < 200; game += 1) {
-      const view = playOut(randomGames, randomInteger, guessFirstItems);
+    for (let seed = 1; seed <= 200; seed += 1) {
+      const view = playOut(randomGames, seed, guessFirstItems);
       assert.equal(winnersIn(view).length, 1);
     }
   });
 
   test("B7 only Final Answers: one Winner, after 4 main turns at most", () => {
     const settings = { ...randomGames, mainActions: [FinalAnswerAction] };
-    const { randomInteger } = new SeededRandomSource();
-    for (let game = 0; game < 200; game += 1) {
-      const view = playOut(settings, randomInteger, randomAnswer);
+    for (let seed = 1; seed <= 200; seed += 1) {
+      const view = playOut(settings, seed, randomAnswer);
       assert.equal(winnersIn(view).length, 1);
       assert.ok(view.player.playedTurns.length <= 4);
     }
@@ -223,9 +220,8 @@ describe("bots in longer games", () => {
 
   test("B8 with a limit of 5, the game is over after 5 main turns, or before with a Winner", () => {
     const settings = { ...randomGames, mainTurnLimit: 5 };
-    const { randomInteger } = new SeededRandomSource();
-    for (let game = 0; game < 200; game += 1) {
-      const view = playOut(settings, randomInteger, guessFirstItems);
+    for (let seed = 1; seed <= 200; seed += 1) {
+      const view = playOut(settings, seed, guessFirstItems);
       const turns = view.player.playedTurns.length;
       assert.ok(turns === 5 || (turns < 5 && winnersIn(view).length === 1));
     }
@@ -249,17 +245,24 @@ describe("bots in longer games", () => {
 });
 
 /** The main move of `a`: a guess of the first items. */
-function guessFirstItems(view) {
+function guessFirstItems(view, clientRandomState) {
   const size = view.player.finalAnswerSetSize;
-  return guess(view.player.globalItemSet.slice(0, size));
+  const move = guess(view.player.globalItemSet.slice(0, size));
+  return { chosen: move, randomState: clientRandomState };
 }
 
-/** The main move of `a`: a Final Answer of random items. */
-function randomAnswer(view, randomInteger) {
+/**
+ * The main move of `a`: a Final Answer of random items. The client has its own
+ * random state, apart from the one of the match.
+ */
+function randomAnswer(view, clientRandomState) {
   const { globalItemSet, finalAnswerSetSize } = view.player;
-  return answer(
-    pickRandomItems(globalItemSet, finalAnswerSetSize, randomInteger),
+  const items = pickRandomItems(
+    globalItemSet,
+    finalAnswerSetSize,
+    clientRandomState,
   );
+  return { chosen: answer(items.chosen), randomState: items.randomState };
 }
 
 /**
@@ -268,33 +271,19 @@ function randomAnswer(view, randomInteger) {
  *
  * @returns {import("../../src/game/game-session.js").SessionView} The last view of `a`.
  */
-function playOut(settings, randomInteger, mainMoveOf) {
-  const session = start(settings, randomInteger);
-  let view = viewFor(session, "a", START, randomInteger);
+function playOut(settings, seed, mainMoveOf) {
+  const session = start(settings, seed);
+  let view = viewFor(session, "a", START);
+  let clientRandomState = seed;
   while (!isGameOver(session)) {
-    const move =
-      view.player.allowedMoves?.[0] ?? mainMoveOf(view, randomInteger);
-    view = sendMove(session, "a", move, START, randomInteger);
+    let move = view.player.allowedMoves?.[0];
+    if (move === undefined) {
+      const main = mainMoveOf(view, clientRandomState);
+      move = main.chosen;
+      clientRandomState = main.randomState;
+    }
+    view = sendMove(session, "a", move, START);
     assert.equal(view.status, undefined, view.reason);
   }
   return view;
-}
-
-/**
- * The lowest numbers while the items are distributed, so the sets are as in
- * the cases, and then the highest: the bot guesses the last item.
- *
- * @param {import("../../src/item/item-distribution.js").SetSizes} sizes
- */
-function lowThenHigh(sizes) {
-  let distributing = 0;
-  distributeItems(sizes, (low) => {
-    distributing += 1;
-    return low;
-  });
-  let calls = 0;
-  return (low, high) => {
-    calls += 1;
-    return calls <= distributing ? low : high;
-  };
 }

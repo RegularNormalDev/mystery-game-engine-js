@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction4/action/guess
+// Spec: prototype/deliverable4/interaction5/action/guess
 // Checks a player's guess, asks the others to respond and says who may know
 // what. It never reads the items of the Final Answer Set or of a Player Set,
 // so an outcome cannot reveal them.
@@ -21,7 +21,7 @@ export { Hidden };
 /** @typedef {import("../item/item-collection.js").Partition} Partition */
 /** @typedef {import("./guessing-response.js").Response} Response */
 /** @typedef {import("./action.js").PlayerMove} PlayerMove */
-/** @typedef {import("../randomness/randomness.js").RandomInteger} RandomInteger */
+/** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
 /** @typedef {import("../shared/player-status.js").Status} Status */
 /**
  * @typedef {object} GuessOutcome
@@ -253,14 +253,14 @@ function assertFinalAnswerSet(finalAnswerSet, partition) {
  * used, never its items.
  *
  * @example
- * randomGuess(partition, (low) => low); // [1, 2]
+ * randomGuess(partition, AlwaysLowest).chosen; // [1, 2]
  *
  * @param {Partition} partition
- * @param {RandomInteger} randomInteger
- * @returns {Item[]}
+ * @param {RandomState} randomState
+ * @returns {import("../randomness/randomness.js").RandomChoice<Item[]>} The move, and the next random state.
  */
-export function randomGuess(partition, randomInteger) {
+export function randomGuess(partition, randomState) {
   const finalAnswerSet = findSubset(partition, SubsetKind.FinalAnswerSet);
   const size = finalAnswerSet.items.length;
-  return pickRandomItems(partition.globalItemSet, size, randomInteger);
+  return pickRandomItems(partition.globalItemSet, size, randomState);
 }

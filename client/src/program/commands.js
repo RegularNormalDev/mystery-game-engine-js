@@ -21,7 +21,6 @@ import { text } from "../shared/view/texts.js";
 
 /** @typedef {import("../shared/command-line/arguments.js").CommandLine} CommandLine */
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
-/** @typedef {import("../shared/round/random-source.js").RandomInteger} RandomInteger */
 /** @typedef {import("./debug-log.js").DebugLog} DebugLog */
 /**
  * Where a command reads and writes.
@@ -37,7 +36,8 @@ import { text } from "../shared/view/texts.js";
 /**
  * @typedef {object} CommandContext
  * @property {Terminal} terminal
- * @property {RandomInteger} randomInteger
+ * @property {number} seed The engine's seed: every random choice of the
+ *   round follows from it, so the same seed repeats the round.
  * @property {DebugLog} debugLog
  * @property {() => number} now The time in seconds, for the time limits.
  * @property {import("../shared/view/animation.js").Animation} animation How the

@@ -1,4 +1,4 @@
-// Cases G, A, R, E, U, I and P: prototype/deliverable4/interaction4/turn/sub-turn
+// Cases G, A, R, E, U, I and P: prototype/deliverable4/interaction5/turn/sub-turn
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -14,11 +14,10 @@ import {
 } from "../../src/turn/sub-turn.js";
 import { Ask, InvalidMove } from "../support/made-up-actions.js";
 import { partitionOf, tenItems } from "../support/partitions.js";
+import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
 import { snapshotOf } from "../support/snapshot.js";
 
 const P = partitionOf(tenItems, [1, 2], [3, 4], [5, 6], [7, 8], [9, 10]);
-const lowest = (low) => low;
-const highest = (low, high) => high;
 const ask = startMainAction(Ask, 1, false);
 
 /** The sub turn of `Ask` by position 1, with the others in this order. */
@@ -98,19 +97,23 @@ describe("a random move", () => {
   test("R1 one allowed move of the current actor; the sub turn does not change", () => {
     const subTurn = start();
     const before = snapshotOf(subTurn);
-    assert.equal(randomChainedMove(subTurn, P, lowest), "a");
-    assert.equal(randomChainedMove(subTurn, P, highest), "end");
+    assert.equal(randomChainedMove(subTurn, P, AlwaysLowest).chosen, "a");
+    assert.equal(randomChainedMove(subTurn, P, AlwaysHighest).chosen, "end");
     assert.deepEqual(subTurn, before);
   });
 
   test("R2 position 4 has only one allowed move", () => {
-    assert.equal(randomChainedMove(play(start(), "a", "a"), P, highest), "a");
+    assert.equal(
+      randomChainedMove(play(start(), "a", "a"), P, AlwaysHighest).chosen,
+      "a",
+    );
   });
 });
 
 describe("eliminated players", () => {
-  const forEliminated = (subTurn, eliminated, randomInteger = lowest) =>
-    playForEliminated(subTurn, P, eliminated, randomInteger);
+  /** The sub turn after the engine's moves; the random state is checked apart. */
+  const forEliminated = (subTurn, eliminated, randomState = AlwaysLowest) =>
+    playForEliminated(subTurn, P, eliminated, randomState).chosen;
 
   test("E1 the engine acts for an eliminated player", () => {
     const subTurn = forEliminated(start(), [2]);
@@ -119,7 +122,7 @@ describe("eliminated players", () => {
   });
 
   test("E2 the engine's move can end the sub turn", () => {
-    const subTurn = forEliminated(start(), [2], highest);
+    const subTurn = forEliminated(start(), [2], AlwaysHighest);
     assert.deepEqual(movesOf(subTurn), [[2, "end"]]);
     assert.equal(isSubTurnOver(subTurn), true);
   });
@@ -130,9 +133,12 @@ describe("eliminated players", () => {
     assert.equal(subTurn.moves.length, 3);
   });
 
-  test("E4 it waits for a player who is still in the match", () => {
+  test("E4 it waits for a player who is still in the match, with the same random state", () => {
     const subTurn = start();
-    assert.deepEqual(forEliminated(subTurn, [3]), subTurn);
+    assert.deepEqual(playForEliminated(subTurn, P, [3], 5), {
+      chosen: subTurn,
+      randomState: 5,
+    });
   });
 
   test("E5 after a player's own move, the engine acts for the next", () => {
@@ -144,9 +150,25 @@ describe("eliminated players", () => {
     assert.equal(currentActor(subTurn), 4);
   });
 
-  test("E6 with nobody eliminated nothing changes", () => {
+  test("E6 with nobody eliminated nothing changes, not even the random state", () => {
     const subTurn = start();
-    assert.deepEqual(forEliminated(subTurn, []), subTurn);
+    assert.deepEqual(playForEliminated(subTurn, P, [], 5), {
+      chosen: subTurn,
+      randomState: 5,
+    });
+  });
+
+  test("E7 the second move uses the random state that the first one returned", () => {
+    const played = playForEliminated(start(), P, [2, 3], 1);
+    assert.deepEqual(movesOf(played.chosen), [
+      [2, "b"],
+      [3, "a"],
+    ]);
+    assert.equal(currentActor(played.chosen), 4);
+    const first = randomChainedMove(start(), P, 1);
+    const afterFirst = playChainedAction(start(), P, first.chosen);
+    const second = randomChainedMove(afterFirst, P, first.randomState);
+    assert.equal(played.randomState, second.randomState);
   });
 });
 
@@ -163,7 +185,7 @@ describe("the sub turn passed in stays as it was", () => {
   test("U2 playForEliminated gives a new sub turn", () => {
     const subTurn = start();
     const before = snapshotOf(subTurn);
-    playForEliminated(subTurn, P, [2], lowest);
+    playForEliminated(subTurn, P, [2], AlwaysLowest);
     assert.deepEqual(subTurn, before);
     assert.deepEqual(subTurn.moves, []);
   });

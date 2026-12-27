@@ -5,12 +5,13 @@ import { defaultOptions } from "../../../src/shared/command-line/arguments.js";
 import { runCommand } from "../../../src/program/commands.js";
 import { FakeTerminal } from "../../support/fake-terminal.js";
 import { makeContext } from "../../support/menu-session.js";
+import { AlwaysLowest } from "mystery-game-engine";
 
 async function startOf(command) {
   const events = [];
   const context = {
     ...makeContext(1, new FakeTerminal()),
-    randomInteger: (low) => low,
+    seed: AlwaysLowest,
     debugLog: (event, fields) => events.push({ event, ...fields }),
   };
   await runCommand({ command, options: defaultOptions(false) }, context);

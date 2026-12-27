@@ -1,4 +1,4 @@
-// Cases T, I, P and A: prototype/deliverable4/interaction4/action/guessing-response
+// Cases T, I, P and A: prototype/deliverable4/interaction5/action/guessing-response
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -19,7 +19,7 @@ import {
   startMainAction,
 } from "../../src/action/action.js";
 import { show, skip, withPlayerSets } from "../support/player-sets.js";
-import { ScriptedRandomSource } from "../support/random-sources.js";
+import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
 
 const P = withPlayerSets([3, 4, 5], [6]);
 const allowedFor = (guess) => allowedResponses(matchingItems(P, 1, guess));
@@ -111,10 +111,8 @@ describe("precondition failures", () => {
 
 describe("as an action", () => {
   const choiceFor = (guess) => activeOrPassive(allowedFor(guess));
-  const submitted = (guess, end = "low") => {
-    const { randomInteger } = new ScriptedRandomSource([end]);
-    return automaticMove(allowedFor(guess), randomInteger);
-  };
+  const submitted = (guess, randomState = AlwaysLowest) =>
+    automaticMove(allowedFor(guess), randomState).chosen;
 
   test("A1 with no matching item the action is passive", () => {
     assert.equal(choiceFor([1, 7]), ActionChoice.Passive);
@@ -128,25 +126,29 @@ describe("as an action", () => {
     assert.equal(choiceFor([3, 4]), ActionChoice.Active);
   });
 
-  test("A4 the engine skips for an eliminated player with no match", () => {
-    assert.deepEqual(submitted([1, 7]), skip);
+  test("A4 the engine skips for an eliminated player with no match, with any random state", () => {
+    for (const randomState of [AlwaysLowest, AlwaysHighest, 5]) {
+      assert.deepEqual(submitted([1, 7], randomState), skip);
+    }
   });
 
-  test("A5 the engine shows the only match", () => {
-    assert.deepEqual(submitted([1, 4]), show(4));
+  test("A5 the engine shows the only match, with any random state", () => {
+    for (const randomState of [AlwaysLowest, AlwaysHighest, 5]) {
+      assert.deepEqual(submitted([1, 4], randomState), show(4));
+    }
   });
 
   test("A6 the engine can show either of two matches", () => {
     assert.deepEqual(submitted([3, 4]), show(3));
-    assert.deepEqual(submitted([3, 4], "high"), show(4));
+    assert.deepEqual(submitted([3, 4], AlwaysHighest), show(4));
   });
 
   test("A7 every move the engine submits is accepted", () => {
     const cases = [
-      [[1, 7], "low"],
-      [[1, 4], "low"],
-      [[3, 4], "low"],
-      [[3, 4], "high"],
+      [[1, 7], AlwaysLowest],
+      [[1, 4], AlwaysLowest],
+      [[3, 4], AlwaysLowest],
+      [[3, 4], AlwaysHighest],
     ];
     for (const [guess, end] of cases) {
       const response = submitted(guess, end);

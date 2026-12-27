@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction4/action/guess
+// Spec: prototype/deliverable4/interaction5/action/guess
 // What a player sees instead of something they may not know, such as an item
 // another player showed, or the sets of the others.
 

@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction4/item/item-distribution
+// Spec: prototype/deliverable4/interaction5/item/item-distribution
 // Checks the set sizes, draws the Final Answer Set and gives each player a
 // Player Set. It moved out of the configs, because a real match needs it (D58).
 import {
@@ -12,7 +12,11 @@ import { firstBrokenRule, isInvalid } from "../shared/verdict.js";
 /** @typedef {import("./item-collection.js").Item} Item */
 /** @typedef {import("./item-collection.js").ItemSubset} ItemSubset */
 /** @typedef {import("./item-collection.js").Partition} Partition */
-/** @typedef {import("../randomness/randomness.js").RandomInteger} RandomInteger */
+/** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
+/**
+ * @template T
+ * @typedef {import("../randomness/randomness.js").RandomChoice<T>} RandomChoice
+ */
 /** @typedef {import("../shared/verdict.js").Check} Check */
 /** @typedef {import("../shared/verdict.js").Rule} Rule */
 /**
@@ -65,37 +69,55 @@ export function validateSetSizes(sizes) {
 
 /**
  * Draws the Final Answer Set, then a Player Set for each player from what is
- * left.
+ * left. The items follow from the random state, and the next one comes back
+ * with the partition.
  *
  * @example
  * distributeItems({ globalSize: 10, playerCount: 3, finalAnswerSetSize: 2,
- *   playerSetSize: 2 }, (low) => low); // 1 2, then 3 4, 5 6 and 7 8
+ *   playerSetSize: 2 }, AlwaysLowest).chosen; // 1 2, then 3 4, 5 6 and 7 8
  *
  * @param {SetSizes} sizes Valid ones.
- * @param {RandomInteger} randomInteger
- * @returns {Partition}
+ * @param {RandomState} randomState
+ * @returns {RandomChoice<Partition>}
  * @throws {Error} When the sizes break a rule.
  */
-export function distributeItems(sizes, randomInteger) {
+export function distributeItems(sizes, randomState) {
   assertValidSizes(sizes);
   const globalItemSet = buildGlobalItemSet(sizes.globalSize);
-  const finalAnswerSet = drawFinalAnswerSet(
+  const finalAnswer = drawFinalAnswerSet(
     globalItemSet,
     sizes.finalAnswerSetSize,
-    randomInteger,
+    randomState,
   );
+  const players = drawPlayerSetsAfter(finalAnswer, globalItemSet, sizes);
+  // Never Invalid: the sizes are valid and the sets share no item.
+  const partition = partitionItemSet(globalItemSet, [
+    finalAnswer.chosen,
+    ...players.chosen,
+  ]);
+  return { chosen: partition, randomState: players.randomState };
+}
+
+/**
+ * The Player Sets, from what the Final Answer Set leaves, with the random
+ * state that drawing it returned.
+ *
+ * @param {RandomChoice<ItemSubset>} finalAnswer
+ * @param {Item[]} globalItemSet
+ * @param {SetSizes} sizes
+ * @returns {RandomChoice<ItemSubset[]>}
+ */
+function drawPlayerSetsAfter(finalAnswer, globalItemSet, sizes) {
   const itemsLeft = globalItemSet.filter(
-    (item) => !finalAnswerSet.items.includes(item),
+    (item) => !finalAnswer.chosen.items.includes(item),
   );
-  const playerSets = distributePlayerSets(
+  return distributePlayerSets(
     globalItemSet,
     itemsLeft,
     sizes.playerCount,
     sizes.playerSetSize,
-    randomInteger,
+    finalAnswer.randomState,
   );
-  // Never Invalid: the sizes are valid and the sets share no item.
-  return partitionItemSet(globalItemSet, [finalAnswerSet, ...playerSets]);
 }
 
 /**
@@ -121,68 +143,74 @@ export function buildGlobalItemSet(globalSize) {
  * Draws the items to be guessed.
  *
  * @example
- * drawFinalAnswerSet([1, 2, 3], 1, (low) => low).items; // [1]
+ * drawFinalAnswerSet([1, 2, 3], 1, AlwaysLowest).chosen.items; // [1]
  *
  * @param {Item[]} globalItemSet
  * @param {number} finalAnswerSetSize Smaller than the Global Item Set.
- * @param {RandomInteger} randomInteger
- * @returns {ItemSubset}
+ * @param {RandomState} randomState
+ * @returns {RandomChoice<ItemSubset>}
  */
 export function drawFinalAnswerSet(
   globalItemSet,
   finalAnswerSetSize,
-  randomInteger,
+  randomState,
 ) {
-  const items = pickRandomItems(
+  const items = pickRandomItems(globalItemSet, finalAnswerSetSize, randomState);
+  const finalAnswerSet = createSubset(
     globalItemSet,
-    finalAnswerSetSize,
-    randomInteger,
+    SubsetKind.FinalAnswerSet,
+    items.chosen,
   );
-  return createSubset(globalItemSet, SubsetKind.FinalAnswerSet, items);
+  return { chosen: finalAnswerSet, randomState: items.randomState };
 }
 
 /**
  * Draws every Player Set, so that no two share an item.
  *
  * @example
- * distributePlayerSets([1, 2, 3, 4, 5], [2, 3, 4, 5], 2, 2, (low) => low); // 2 3, then 4 5
+ * distributePlayerSets([1, 2, 3, 4, 5], [2, 3, 4, 5], 2, 2, AlwaysLowest).chosen; // 2 3, then 4 5
  *
  * @param {Item[]} globalItemSet
  * @param {Item[]} itemsLeft What the Final Answer Set leaves.
  * @param {number} playerCount
  * @param {number} playerSetSize All sets together must fit in the items left.
- * @param {RandomInteger} randomInteger
- * @returns {ItemSubset[]} One Player Set per position.
+ * @param {RandomState} randomState
+ * @returns {RandomChoice<ItemSubset[]>} One Player Set per position.
  */
 export function distributePlayerSets(
   globalItemSet,
   itemsLeft,
   playerCount,
   playerSetSize,
-  randomInteger,
+  randomState,
 ) {
   let pool = [...itemsLeft];
-  return Array.from({ length: playerCount }, (_, index) => {
-    const items = drawFrom(pool, playerSetSize, randomInteger);
-    pool = pool.filter((item) => !items.includes(item));
+  let current = randomState;
+  const playerSets = [];
+  for (let position = 1; position <= playerCount; position += 1) {
+    const items = drawFrom(pool, playerSetSize, current);
+    pool = pool.filter((item) => !items.chosen.includes(item));
+    current = items.randomState;
     const kind = SubsetKind.PlayerSet;
-    return createSubset(globalItemSet, kind, items, index + 1);
-  });
+    playerSets.push(createSubset(globalItemSet, kind, items.chosen, position));
+  }
+  return { chosen: playerSets, randomState: current };
 }
 
 /**
- * The last items are taken directly: randomness never draws a whole set.
+ * The last items are taken directly, with no random number: randomness never
+ * draws a whole set.
  *
  * @param {Item[]} pool
  * @param {number} count At most the size of the pool.
- * @param {RandomInteger} randomInteger
- * @returns {Item[]}
+ * @param {RandomState} randomState
+ * @returns {RandomChoice<Item[]>}
  */
-function drawFrom(pool, count, randomInteger) {
+function drawFrom(pool, count, randomState) {
   if (count === pool.length) {
-    return [...pool];
+    return { chosen: [...pool], randomState };
   }
-  return pickRandomItems(pool, count, randomInteger);
+  return pickRandomItems(pool, count, randomState);
 }
 
 /** @param {SetSizes} sizes */

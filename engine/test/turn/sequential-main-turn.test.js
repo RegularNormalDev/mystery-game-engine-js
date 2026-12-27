@@ -1,4 +1,4 @@
-// Cases N, F, M, S, R, L, U, I and P: prototype/deliverable4/interaction4/turn/sequential-main-turn
+// Cases N, F, M, S, R, L, U, I and P: prototype/deliverable4/interaction5/turn/sequential-main-turn
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -24,7 +24,7 @@ import {
   submitMove,
 } from "../../src/turn/turn.js";
 import { threePlayerPartition } from "../support/partitions.js";
-import { lowest, highest } from "../support/random-integers.js";
+import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
 import { show, skip } from "../support/player-sets.js";
 import { snapshotOf } from "../support/snapshot.js";
 
@@ -35,7 +35,7 @@ const P = threePlayerPartition;
 function newMatch(...eliminated) {
   return eliminated.reduce(
     (match, position) => matchWithStatus(match, position, Eliminated),
-    startMatch(3, [GuessAction, FinalAnswerAction]),
+    startMatch(3, [GuessAction, FinalAnswerAction], AlwaysLowest),
   );
 }
 
@@ -46,28 +46,21 @@ const guessOf = (move) => ({ kind: GuessAction, move });
 const answerOf = (move) => ({ kind: FinalAnswerAction, move });
 
 /** The move of the player who must act now. */
-function submit(match, move, randomInteger = lowest) {
+function submit(match, move) {
   const [position] = mustAct(match);
-  return submitMove(
-    SequentialMainTurn,
-    match,
-    P,
-    position,
-    move,
-    randomInteger,
-  );
+  return submitMove(SequentialMainTurn, match, P, position, move);
 }
 
 /** The move of this player, whether or not they must act. */
 function submitAs(match, position, move) {
-  return submitMove(SequentialMainTurn, match, P, position, move, lowest);
+  return submitMove(SequentialMainTurn, match, P, position, move);
 }
 
 /** The time of whoever must act runs out, this many times. */
-function timeRunsOut(match, times = 1, randomInteger = lowest) {
+function timeRunsOut(match, times = 1) {
   let after = match;
   for (let time = 0; time < times; time += 1) {
-    after = runOutOfTime(SequentialMainTurn, after, P, randomInteger);
+    after = runOutOfTime(SequentialMainTurn, after, P);
   }
   return after;
 }
@@ -211,9 +204,9 @@ describe("when the time runs out", () => {
   });
 
   test("R2 in a response, the engine shows a guessed item at random", () => {
-    const shown = [lowest, highest].map(
-      (randomInteger) =>
-        timeRunsOut(guessed([5, 6]), 1, randomInteger).playedTurns[0].outcome
+    const shown = [AlwaysLowest, AlwaysHighest].map(
+      (randomState) =>
+        timeRunsOut({ ...guessed([5, 6]), randomState }).playedTurns[0].outcome
           .shownItem,
     );
     assert.deepEqual(shown, [5, 6]);

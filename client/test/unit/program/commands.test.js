@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import { AlwaysLowest } from "mystery-game-engine";
+
 import { runCommand } from "../../../src/program/commands.js";
 import { NO_ANIMATION } from "../../../src/shared/view/animation.js";
 import { FakeClock } from "../../support/fake-clock.js";
 import { FakeTerminal } from "../../support/fake-terminal.js";
 
-// With the lowest values, the Final Answer Set is the first items of the
-// global set and every bot picks it too.
-const lowest = (low) => low;
+// With AlwaysLowest as the seed, the Final Answer Set is the first items of
+// the global set and every bot picks it too.
 const noDebug = () => {};
 
 /**
@@ -16,7 +17,7 @@ const noDebug = () => {};
  * @param {object} options
  * @param {string[]} [replies]
  */
-async function run(command, options, replies = [], randomInteger = lowest) {
+async function run(command, options, replies = [], seed = AlwaysLowest) {
   const terminal = new FakeTerminal(replies);
   const defaults = {
     global: 10,
@@ -31,7 +32,7 @@ async function run(command, options, replies = [], randomInteger = lowest) {
     { command, options: { ...defaults, ...options } },
     {
       terminal,
-      randomInteger,
+      seed,
       debugLog: noDebug,
       now: new FakeClock().now,
       animation: NO_ANIMATION,
@@ -75,19 +76,15 @@ describe("scale", () => {
   });
 });
 
-// Player 2, the client, holds 3 and player 3 holds 4; the guess of the bot at
-// 1 is item 1 for the lowest values, and these make it 3 or 4. The draw before
-// the guess picks the main action of the bot, the guess.
 const oneItem = { "final-answer-set": 1, players: 2 };
 const threePlayers = { "final-answer-set": 1, players: 3 };
 
-// Returns the listed values in order, then the low end.
-function scripted(...script) {
-  return (low) => script.shift() ?? low;
-}
-
-const guessingThree = () => scripted(0, 0, 0, 0, 2);
-const guessingFour = () => scripted(0, 0, 0, 0, 0, 3);
+// Seeds found by playing these settings: with 2 players and the seed 16, the
+// Final Answer Set is 7, the client (player 2) holds 2, and the bot at 1
+// guesses 2. With 3 players and the seed 32, the bot guesses the item of
+// player 3, 5, so the client can skip.
+const GUESSING_CLIENT_ITEM = 16;
+const GUESSING_ITEM_OF_PLAYER_3 = 32;
 
 describe("guessing scenario", () => {
   const guessing = (options) =>
@@ -95,15 +92,15 @@ describe("guessing scenario", () => {
       "scenario",
       { flow: "guessing-response", ...oneItem, ...options },
       [],
-      guessingThree(),
+      GUESSING_CLIENT_ITEM,
     );
 
   test("shows the sets, the guess and who showed", async () => {
     const { lines } = await guessing({});
-    assert.ok(lines.includes("Final Answer Set: 1"));
-    assert.ok(lines.includes("Player 2 set: 3"));
-    assert.ok(lines.includes("Guess: 3"));
-    assert.ok(lines.includes("Shown: 3 by player 2"));
+    assert.ok(lines.includes("Final Answer Set: 7"));
+    assert.ok(lines.includes("Player 2 set: 2"));
+    assert.ok(lines.includes("Guess: 2"));
+    assert.ok(lines.includes("Shown: 2 by player 2"));
   });
 
   test("a skip with a match shows the engine's reason", async () => {
@@ -212,40 +209,48 @@ describe("play-final-answer", () => {
 });
 
 describe("play-guessing-response", () => {
-  const play = (options, replies, randomInteger) =>
-    run("play-guessing-response", options, replies, randomInteger);
-  const playOne = (replies) => play(oneItem, replies, guessingThree());
+  const play = (options, replies, seed) =>
+    run("play-guessing-response", options, replies, seed);
+  const playOne = (replies) => play(oneItem, replies, GUESSING_CLIENT_ITEM);
 
   test("a refused response is explained and asked again", async () => {
-    const { lines, prompts } = await playOne(["skip", "3"]);
-    assert.ok(lines.includes("You are player 2 of 2. Your Player Set: 3"));
-    assert.ok(lines.includes("Guess: 3"));
+    const { lines, prompts } = await playOne(["skip", "2"]);
+    assert.ok(lines.includes("You are player 2 of 2. Your Player Set: 2"));
+    assert.ok(lines.includes("Guess: 2"));
     assert.ok(
       lines.includes(
         "Invalid response: a matching item must be shown. Try again.",
       ),
     );
-    assert.ok(lines.includes("Player 2 shows 3"));
-    assert.ok(lines.includes("Shown: 3 by player 2"));
+    assert.ok(lines.includes("Player 2 shows 2"));
+    assert.ok(lines.includes("Shown: 2 by player 2"));
     assert.equal(prompts.length, 2);
   });
 
   test("anything but an item or skip is asked again", async () => {
-    const { lines } = await playOne(["one two", "3"]);
+    const { lines } = await playOne(["one two", "2"]);
     assert.ok(lines.includes("Enter one item number, or skip."));
-    assert.ok(lines.includes("Player 2 shows 3"));
+    assert.ok(lines.includes("Player 2 shows 2"));
   });
 
   test("what another player shows stays hidden from the client", async () => {
-    const { lines } = await play(threePlayers, ["skip"], guessingFour());
+    const { lines } = await play(
+      threePlayers,
+      ["skip"],
+      GUESSING_ITEM_OF_PLAYER_3,
+    );
     assert.ok(lines.includes("Player 2 skips"));
     assert.ok(lines.includes("Player 3 shows an item"));
     assert.ok(lines.includes("Shown: a hidden item by player 3"));
   });
 
   test("the sets are revealed only when the round ends", async () => {
-    const { lines } = await play(threePlayers, ["skip"], guessingFour());
-    const revealed = lines.indexOf("Player 3 set: 4");
+    const { lines } = await play(
+      threePlayers,
+      ["skip"],
+      GUESSING_ITEM_OF_PLAYER_3,
+    );
+    const revealed = lines.indexOf("Player 3 set: 5");
     assert.ok(revealed > lines.indexOf("Player 2 skips"));
   });
 
@@ -292,7 +297,7 @@ describe("help", () => {
   test("returns no exit code, whatever print returns", async () => {
     const context = {
       terminal: { print: () => true },
-      randomInteger: lowest,
+      seed: AlwaysLowest,
       debugLog: noDebug,
     };
 

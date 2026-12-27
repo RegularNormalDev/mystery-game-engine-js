@@ -73,6 +73,6 @@ function runGuessingResponseGames(options, context) {
     guessingResponseGame(null),
     sizesToTryOf(options),
     clientMoveFor,
-    context.randomInteger,
+    context.seed,
   );
 }

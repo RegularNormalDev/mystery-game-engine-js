@@ -1,6 +1,5 @@
-// What a menu session gives a flow screen in tests: a seeded random source,
+// What a menu session gives a flow screen in tests: the seed of the engine,
 // and a clock that stands still.
-import { createRandomSource } from "../../src/shared/round/random-source.js";
 import { FakeClock } from "./fake-clock.js";
 import { NO_ANIMATION } from "../../src/shared/view/animation.js";
 
@@ -12,7 +11,7 @@ import { NO_ANIMATION } from "../../src/shared/view/animation.js";
 export function makeContext(seed, terminal) {
   return {
     terminal,
-    randomInteger: createRandomSource(seed),
+    seed,
     debugLog: () => {},
     now: new FakeClock().now,
     animation: NO_ANIMATION,

@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 import { parseCommandLine } from "../../../src/shared/command-line/arguments.js";
 import { runCommand } from "../../../src/program/commands.js";
 import { FakeTerminal } from "../../support/fake-terminal.js";
+import { AlwaysLowest } from "mystery-game-engine";
 
 /**
  * @param {string} line The arguments of respond, as typed.
@@ -13,7 +14,7 @@ async function respond(line) {
   const terminal = new FakeTerminal();
   const exitCode = await runCommand(
     parseCommandLine(["respond", ...line.split(" ").filter(Boolean)]),
-    { terminal, randomInteger: () => 0, debugLog: () => {} },
+    { terminal, seed: AlwaysLowest, debugLog: () => {} },
   );
   return { lines: terminal.lines, exitCode };
 }

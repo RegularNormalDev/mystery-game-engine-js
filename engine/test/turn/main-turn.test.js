@@ -1,4 +1,4 @@
-// Cases M, L, U, I and P: prototype/deliverable4/interaction4/turn/main-turn
+// Cases M, L, U, I and P: prototype/deliverable4/interaction5/turn/main-turn
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -28,7 +28,7 @@ import {
   Reply,
 } from "../support/made-up-actions.js";
 import { threePlayerPartition } from "../support/partitions.js";
-import { lowest } from "../support/random-integers.js";
+import { AlwaysLowest } from "../support/random-states.js";
 import { snapshotOf } from "../support/snapshot.js";
 
 const { Active, Eliminated, Winner } = PlayerStatus;
@@ -39,7 +39,7 @@ const madeUp = [Declare, Ask, Dare];
 function newMatch(playerCount = 3, ...eliminated) {
   return eliminated.reduce(
     (match, position) => matchWithStatus(match, position, Eliminated),
-    startMatch(playerCount, madeUp),
+    startMatch(playerCount, madeUp, AlwaysLowest),
   );
 }
 
@@ -47,13 +47,13 @@ const statusesOf = (match) => match.players.map((player) => player.status);
 
 /** The current player does this main action; the others act in this order. */
 function act(match, kind, move, positions = [2, 3, 1]) {
-  return playMainAction(match, P, { kind, move }, positions, lowest);
+  return playMainAction(match, P, { kind, move }, positions);
 }
 
 /** Each move is played on the match that the one before returned. */
 function submit(match, ...moves) {
   return moves.reduce(
-    (current, move) => playSubTurnMove(current, P, move, lowest),
+    (current, move) => playSubTurnMove(current, P, move),
     match,
   );
 }
@@ -160,6 +160,21 @@ describe("with a sub turn", () => {
     const match = submit(act(newMatch(), Dare, "m"), "end");
     assert.deepEqual(statusesOf(match), [Winner, Active, Active]);
   });
+
+  test("M14 the same match gives the same new match, with the next random state", () => {
+    const given = { ...newMatch(3, 2), randomState: 5 };
+    const [first, second] = [given, given].map((match) => act(match, Ask, "m"));
+    assert.deepEqual(second, first);
+    assert.notEqual(first.randomState, 5);
+    assert.equal(given.randomState, 5);
+  });
+
+  test("M15 the random state stays when the players chose every move", () => {
+    const given = { ...newMatch(), randomState: 5 };
+    const match = submit(act(given, Ask, "m"), "a", "b");
+    assert.equal(match.subTurn, null);
+    assert.equal(match.randomState, 5);
+  });
 });
 
 describe("a lost main turn", () => {
@@ -199,9 +214,7 @@ describe("the match passed in stays as it was", () => {
       ...newMatch(3, 2),
       subTurn: startSubTurn(ask, "m", required),
     };
-    const after = unchangedBy(match, (given) =>
-      continueMainTurn(given, P, lowest),
-    );
+    const after = unchangedBy(match, (given) => continueMainTurn(given, P));
     assert.equal(currentActor(after.subTurn), 3);
     assert.deepEqual(match.subTurn.moves, []);
   });
@@ -249,7 +262,7 @@ describe("invalid input", () => {
   });
 
   test("I5 only the main actions of the match can be picked", () => {
-    const onlyDeclare = startMatch(3, [Declare]);
+    const onlyDeclare = startMatch(3, [Declare], AlwaysLowest);
     assert.throws(() => act(onlyDeclare, Ask, "m"), notAvailable);
   });
 });

@@ -9,7 +9,7 @@ import { createDebugLog } from "./debug-log.js";
 import { runMenuSession } from "../menus/home-menu.js";
 import { createKeyTerminal } from "../shared/terminal/key-terminal.js";
 import { createLineTerminal } from "../shared/terminal/line-terminal.js";
-import { createRandomSource } from "../shared/round/random-source.js";
+import { seedOf } from "../shared/round/seed.js";
 import { secondsNow } from "../shared/round/clock.js";
 import {
   NO_ANIMATION,
@@ -138,7 +138,7 @@ async function runWords(words, terminal, writeDebugLine) {
 function commandContext(terminal, { seed, debug }, writeDebugLine) {
   return {
     terminal,
-    randomInteger: createRandomSource(seed),
+    seed: seedOf(seed),
     debugLog: createDebugLog(debug, writeDebugLine),
     now: secondsNow,
     animation: terminal.animation?.current() ?? NO_ANIMATION,

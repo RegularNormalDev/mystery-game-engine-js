@@ -59,7 +59,7 @@ The engine is a Node library named `mystery-game-engine`. Its only entry is `src
 - `src/index.js` re-exports only what a client uses. The door is `game-settings` and `game-session` (D86): `completeGame`, `setSizesOf`, `validateGameSettings`, `startGameSession`, `sendMove`, `viewFor` and `positionOfPlayer`, with `createTimeLimits` for the time block. The match, the turns, the sub turn and the bot are internal: a client plays only through a session.
 - A client builds moves and reads views with the action kinds (`FinalAnswerAction`, `GuessAction`), `ResponseType`, `Hidden`, `PlayerStatus` and `FinalAnswerOutcome`. To add its own main action it has `ActionOrigin`, `InvalidMove` and `validateMainAction`.
 - The evidence commands of the client call the rules of one action without a game: `evaluateFinalAnswer`, `outcomeOfFinalAnswer`, `InvalidFinalAnswer`, `matchingItems`, `allowedResponses`, `acceptResponse`, `InvalidResponse`, and the item sets (`buildGlobalItemSet`, `createSubset`, `partitionItemSet`, `findSubset`, `SubsetKind`).
-- `runScale` and `ReportStatus` (from `scale-run`) are for testing (D107). `isInvalid` from `verdict` is public, so a client can tell that the engine rejected an input.
+- `runScale` and `ReportStatus` (from `scale-run`) are for testing (D107), and so are `AlwaysLowest` and `AlwaysHighest` (from `randomness`), the two fixed random states a test can give as the seed (D116). `isInvalid` from `verdict` is public, so a client can tell that the engine rejected an input.
 - Adding or removing an export is a deliberate API change: update `test/index.test.js` in the same commit.
 
 ## From pseudocode to JavaScript
@@ -69,7 +69,7 @@ The engine is a Node library named `mystery-game-engine`. Its only entry is `src
 - An invalid input that is not a move (settings, sizes, a kind written by a client, an unknown player ID) returns `invalid(reason)` from `shared/verdict.js`.
 - An action kind is a frozen object that carries its own functions (`acceptMainMove`, `outcomeOf`, `statusAfter`, `outcomeSeenBy` and `randomMainMove`, with `canEndMatch`, for a main kind; `allowedMoves`, `acceptChainedMove`, `endsSubTurn` for a chained kind). So is a turn type (`positionsToAct`, `playMove`, `playOutOfTime`, `nextTurn`).
 - An `assert` precondition throws an `Error`.
-- Randomness is injected as `randomInteger(low, high)`, with both ends inclusive.
+- Randomness is data (D111): a random state, a whole number from 1 to 2147483646, or `AlwaysLowest` / `AlwaysHighest` for tests. A random choice receives it and returns a `RandomChoice` `{ chosen, randomState }`; whoever makes the next choice uses the returned one. The match keeps it (`match.randomState`, D112), and a game starts from a seed (`startGameSession(settings, now, seed)`). `nextRandomInteger` (the "minimal standard" generator, D113) is the only function that makes a number.
 
 ## Functional core, imperative shell
 
@@ -79,8 +79,8 @@ The rules are pure functions over plain records (prototype D62). In JavaScript t
 - A move gives a new match or sub turn, and the caller goes on with the returned one (D63). An invalid move throws before anything is built, so a match is never half changed, and a move can be tried without spoiling the match.
 - Copies (D64): what a player gets, such as a `PlayerView`, shares nothing with the match, so a player cannot change it. Records that a move does not change may be shared between the old and the new match, because nothing changes them. Freezing them against hacking is left out for now.
 - Order (D65): a list keeps the order in which it was made, because a random number picks a place in the list, not an item. Order only does not matter when items are compared.
-- The only input that is not pure is the injected `randomInteger`, and every random choice is made in `randomness` (D101): the other modules say what to choose from. No clock (the current time is passed in), no I/O, no module-level state.
-- Only the shell keeps state: `GameSession` (`game/game-session.js`). The session is changed only in `replaceMatch`. The bots act inside it (`playForBots`), and `scale-run` is one more client of it. The client keeps no match of its own.
+- Every function is pure, also the ones that make a random choice: they receive the random state and return the next one (D63, D111). Every random choice is made in `randomness` (D101): the other modules say what to choose from, and pass the random state on. No clock (the current time is passed in), no I/O, no module-level state.
+- Only the shell keeps state: `GameSession` (`game/game-session.js`). The session is changed only in `replaceMatch`. A copy of a session (`copyOf`) goes on exactly like the original (cases C1 to C3, `test/game/game-session-copies.test.js`). The bots act inside it (`playForBots`), and `scale-run` is one more client of it. The client keeps no match of its own.
 - `copyOf` (`shared/copy.js`) makes the copies a client gets: `structuredClone` cannot copy an action kind or a turn type, which hold functions. They are frozen, so a copy keeps them as they are.
 - Tests: every function that returns a new match or sub turn has a `U` case. It takes a deep copy of what it passes in before the call (`snapshotOf` in `test/support/snapshot.js`, which is `copyOf`), and `deepEqual`s it after.
 - To check purity by hand: `grep -rnE "\.push\(|\.(status|currentPosition|subTurn) =[^=]" engine/src/match engine/src/turn engine/src/bot engine/src/scale-run engine/src/game/game-settings.js` finds nothing, and `grep -nE "session\.[a-zA-Z]+ =[^=]" engine/src/game/game-session.js` finds only the two lines of `replaceMatch`.

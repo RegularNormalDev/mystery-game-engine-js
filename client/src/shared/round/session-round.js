@@ -50,8 +50,8 @@ import { text } from "../view/texts.js";
  * @returns {GameSession | null}
  */
 export function startRound(settings, context) {
-  const { terminal, randomInteger, debugLog } = context;
-  const session = startGameSession(settings, context.now(), randomInteger);
+  const { terminal, seed, debugLog } = context;
+  const session = startGameSession(settings, context.now(), seed);
   if (isInvalid(session)) {
     terminal.print(text("play.cannotPlay", { reason: session.reason }));
     return null;
@@ -79,7 +79,7 @@ export function startRound(settings, context) {
  * @returns {Promise<SessionView | null>} The last view, or null when input ended.
  */
 export async function playRound(session, context, play) {
-  let view = viewFor(session, CLIENT_ID, context.now(), context.randomInteger);
+  let view = viewFor(session, CLIENT_ID, context.now());
   await play.showView(view);
   let changed = true;
   while (!view.isGameOver) {
@@ -170,7 +170,7 @@ async function answerToMove(session, view, move, context, play) {
  */
 async function lateView(session, now, key, context, play) {
   context.terminal.print(text(key));
-  const late = viewFor(session, CLIENT_ID, now, context.randomInteger);
+  const late = viewFor(session, CLIENT_ID, now);
   await play.showView(late);
   return late;
 }
@@ -185,8 +185,8 @@ async function lateView(session, now, key, context, play) {
  *   why the engine refused the move.
  */
 async function sendClientMove(session, move, now, context, play) {
-  const { terminal, randomInteger } = context;
-  const answer = sendMove(session, CLIENT_ID, move, now, randomInteger);
+  const { terminal } = context;
+  const answer = sendMove(session, CLIENT_ID, move, now);
   if (isInvalid(answer)) {
     terminal.print(text(play.invalidKey, { reason: answer.reason }));
     return null;

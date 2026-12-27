@@ -9,7 +9,7 @@ import {
   runMenu,
   runSettings,
 } from "./menu-widget.js";
-import { createRandomSource } from "../round/random-source.js";
+import { randomSeed } from "../round/seed.js";
 import { TIME_PRESETS, describeTime } from "../command-line/time-presets.js";
 import { text } from "../view/texts.js";
 
@@ -266,7 +266,7 @@ function settingsScreen(flow, values) {
  *   screen comes back.
  */
 async function playFlow(terminal, flow, values, session) {
-  const seed = values.seed ?? createRandomSource(undefined)(1, SEED_LIMIT);
+  const seed = values.seed ?? randomSeed(SEED_LIMIT);
   const options = { ...defaultOptions(false), ...values, seed };
   terminal.print("");
   await flow.play(options, session.makeContext(seed, terminal, options.debug));

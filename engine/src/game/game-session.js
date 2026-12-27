@@ -1,9 +1,11 @@
-// Spec: prototype/deliverable4/interaction4/game/game-session
+// Spec: prototype/deliverable4/interaction5/game/game-session
 // Plays one game for a client (D86): starts it from the settings, keeps its
 // state, applies the moves and the time limits, lets the bots play (D99), and
 // gives each player only their own view. It is the imperative shell around the pure rules, and the
 // only part of the Engine that keeps state. It names no action and no turn
 // type: both come from the settings, so a new one needs no change here.
+// Nothing random comes from outside after the seed: the match keeps the random
+// state, so a copy of a session goes on exactly like the original (D111, D112).
 import { InvalidMove } from "../action/action.js";
 import { botMove } from "../bot/bot.js";
 import { setSizesOf, validateGameSettings } from "./game-settings.js";
@@ -14,6 +16,7 @@ import {
   matchSeenBy,
   startMatch,
 } from "../match/match.js";
+import { validateSeed } from "../randomness/randomness.js";
 import { copyOf } from "../shared/copy.js";
 import { Hidden } from "../shared/hidden.js";
 import { invalid, isInvalid } from "../shared/verdict.js";
@@ -28,7 +31,11 @@ import {
 /** @typedef {import("../match/match.js").Match} Match */
 /** @typedef {import("../match/match.js").PlayerView} PlayerView */
 /** @typedef {import("../item/item-collection.js").Partition} Partition */
-/** @typedef {import("../randomness/randomness.js").RandomInteger} RandomInteger */
+/** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
+/**
+ * @template T
+ * @typedef {import("../randomness/randomness.js").RandomChoice<T>} RandomChoice
+ */
 /** @typedef {import("../shared/verdict.js").Invalid} Invalid */
 /**
  * @typedef {object} Seat
@@ -39,7 +46,8 @@ import {
  * @typedef {object} GameSession
  * @property {GameSettings} settings Its own copy.
  * @property {Partition} partition
- * @property {Match} match
+ * @property {Match} match It keeps the random state. The session does not
+ *   keep the seed (D115).
  * @property {Seat[]} seats One for each player of the client. The position
  *   of a bot has none.
  * @property {number} actingSince When the time of whoever must act started.
@@ -55,66 +63,86 @@ import {
  */
 
 /**
- * Starts a game: the items are distributed, and each player gets a position,
- * a random one or the one the client chose. If a bot must act first, it acts
- * at once.
+ * Starts a game from a seed: every random choice of the game follows from it
+ * (D115). The items are distributed, and each player gets a position, a
+ * random one or the one the client chose. If a bot must act first, it acts at
+ * once. The same settings, time and seed always give the same session.
  *
  * @example
- * startGameSession(completeGame(["a", "b"]), Date.now(), randomInteger);
+ * startGameSession(completeGame(["a", "b"]), Date.now(), secretRandomSeed);
  *
  * @param {GameSettings} settings A later change of them does nothing.
  * @param {number} now In the unit of the time limits.
- * @param {RandomInteger} randomInteger
+ * @param {unknown} seed A whole number from 1 to 2147483646, that the client
+ *   picks at random and keeps secret (D114).
  * @returns {GameSession | Invalid} Invalid with a reason: there is no session.
  */
-export function startGameSession(settings, now, randomInteger) {
+export function startGameSession(settings, now, seed) {
   const verdict = validateGameSettings(settings);
   if (isInvalid(verdict)) {
     return verdict;
   }
-  const ownSettings = copyOf(settings);
+  const seedVerdict = validateSeed(seed);
+  if (isInvalid(seedVerdict)) {
+    return seedVerdict;
+  }
+  const session = newSession(copyOf(settings), now, seed);
+  playForBots(session, now);
+  return session;
+}
+
+/**
+ * The seed is the first random state: the items, then the seats, then the
+ * match, each with the random state that the one before returned.
+ *
+ * @param {GameSettings} ownSettings
+ * @param {number} now
+ * @param {RandomState} seed
+ * @returns {GameSession}
+ */
+function newSession(ownSettings, now, seed) {
   const sizes = setSizesOf(ownSettings);
-  const session = {
+  const items = distributeItems(sizes, seed);
+  const seats = drawSeats(ownSettings, items.randomState);
+  const { playerCount } = sizes;
+  return {
     settings: ownSettings,
-    partition: distributeItems(sizes, randomInteger),
-    match: startMatch(sizes.playerCount, ownSettings.mainActions),
-    seats: drawSeats(ownSettings, randomInteger),
+    partition: items.chosen,
+    match: startMatch(playerCount, ownSettings.mainActions, seats.randomState),
+    seats: seats.chosen,
     actingSince: now,
   };
-  playForBots(session, now, randomInteger);
-  return session;
 }
 
 /**
  * The move of one player. An invalid one changes nothing (D93).
  *
  * @example
- * sendMove(session, "a", chosenAction, now, randomInteger).positionsToAct;
+ * sendMove(session, "a", chosenAction, now).positionsToAct;
  *
  * @param {GameSession} session Replaced inside when the move is valid.
  * @param {string} playerId
  * @param {unknown} move A ChosenAction for a main action, or a chained move.
  * @param {number} now
- * @param {RandomInteger} randomInteger
  * @returns {SessionView | Invalid} The new view of this player, or the reason.
  * @throws {Error} Any error that is not an InvalidMove: a mistake in the code
  *   of an action is never hidden.
  */
-export function sendMove(session, playerId, move, now, randomInteger) {
+export function sendMove(session, playerId, move, now) {
   const position = positionOfPlayer(session, playerId);
   if (position === null) {
     return invalid("this player is not in the game");
   }
-  applyTime(session, now, randomInteger);
+  applyTime(session, now);
   if (isGameOver(session)) {
     return invalid("this game is over");
   }
-  const nextMatch = tryMove(session, position, copyOf(move), randomInteger);
+  const nextMatch = tryMove(session, position, copyOf(move));
   if (isInvalid(nextMatch)) {
     return nextMatch;
   }
   replaceMatch(session, nextMatch, now);
-  playForBots(session, now, randomInteger);
+  playForBots(session, now);
   return sessionSeenBy(session, position);
 }
 
@@ -123,20 +151,19 @@ export function sendMove(session, playerId, move, now, randomInteger) {
  * so asking for a view can change the match (D91).
  *
  * @example
- * viewFor(session, "a", now, randomInteger).positionsToAct; // [1]
+ * viewFor(session, "a", now).positionsToAct; // [1]
  *
  * @param {GameSession} session
  * @param {string} playerId
  * @param {number} now
- * @param {RandomInteger} randomInteger
  * @returns {SessionView | Invalid}
  */
-export function viewFor(session, playerId, now, randomInteger) {
+export function viewFor(session, playerId, now) {
   const position = positionOfPlayer(session, playerId);
   if (position === null) {
     return invalid("this player is not in the game");
   }
-  applyTime(session, now, randomInteger);
+  applyTime(session, now);
   return sessionSeenBy(session, position);
 }
 
@@ -169,25 +196,18 @@ function replaceMatch(session, match, now) {
 
 /**
  * The match after this move, or the reason why it is refused. The session is
- * not changed here.
+ * not changed here, so an invalid move uses up no random numbers either
+ * (D117): nobody can change what a bot will do by sending invalid moves.
  *
  * @param {GameSession} session
  * @param {number} position
  * @param {unknown} move
- * @param {RandomInteger} randomInteger
  * @returns {Match | Invalid}
  */
-function tryMove(session, position, move, randomInteger) {
+function tryMove(session, position, move) {
   const { settings, match, partition } = session;
   try {
-    return submitMove(
-      settings.turnType,
-      match,
-      partition,
-      position,
-      move,
-      randomInteger,
-    );
+    return submitMove(settings.turnType, match, partition, position, move);
   } catch (error) {
     if (error instanceof InvalidMove) {
       return invalid(error.reason);
@@ -202,22 +222,16 @@ function tryMove(session, position, move, randomInteger) {
  *
  * @param {GameSession} session
  * @param {number} now
- * @param {RandomInteger} randomInteger
  */
-function applyTime(session, now, randomInteger) {
+function applyTime(session, now) {
   const endsAt = timeEndsAt(session);
   if (endsAt === null || now < endsAt) {
     return;
   }
   const { settings, match, partition } = session;
-  const nextMatch = runOutOfTime(
-    settings.turnType,
-    match,
-    partition,
-    randomInteger,
-  );
+  const nextMatch = runOutOfTime(settings.turnType, match, partition);
   replaceMatch(session, nextMatch, now);
-  playForBots(session, now, randomInteger);
+  playForBots(session, now);
 }
 
 /**
@@ -225,24 +239,24 @@ function applyTime(session, now, randomInteger) {
  * over. If all the players of the client are eliminated, the bots finish the
  * match here. It ends: without a limit of main turns, a bot gives an ending
  * action sooner or later. A random move that the action does not accept is a
- * mistake in that action, and is not caught.
+ * mistake in that action, and is not caught. The next random state goes in
+ * the match before the move is submitted.
  *
  * @param {GameSession} session
  * @param {number} now
- * @param {RandomInteger} randomInteger
  */
-function playForBots(session, now, randomInteger) {
+function playForBots(session, now) {
   let position = botPositionToAct(session);
   while (position !== undefined) {
     const { settings, match, partition } = session;
-    const move = botMove(match, partition, randomInteger);
+    const move = botMove(match, partition);
+    const afterChoice = { ...match, randomState: move.randomState };
     const nextMatch = submitMove(
       settings.turnType,
-      match,
+      afterChoice,
       partition,
       position,
-      move,
-      randomInteger,
+      move.chosen,
     );
     replaceMatch(session, nextMatch, now);
     position = botPositionToAct(session);
@@ -262,20 +276,22 @@ function botPositionToAct(session) {
 
 /**
  * The chosen positions, or random ones for everybody: the positions left
- * over are for the bots.
+ * over are for the bots. Chosen positions use up no random number.
  *
  * @param {GameSettings} settings
- * @param {RandomInteger} randomInteger
- * @returns {Seat[]}
+ * @param {RandomState} randomState
+ * @returns {RandomChoice<Seat[]>}
  */
-function drawSeats(settings, randomInteger) {
-  const positions =
-    settings.chosenPositions ??
-    drawPositions(setSizesOf(settings).playerCount, randomInteger);
-  return settings.playerIds.map((playerId, index) => ({
+function drawSeats(settings, randomState) {
+  const chosen = settings.chosenPositions;
+  const positions = chosen
+    ? { chosen, randomState }
+    : drawPositions(setSizesOf(settings).playerCount, randomState);
+  const seats = settings.playerIds.map((playerId, index) => ({
     playerId,
-    position: positions[index],
+    position: positions.chosen[index],
   }));
+  return { chosen: seats, randomState: positions.randomState };
 }
 
 /**

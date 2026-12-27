@@ -1,4 +1,4 @@
-// Cases T, I and P: prototype/deliverable4/interaction4/action/action
+// Cases T, I and P: prototype/deliverable4/interaction5/action/action
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -14,7 +14,7 @@ import {
   validateMainAction,
 } from "../../src/action/action.js";
 import * as complete from "../support/made-up-actions.js";
-import { ScriptedRandomSource } from "../support/random-sources.js";
+import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
 
 // Made-up kinds, so no case depends on a real action.
 const Reply = { origin: ActionOrigin.Chained, requires: null };
@@ -24,16 +24,6 @@ const Declare = { origin: ActionOrigin.Main, requires: null };
 // The order after position 2, going around once.
 const positions = [3, 1, 2];
 const replyBy = (actorPosition) => ({ kind: Reply, actorPosition });
-
-/** Counts the draws, so a case can see the engine takes the same step. */
-class CountingRandomSource {
-  calls = 0;
-
-  randomInteger = (low) => {
-    this.calls += 1;
-    return low;
-  };
-}
 
 describe("who acts", () => {
   test("T1 a player still in the match starts a main action", () => {
@@ -80,24 +70,27 @@ describe("who submits the move", () => {
     assert.equal(moveSubmitter(true), MoveSubmitter.Engine);
   });
 
-  test("T10 the engine submits the only allowed move", () => {
-    const { randomInteger } = new ScriptedRandomSource(["low"]);
-    assert.equal(automaticMove(["a"], randomInteger), "a");
+  test("T10 the engine submits the only allowed move, with any random state", () => {
+    for (const randomState of [AlwaysLowest, AlwaysHighest, 5]) {
+      assert.equal(automaticMove(["a"], randomState).chosen, "a");
+    }
   });
 
   test("T11 the engine can pick the first and the last move", () => {
-    const { randomInteger } = new ScriptedRandomSource(["low", "high"]);
     const moves = ["a", "b", "c"];
-    assert.equal(automaticMove(moves, randomInteger), "a");
-    assert.equal(automaticMove(moves, randomInteger), "c");
+    assert.deepEqual(
+      [AlwaysLowest, AlwaysHighest].map(
+        (randomState) => automaticMove(moves, randomState).chosen,
+      ),
+      ["a", "c"],
+    );
   });
 
-  test("T12 one move or several, the engine draws exactly once", () => {
-    for (const moves of [["a"], ["a", "b", "c"]]) {
-      const source = new CountingRandomSource();
-      automaticMove(moves, source.randomInteger);
-      assert.equal(source.calls, 1);
-    }
+  test("T12 one move or several, the next random state is the same", () => {
+    const [one, several] = [["a"], ["a", "b", "c"]].map(
+      (moves) => automaticMove(moves, 5).randomState,
+    );
+    assert.equal(one, several);
   });
 });
 
@@ -181,7 +174,6 @@ describe("precondition failures", () => {
   });
 
   test("P5 the engine cannot pick from no moves", () => {
-    const { randomInteger } = new ScriptedRandomSource([]);
-    assert.throws(() => automaticMove([], randomInteger), /at least 1/);
+    assert.throws(() => automaticMove([], AlwaysLowest), /at least 1/);
   });
 });

@@ -1,6 +1,7 @@
 // Made-up action kinds, so the cases of match, sub-turn and main-turn do not
-// depend on a real action (prototype/deliverable4/interaction4).
+// depend on a real action (prototype/deliverable4/interaction5).
 import { ActionOrigin, InvalidMove } from "../../src/action/action.js";
+import { pickOneOf } from "../../src/randomness/randomness.js";
 import { PlayerStatus } from "../../src/shared/player-status.js";
 
 export { InvalidMove };
@@ -40,9 +41,9 @@ class RefusedMove extends InvalidMove {
   }
 }
 
-/** The first of these moves for the lowest random number. */
-const randomOneOf = (moves) => (partition, randomInteger) =>
-  moves[randomInteger(0, moves.length - 1)];
+/** The first of these moves with AlwaysLowest, and the next random state. */
+const randomOneOf = (moves) => (partition, randomState) =>
+  pickOneOf(moves, randomState);
 
 const seenByEveryone = (outcome) => outcome;
 

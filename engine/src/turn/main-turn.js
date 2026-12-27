@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction4/turn/main-turn
+// Spec: prototype/deliverable4/interaction5/turn/main-turn
 // Plays one main action of any kind: checks its move, waits for its sub turn
 // if it has one, and applies its outcome to the match. It knows no action by
 // name: each kind says how its move is checked, what it leads to and what it
@@ -31,7 +31,6 @@ import {
 /** @typedef {import("../action/action.js").PlayerMove} PlayerMove */
 /** @typedef {import("../match/match.js").Match} Match */
 /** @typedef {import("../item/item-collection.js").Partition} Partition */
-/** @typedef {import("../randomness/randomness.js").RandomInteger} RandomInteger */
 /** @typedef {import("../shared/player-status.js").Status} Status */
 /**
  * @typedef {object} ChosenAction
@@ -63,27 +62,20 @@ export class InvalidMainAction extends InvalidMove {
  * main turn then waits; the engine acts at once for eliminated players.
  *
  * @example
- * playMainAction(match, partition, { kind: GuessAction, move: [5, 7] }, [2, 3, 1], randomInteger);
+ * playMainAction(match, partition, { kind: GuessAction, move: [5, 7] }, [2, 3, 1]);
  *
  * @param {Match} match Not changed.
  * @param {Partition} partition
  * @param {ChosenAction} chosen
  * @param {number[]} positions Every player, in the order in which they act if
  *   the action requires it. The turn type gives it.
- * @param {RandomInteger} randomInteger
  * @returns {Match} A new match.
  * @throws {Error} When the match is over or waits for a sub turn.
  * @throws {InvalidMainAction} For a kind that is not available.
  * @throws {Error} The error of the action for a move it does not allow. Then
  *   there is no new match.
  */
-export function playMainAction(
-  match,
-  partition,
-  chosen,
-  positions,
-  randomInteger,
-) {
+export function playMainAction(match, partition, chosen, positions) {
   assertMainTurnCanBePlayed(match);
   const action = startChosenAction(match, chosen.kind);
   const move = action.kind.acceptMainMove(partition, chosen.move);
@@ -92,7 +84,7 @@ export function playMainAction(
     return finishMainTurn(match, partition, action, move, [], []);
   }
   const subTurn = startSubTurn(action, move, required);
-  return continueMainTurn({ ...match, subTurn }, partition, randomInteger);
+  return continueMainTurn({ ...match, subTurn }, partition);
 }
 
 /**
@@ -116,21 +108,20 @@ export function loseMainTurn(match) {
  * The move of the player who must act in the sub turn.
  *
  * @example
- * playSubTurnMove(match, partition, { type: "Skip" }, randomInteger);
+ * playSubTurnMove(match, partition, { type: "Skip" });
  *
  * @param {Match} match Not changed. Its sub turn is open.
  * @param {Partition} partition
  * @param {unknown} move
- * @param {RandomInteger} randomInteger
  * @returns {Match} A new match.
  * @throws {Error} When no sub turn is open.
  * @throws {Error} The error of the chained action for a move it does not
  *   allow. Then there is no new match.
  */
-export function playSubTurnMove(match, partition, move, randomInteger) {
+export function playSubTurnMove(match, partition, move) {
   assertSubTurnOpen(match);
   const subTurn = playChainedAction(match.subTurn, partition, move);
-  return continueMainTurn({ ...match, subTurn }, partition, randomInteger);
+  return continueMainTurn({ ...match, subTurn }, partition);
 }
 
 /**
@@ -138,24 +129,28 @@ export function playSubTurnMove(match, partition, move, randomInteger) {
  * eliminated players, and the main turn is finished when the sub turn is over.
  *
  * @example
- * continueMainTurn(match, partition, randomInteger).subTurn;
+ * continueMainTurn(match, partition).subTurn;
+ *
+ * Those moves of the engine use the random state of the match, and the new
+ * match has the next one.
  *
  * @param {Match} match Not changed. Its sub turn is open.
  * @param {Partition} partition
- * @param {RandomInteger} randomInteger
  * @returns {Match} A new match.
  */
-export function continueMainTurn(match, partition, randomInteger) {
-  const subTurn = playForEliminated(
+export function continueMainTurn(match, partition) {
+  const played = playForEliminated(
     match.subTurn,
     partition,
     eliminatedPositions(match),
-    randomInteger,
+    match.randomState,
   );
+  const subTurn = played.chosen;
+  const afterChoices = { ...match, randomState: played.randomState };
   if (!isSubTurnOver(subTurn)) {
-    return { ...match, subTurn };
+    return { ...afterChoices, subTurn };
   }
-  return closeSubTurn(match, partition, subTurn);
+  return closeSubTurn(afterChoices, partition, subTurn);
 }
 
 /**

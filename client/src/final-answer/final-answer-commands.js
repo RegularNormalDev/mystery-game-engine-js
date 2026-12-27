@@ -77,6 +77,6 @@ function runFinalAnswerGames(options, context) {
     finalAnswerGame(null, SCENARIO_BLOCKS),
     sizesToTryOf(options),
     clientMoveFor,
-    context.randomInteger,
+    context.seed,
   );
 }

@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction4/turn/sequential-main-turn
+// Spec: prototype/deliverable4/interaction5/turn/sequential-main-turn
 // SequentialMainTurn, "I go, you go": one player must act, their move is
 // resolved at once, and then the next player in turn order who is still in the
 // match must act. It follows the blueprint of turn, and holds no rule about
@@ -9,7 +9,6 @@ import { loseMainTurn, playMainAction } from "./main-turn.js";
 
 /** @typedef {import("../match/match.js").Match} Match */
 /** @typedef {import("../item/item-collection.js").Partition} Partition */
-/** @typedef {import("../randomness/randomness.js").RandomInteger} RandomInteger */
 /** @typedef {import("./main-turn.js").ChosenAction} ChosenAction */
 
 /**
@@ -43,13 +42,12 @@ export function positionsToActInSequentialMainTurn(match) {
  * in turn order is first.
  *
  * @example
- * playMoveInSequentialMainTurn(match, partition, 1, chosen, randomInteger);
+ * playMoveInSequentialMainTurn(match, partition, 1, chosen);
  *
  * @param {Match} match Not changed.
  * @param {Partition} partition
  * @param {number} position The current one: submitMove checked it.
  * @param {ChosenAction} chosen
- * @param {RandomInteger} randomInteger
  * @returns {Match} A new match.
  */
 export function playMoveInSequentialMainTurn(
@@ -57,10 +55,9 @@ export function playMoveInSequentialMainTurn(
   partition,
   position,
   chosen,
-  randomInteger,
 ) {
   const positions = positionsAfter(position, match.players.length);
-  return playMainAction(match, partition, chosen, positions, randomInteger);
+  return playMainAction(match, partition, chosen, positions);
 }
 
 /**

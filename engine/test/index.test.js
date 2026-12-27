@@ -38,6 +38,8 @@ const publicApi = [
   "buildGlobalItemSet",
   "ReportStatus",
   "runScale",
+  "AlwaysHighest",
+  "AlwaysLowest",
 ];
 
 test("the package entry exports exactly the public API", () => {

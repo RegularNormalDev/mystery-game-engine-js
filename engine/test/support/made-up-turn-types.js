@@ -1,5 +1,5 @@
 // Made-up turn types, so the cases of turn do not depend on a real one
-// (prototype/deliverable4/interaction4/turn/turn).
+// (prototype/deliverable4/interaction5/turn/turn).
 import { GuessAction } from "../../src/action/guess.js";
 import { loseMainTurn, playMainAction } from "../../src/turn/main-turn.js";
 import { InvalidMove } from "./made-up-actions.js";
@@ -36,21 +36,15 @@ export const Together = Object.freeze({
  */
 export const Waiting = Object.freeze({
   positionsToAct: (match) => [match.currentPosition],
-  playMove: (match, partition, position, chosen, randomInteger) =>
-    playMainAction(match, partition, chosen, [2, 3, 1], randomInteger),
+  playMove: (match, partition, position, chosen) =>
+    playMainAction(match, partition, chosen, [2, 3, 1]),
   playOutOfTime: (match) => loseMainTurn(match),
-  nextTurn: (match, partition, randomInteger) => {
+  nextTurn: (match, partition) => {
     if (match.waitingGuess === null) {
       return match;
     }
     const chosen = { kind: GuessAction, move: match.waitingGuess };
     const atGuesser = { ...match, currentPosition: 2, waitingGuess: null };
-    return playMainAction(
-      atGuesser,
-      partition,
-      chosen,
-      [3, 1, 2],
-      randomInteger,
-    );
+    return playMainAction(atGuesser, partition, chosen, [3, 1, 2]);
   },
 });

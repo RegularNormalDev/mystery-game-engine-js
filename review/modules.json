@@ -2,19 +2,19 @@
   "modules": [
     {
       "name": "action",
-      "spec": "prototype/deliverable4/interaction4/action/action-pseudocode.md",
+      "spec": "prototype/deliverable4/interaction5/action/action-pseudocode.md",
       "engineTests": ["engine/test/action/action.test.js"],
       "clientEvidence": []
     },
     {
       "name": "guess",
-      "spec": "prototype/deliverable4/interaction4/action/guess-pseudocode.md",
+      "spec": "prototype/deliverable4/interaction5/action/guess-pseudocode.md",
       "engineTests": ["engine/test/action/guess.test.js"],
       "clientEvidence": []
     },
     {
       "name": "item-collection",
-      "spec": "prototype/deliverable4/interaction4/item/item-collection-pseudocode.md",
+      "spec": "prototype/deliverable4/interaction5/item/item-collection-pseudocode.md",
       "engineTests": ["engine/test/item/item-collection.test.js"],
       "clientEvidence": ["client/test/e2e/item-collection.spec.js"],
       "clientUnreachable": {
@@ -23,7 +23,7 @@
     },
     {
       "name": "final-answer",
-      "spec": "prototype/deliverable4/interaction4/action/final-answer-pseudocode.md",
+      "spec": "prototype/deliverable4/interaction5/action/final-answer-pseudocode.md",
       "engineTests": ["engine/test/action/final-answer.test.js"],
       "clientEvidence": ["client/test/e2e/final-answer.spec.js"],
       "clientUnreachable": {
@@ -41,7 +41,7 @@
     },
     {
       "name": "guessing-response",
-      "spec": "prototype/deliverable4/interaction4/action/guessing-response-pseudocode.md",
+      "spec": "prototype/deliverable4/interaction5/action/guessing-response-pseudocode.md",
       "engineTests": ["engine/test/action/guessing-response.test.js"],
       "clientEvidence": ["client/test/e2e/guessing-response.spec.js"],
       "clientUnreachable": {
@@ -59,70 +59,71 @@
     },
     {
       "name": "randomness",
-      "spec": "prototype/deliverable4/interaction4/randomness/randomness-pseudocode.md",
+      "spec": "prototype/deliverable4/interaction5/randomness/randomness-pseudocode.md",
       "engineTests": ["engine/test/randomness/randomness.test.js"],
       "clientEvidence": []
     },
     {
       "name": "match",
-      "spec": "prototype/deliverable4/interaction4/match/match-pseudocode.md",
+      "spec": "prototype/deliverable4/interaction5/match/match-pseudocode.md",
       "engineTests": ["engine/test/match/match.test.js"],
       "clientEvidence": []
     },
     {
       "name": "turn",
-      "spec": "prototype/deliverable4/interaction4/turn/turn-pseudocode.md",
+      "spec": "prototype/deliverable4/interaction5/turn/turn-pseudocode.md",
       "engineTests": ["engine/test/turn/turn.test.js"],
       "clientEvidence": []
     },
     {
       "name": "main-turn",
-      "spec": "prototype/deliverable4/interaction4/turn/main-turn-pseudocode.md",
+      "spec": "prototype/deliverable4/interaction5/turn/main-turn-pseudocode.md",
       "engineTests": ["engine/test/turn/main-turn.test.js"],
       "clientEvidence": []
     },
     {
       "name": "sequential-main-turn",
-      "spec": "prototype/deliverable4/interaction4/turn/sequential-main-turn-pseudocode.md",
+      "spec": "prototype/deliverable4/interaction5/turn/sequential-main-turn-pseudocode.md",
       "engineTests": ["engine/test/turn/sequential-main-turn.test.js"],
       "clientEvidence": []
     },
     {
       "name": "sub-turn",
-      "spec": "prototype/deliverable4/interaction4/turn/sub-turn-pseudocode.md",
+      "spec": "prototype/deliverable4/interaction5/turn/sub-turn-pseudocode.md",
       "engineTests": ["engine/test/turn/sub-turn.test.js"],
       "clientEvidence": []
     },
     {
       "name": "game-settings",
-      "spec": "prototype/deliverable4/interaction4/game/game-settings-pseudocode.md",
+      "spec": "prototype/deliverable4/interaction5/game/game-settings-pseudocode.md",
       "engineTests": ["engine/test/game/game-settings.test.js"],
       "clientEvidence": []
     },
     {
       "name": "game-session",
-      "spec": "prototype/deliverable4/interaction4/game/game-session-pseudocode.md",
+      "spec": "prototype/deliverable4/interaction5/game/game-session-pseudocode.md",
       "engineTests": [
         "engine/test/game/game-session.test.js",
-        "engine/test/game/game-session-bots.test.js"
+        "engine/test/game/game-session-bots.test.js",
+        "engine/test/game/game-session-copies.test.js"
       ],
       "clientEvidence": []
     },
     {
       "name": "item-distribution",
-      "spec": "prototype/deliverable4/interaction4/item/item-distribution-pseudocode.md",
+      "spec": "prototype/deliverable4/interaction5/item/item-distribution-pseudocode.md",
       "engineTests": ["engine/test/item/item-distribution.test.js"],
       "clientEvidence": []
     },
     {
       "name": "bot",
-      "spec": "prototype/deliverable4/interaction4/bot/bot-pseudocode.md",
+      "spec": "prototype/deliverable4/interaction5/bot/bot-pseudocode.md",
       "engineTests": ["engine/test/bot/bot.test.js"],
       "clientEvidence": []
     },
     {
       "name": "scale-run",
-      "spec": "prototype/deliverable4/interaction4/scale-run/scale-run-pseudocode.md",
+      "spec": "prototype/deliverable4/interaction5/scale-run/scale-run-pseudocode.md",
       "engineTests": ["engine/test/scale-run/scale-run.test.js"],
       "clientEvidence": []
     }
@@ -133,7 +134,7 @@
       "folders": ["engine/src", "client/src", "client/web"],
       "extensions": [".js", ".json", ".html"]
     },
-    "prototype": "prototype/deliverable4/interaction4"
+    "prototype": "prototype/deliverable4/interaction5"
   },
   "drift": {
     "index": "engine/src/index.js",

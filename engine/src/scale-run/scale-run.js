@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction4/scale-run
+// Spec: prototype/deliverable4/interaction5/scale-run
 // Only for testing: the same game, played once for each combination of sizes
 // (D107). It is one more client of game-session, like an app; only its report
 // looks inside the session, to have every set and every full outcome. No rule
@@ -21,7 +21,6 @@ import { isInvalid } from "../shared/verdict.js";
 /** @typedef {import("../item/item-distribution.js").SetSizes} SetSizes */
 /** @typedef {import("../match/match.js").Player} Player */
 /** @typedef {import("../match/match.js").PlayedTurn} PlayedTurn */
-/** @typedef {import("../randomness/randomness.js").RandomInteger} RandomInteger */
 /**
  * @typedef {object} SizesToTry Four lists; one game for each combination.
  * @property {(number | null)[]} globalSizes Null: the total follows the other sizes.
@@ -57,22 +56,24 @@ const NOW = 0;
 
 /**
  * Plays the game of these settings once for each combination of sizes. To try
- * a number of players, only the number of bots changes. A fixed randomInteger
- * makes the run reproducible.
+ * a number of players, only the number of bots changes. Every game starts
+ * with the seed of the run (D118), so the same run gives the same reports if
+ * clientMoveFor always chooses the same, and any game can be repeated on its
+ * own.
  *
  * @example
  * runScale(settings, { globalSizes: [null], finalAnswerSetSizes: [2],
- *   playerCounts: [2, 3], playerSetSizes: [2] }, clientMoveFor, randomInteger);
+ *   playerCounts: [2, 3], playerSetSizes: [2] }, clientMoveFor, 5);
  *
  * @param {GameSettings} settings
  * @param {SizesToTry} sizesToTry
  * @param {ClientMoveFor} clientMoveFor
- * @param {RandomInteger} randomInteger
+ * @param {unknown} seed The first random state of every game of the run.
  * @returns {GameReport[]} In the order of the lists, the first one outermost.
  */
-export function runScale(settings, sizesToTry, clientMoveFor, randomInteger) {
+export function runScale(settings, sizesToTry, clientMoveFor, seed) {
   return combinationsOf(sizesToTry).map((sizes) =>
-    runGame(sizedSettings(settings, sizes), clientMoveFor, randomInteger),
+    runGame(sizedSettings(settings, sizes), clientMoveFor, seed),
   );
 }
 
@@ -80,25 +81,25 @@ export function runScale(settings, sizesToTry, clientMoveFor, randomInteger) {
  * One game, played to its end. An invalid move of the client stops it there.
  *
  * @example
- * runGame(completeGame(["a"]), clientMoveFor, randomInteger).status; // "Completed"
+ * runGame(completeGame(["a"]), clientMoveFor, 5).status; // "Completed"
  *
  * @param {GameSettings} settings
  * @param {ClientMoveFor} clientMoveFor
- * @param {RandomInteger} randomInteger
+ * @param {unknown} seed The first random state of the game.
  * @returns {GameReport}
  */
-export function runGame(settings, clientMoveFor, randomInteger) {
-  const session = startGameSession(settings, NOW, randomInteger);
+export function runGame(settings, clientMoveFor, seed) {
+  const session = startGameSession(settings, NOW, seed);
   if (isInvalid(session)) {
     return invalidReport(settings, session.reason);
   }
   while (!isGameOver(session)) {
-    const answer = playClientTurn(session, clientMoveFor, randomInteger);
+    const answer = playClientTurn(session, clientMoveFor);
     if (isInvalid(answer)) {
       return invalidReport(settings, answer.reason);
     }
   }
-  return completedReport(session, randomInteger);
+  return completedReport(session);
 }
 
 /**
@@ -129,23 +130,21 @@ export function invalidReport(settings, reason) {
  *
  * @param {GameSession} session
  * @param {ClientMoveFor} clientMoveFor
- * @param {RandomInteger} randomInteger
  * @returns {SessionView | import("../shared/verdict.js").Invalid}
  */
-function playClientTurn(session, clientMoveFor, randomInteger) {
+function playClientTurn(session, clientMoveFor) {
   const [position] = positionsToActIn(session);
   const { playerId } = session.seats.find((seat) => seat.position === position);
-  const view = viewFor(session, playerId, NOW, randomInteger);
+  const view = viewFor(session, playerId, NOW);
   const move = clientMoveFor(view, copyOf(session.partition));
-  return sendMove(session, playerId, move, NOW, randomInteger);
+  return sendMove(session, playerId, move, NOW);
 }
 
 /**
  * @param {GameSession} session
- * @param {RandomInteger} randomInteger
  * @returns {GameReport}
  */
-function completedReport(session, randomInteger) {
+function completedReport(session) {
   const { settings, partition, match } = session;
   return {
     sizes: setSizesOf(settings),
@@ -155,7 +154,7 @@ function completedReport(session, randomInteger) {
     playedTurns: copyOf(match.playedTurns),
     players: copyOf(match.players),
     views: settings.playerIds.map((playerId) =>
-      viewFor(session, playerId, NOW, randomInteger),
+      viewFor(session, playerId, NOW),
     ),
   };
 }
