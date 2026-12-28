@@ -2,7 +2,16 @@
 
 ## Project purpose
 
-This repository implements, in JavaScript, the game specified as pseudocode in `prototype/`.
+This repository implements, in TypeScript, the game specified as pseudocode in `prototype/`.
+
+## Migration to TypeScript
+
+The code was written in JavaScript and is moving to TypeScript. **This section describes the transition; delete it when the last file is converted.**
+
+- The rules in these `CLAUDE.md` files are the target. The code is still JavaScript: a `.js` file keeps its JSDoc types, which ESLint requires, until it is converted.
+- Paths and commands in these files name what exists today, so they end in `.js`. Update them in the commit that converts the file.
+- Not set up yet: `tsconfig.json`, the type check (`tsc --noEmit`) in the hooks and CI, and TypeScript in ESLint, jscpd, `lint-staged`, the test scripts and the review scripts. Until then nothing checks types, so do not add `.ts` files before that tooling.
+- Converting a file changes its types, not its behaviour: the same names, the same rules, and the same test cases pass.
 
 ## Layout
 
@@ -37,7 +46,7 @@ Implement a delivery one interaction at a time, in order. Start only when the us
 - **TDD**: write the test for a behaviour before the behaviour.
 - **DDD**: use the prototype's ubiquitous language, and keep the domain separate from I/O and presentation.
 - **XP**: small steps, the simplest design that passes the tests, refactor when the design shows friction.
-- **Functional core, imperative shell**: the rules are pure functions over plain records. They receive what they need, return the result, and change nothing they receive. Only the stateful shell around them holds state: `GameSession`. The client and `scale-run` play through it. See `engine/CLAUDE.md`.
+- **Functional core, imperative shell**: the rules are pure functions over plain records. They receive what they need, return the result, and change nothing they receive, and their `readonly` types say so. Only the stateful shell around them holds state: `GameSession`. The client and `scale-run` play through it. See `engine/CLAUDE.md`.
 
 ## Quality checks
 

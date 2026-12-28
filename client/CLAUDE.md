@@ -8,7 +8,10 @@ A command line client of the engine, to test it by hand and automatically. The p
 
 - Use the engine **only through its package API**: `import { … } from "mystery-game-engine"`. Never import files from `engine/src/`; the engine's `exports` field blocks it anyway.
 - Hold no game rules. Sizes, answers, outcomes and winners come from the engine. If a rule is missing, it belongs in the prototype first, then in `engine/`.
-- Follow the code style, comments, tests and formatting rules of `engine/CLAUDE.md`.
+- Follow the code style, types, comments, tests and formatting rules of `engine/CLAUDE.md`. The client is in TypeScript too; the root `CLAUDE.md` says how far the move from JavaScript is.
+- The client is a shell: it reads input, calls the engine and prints. Keep what decides or formats in pure functions that return a value, and leave reading, printing, time and randomness to the edges (`shared/terminal/`, `clock`, `seed`, `web/server.js`), passed in as parameters.
+- What comes from outside is not typed yet: a typed line and an option are a `string`, an environment value is `string | undefined`, and parsed JSON is `unknown`. Read it once, at the edge, into a typed value, or refuse it; never cast it with `as`. This checks only the form: whether a size or a move is allowed is the engine's answer.
+- Use the engine's own types, with `import type { … } from "mystery-game-engine"`. Never declare a copy of one.
 - User-facing output is plain text on stdout. Debugging logs are structured JSON on stderr (`--debug`), and the web server logs JSON lines.
 
 ## Layout
