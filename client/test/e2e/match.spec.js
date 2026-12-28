@@ -1,0 +1,78 @@
+// Evidence that the engine's match cases hold from the client side: what a
+// player sees of the match, read from the client's own view. Each test is a
+// story: one or more games of play-match (or play-final-answer) that show
+// several cases, named by all their IDs, with the output attached. The sizes
+// are those of the spec: 10 items, a Final Answer Set of 2, 3 players with 2.
+//
+// Not reachable from a client, and covered by the engine tests: O1 to O4
+// (positions under the fixed random states, and their statistics), F9 to F11,
+// W3, W4, U8 and U9 (internal functions), V6 (two deals that differ in one
+// Player Set), V7 and V18 (copies), V9 and V14 (made-up actions), V12 (only
+// the animated terminal shows who acted before you), V19 (the random state)
+// and P1 to P17 (asserts that a correct game never breaks).
+import { expect, test } from "@playwright/test";
+
+import {
+  dealOf,
+  playGames,
+  playOnTheClock,
+  specMatch,
+  specSizes,
+} from "./games.js";
+
+const P = specSizes();
+const match = (seed, position) => specMatch(seed, position);
+
+test.describe("match: views", () => {
+  test("F1 F12 V1 V10 V17 a new match: your seat, your set, and the main actions", async () => {
+    const [complete, finalAnswers] = await playGames([
+      { args: match("7", "1") },
+      {
+        args: ["play-final-answer", "--seed", "7", ...P, "--position", "1"],
+      },
+    ]);
+    expect(complete).toContain("You are player 1 of 3.");
+    expect(complete).toContain("Your Player Set: ");
+    expect(complete).toContain("Your turn (guess <items>, or answer <items>)");
+    expect(finalAnswers).toContain("Your final answer");
+    expect(finalAnswers).not.toContain("guess <items>");
+  });
+
+  test("V2 V11 V13 V15 V16 a guess, seen while it is answered and after", async () => {
+    // Seed 1: player 1 guesses 2 4; player 2 holds neither, player 3 holds 4.
+    const [skipOnly, mayShow] = await playGames([
+      { args: match("1", "2"), input: "3\nskip\n" },
+      { args: match("1", "3"), input: "4\n" },
+    ]);
+    expect(skipOnly).toContain("Player 1 guesses 2 4. You have to respond.");
+    expect(skipOnly).toContain(
+      "Invalid move: no matching item: the response must be Skip. Try again.",
+    );
+    expect(skipOnly).toMatch(
+      /^Player 1 guesses 2 4: player 2 skips, player 3 shows an item$/m,
+    );
+    expect(mayShow).toMatch(/^Player 1 guesses 2 4: .*player 3 shows 4$/m);
+  });
+
+  test("V3 V4 V5 a Final Answer, seen by every player", async () => {
+    const { finalAnswerSet, held } = await dealOf(match("7", "1"));
+    const [lost, won] = await playGames([
+      { args: match("7", "1"), input: `answer ${held[1].join(" ")}\n` },
+      { args: match("7", "1"), input: `answer ${finalAnswerSet.join(" ")}\n` },
+    ]);
+    expect(lost).toMatch(/^Player 1 answers [\d ]+: Lost$/m);
+    expect(lost).toMatch(/^Player 2 answers [\d ]+: Lost$/m);
+    const set = `Final Answer Set: ${finalAnswerSet.join(" ")}`;
+    expect(lost.indexOf(set)).toBeGreaterThan(lost.indexOf("Player 2 answers"));
+    expect(won).toContain(set);
+  });
+
+  test("V8 a lost turn is seen by every player", async () => {
+    const stdout = await playOnTheClock(
+      [...match("7", "1"), "--turn-time", "1"],
+      [{ after: "You have 1 seconds.", wait: 2000, line: "guess 1 2" }],
+    );
+    expect(stdout).toContain("Player 1 ran out of time and lost the turn.");
+    expect(stdout).toMatch(/^Player 2 (guesses|answers) /m);
+  });
+});

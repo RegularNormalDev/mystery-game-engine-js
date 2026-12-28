@@ -18,7 +18,16 @@ export default defineConfig({
   projects: [
     {
       name: "cli",
-      testMatch: ["cli.spec.js", "web-server.spec.js", "guess.spec.js"],
+      testMatch: [
+        "cli.spec.js",
+        "web-server.spec.js",
+        "guess.spec.js",
+        "game-settings.spec.js",
+        "game-session.spec.js",
+        "match.spec.js",
+        "turn.spec.js",
+        "sequential-main-turn.spec.js",
+      ],
     },
     {
       name: "web-terminal",

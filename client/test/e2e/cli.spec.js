@@ -114,43 +114,6 @@ test.describe("scale", () => {
   });
 });
 
-test.describe("the complete game", () => {
-  test("--position chooses the client's seat", async () => {
-    const { stdout } = await runCli([
-      "play-match",
-      "--position",
-      "2",
-      "--seed",
-      "7",
-    ]);
-    expect(stdout).toContain("You are player 2 of 4.");
-  });
-
-  test("settings prints every block and whether the engine accepts them", async () => {
-    const { stdout, code } = await runCli(["settings", "--turn-time", "fast"]);
-    expect(stdout).toContain("Your position: random");
-    expect(stdout).toContain(
-      "Time limits: main turn fast · 30 seconds, response fast · 30 seconds",
-    );
-    expect(stdout).toContain("Settings: valid");
-    expect(code).toBe(0);
-  });
-
-  test("settings the engine refuses give its reason, and exit code 1", async () => {
-    const { stdout, code } = await runCli([
-      "settings",
-      "--players",
-      "3",
-      "--position",
-      "4",
-    ]);
-    expect(stdout).toContain(
-      "Cannot play: a position goes from 1 to the number of players",
-    );
-    expect(code).toBe(1);
-  });
-});
-
 test.describe("usage errors", () => {
   test("an unknown answer exits with code 2", async () => {
     const { stderr, code } = await scenario("--answer", "lucky");

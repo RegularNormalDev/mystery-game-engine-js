@@ -1,0 +1,154 @@
+// Evidence that the engine's game-session cases hold from the client side.
+// Every play-* command is one GameSession, so each test is a story: one or
+// more games that show several cases, named by all their IDs, with the output
+// attached. The sizes are those of the spec: 10 items, a Final Answer Set of
+// 2, 3 players holding 2 each.
+//
+// Not reachable from a client, and covered by the engine tests: S2 (the fixed
+// random states), S3 (a client cannot change the settings of a running game),
+// S4 (positionOfPlayer), S7, B6 to B8 (200 games each), M5, G10, I7 and I8
+// (made-up actions), V4, V7 and C1 to C3 (copies, and the random state in a
+// view), B3, B4 and B5 (no option for a limit of main turns), T4, T6 and T9
+// (exact times a real clock cannot hit), V2 (only the animated terminal shows
+// who acted before you), G6 to G8 and G11 to G13 (tutorial settings the client
+// does not offer), B1 and B9 (they need a bot to answer at a given moment),
+// I2 and I5 (the client only sends a move when it is its own player's turn).
+import { expect, test } from "@playwright/test";
+
+import {
+  dealOf,
+  playGame,
+  playGames,
+  playOnTheClock,
+  specMatch,
+} from "./games.js";
+import { countLines } from "./run-cli.js";
+
+const match = (seed, position) => specMatch(seed, position);
+
+test.describe("game-session: start", () => {
+  test("S1 S5 S6 T8 I1 I9 a session starts from the seed, at the chosen position", async () => {
+    const [first, again, badSeed, alone] = await playGames([
+      { args: match("7", "2") },
+      { args: match("7", "2") },
+      { args: match("0", "2") },
+      { args: [...match("7", "1"), "--players", "1"] },
+    ]);
+    expect(first).not.toContain("You have");
+    expect(alone).toContain("Cannot play: at least 2 players are needed");
+    expect(first).toContain("You are player 2 of 3.");
+    expect(first).toContain("Your Player Set: ");
+    expect(first).toContain("Shown to you: nothing yet");
+    expect(again).toBe(first);
+    expect(badSeed).toContain(
+      "Cannot play: the seed must be a whole number from 1 to 2147483646",
+    );
+  });
+
+  test("M6 I3 invalid moves first change nothing: the same game follows", async () => {
+    const valid = "guess 1 2\nskip\nskip\n";
+    const [direct, refusedFirst] = await playGames([
+      { args: match("7", "1"), input: valid },
+      { args: match("7", "1"), input: `guess\nguess 3 99\n${valid}` },
+    ]);
+    const turns = (stdout) =>
+      stdout.split("\n").filter((line) => line.startsWith("Player "));
+    expect(refusedFirst).toContain(
+      "Invalid move: item is not in the global item set. Try again.",
+    );
+    expect(turns(refusedFirst)).toEqual(turns(direct));
+  });
+});
+
+test.describe("game-session: moves and views", () => {
+  test("M1 M2 V1 V3 I4 a guess, and what each player sees of it", async () => {
+    // Seed 1: player 1 guesses 2 4; player 2 holds neither, player 3 holds 4.
+    const [second, third] = await playGames([
+      { args: match("1", "2"), input: "3\nskip\n" },
+      { args: match("1", "3"), input: "4\n" },
+    ]);
+    expect(second).toContain("Player 1 guesses 2 4. You have to respond.");
+    expect(second).toContain(
+      "Invalid move: no matching item: the response must be Skip. Try again.",
+    );
+    expect(second).toMatch(
+      /^Player 1 guesses 2 4: player 2 skips, player 3 shows an item$/m,
+    );
+    expect(third).toMatch(
+      /^Player 1 guesses 2 4: player 2 skips, player 3 shows 4$/m,
+    );
+  });
+
+  test("M3 M4 B2 V5 I6 a Final Answer ends the game, and nobody moves after it", async () => {
+    const { finalAnswerSet, held } = await dealOf(match("7", "1"));
+    const [won, lost] = await playGames([
+      { args: match("7", "1"), input: `answer ${finalAnswerSet.join(" ")}\n` },
+      { args: match("7", "1"), input: `answer ${held[1].join(" ")}\n` },
+    ]);
+    expect(won).toMatch(/^Player 1 answers [\d ]+: Won$/m);
+    expect(won).toContain("Winner: player 1");
+    expect(lost).toMatch(/^Player 1 answers [\d ]+: Lost$/m);
+    expect(lost).toMatch(/^Winner: player [23]$/m);
+    for (const stdout of [won, lost]) {
+      expect(countLines(stdout, /Your turn/)).toBe(1);
+      expect(stdout).not.toContain("Player 2 set:");
+    }
+  });
+});
+
+test.describe("game-session: tutorials", () => {
+  test("G1 G2 G3 V6 the guess tutorial, in the smallest game, shows every set at the end", async () => {
+    const smallest = [
+      ...["play-guess", "--seed", "7", "--players", "2"],
+      ...["--player-set", "1", "--final-answer-set", "1", "--global", "3"],
+    ];
+    const { finalAnswerSet, held } = await dealOf(smallest);
+    const [shown, skipped] = await playGames([
+      { args: smallest, input: `${held[2][0]}\n` },
+      { args: smallest, input: `${finalAnswerSet[0]}\n` },
+    ]);
+    expect(shown).toContain("You are player 1 of 2.");
+    expect(shown).toContain(`Player 2 shows ${held[2][0]}`);
+    expect(shown).toContain(`Player 2 set: ${held[2][0]}`);
+    expect(skipped).toContain("Shown: nothing, every player skipped");
+    expect(skipped).not.toContain("Winner");
+  });
+
+  test("G4 G5 G9 in the guessing response tutorial the bot guesses first", async () => {
+    const stdout = await playGame(
+      ["play-guessing-response", "--seed", "7", "--players", "4"],
+      "skip\n",
+    );
+    expect(stdout).toContain("You are player 2 of 4.");
+    expect(stdout.indexOf("Guess: ")).toBeLessThan(
+      stdout.indexOf("Your response"),
+    );
+    expect(stdout).toContain("Player 3 skips\nPlayer 4 skips");
+    expect(stdout).toContain("Final Answer Set: ");
+  });
+});
+
+test.describe("game-session: time", () => {
+  test("T1 T2 T3 T5 T7 the time limits, on the real clock", async () => {
+    // Seed 12: player 1 guesses 6 2, and player 2 holds 2.
+    const late = await playOnTheClock(
+      [...match("7", "1"), "--turn-time", "1"],
+      [{ after: "You have 1 seconds.", wait: 2000, line: "guess 1 2" }],
+    );
+    expect(late).toContain("You have 1 seconds.");
+    expect(late).toContain(
+      "Time is up: your move came too late and was not sent.",
+    );
+    expect(late).toContain("Player 1 ran out of time and lost the turn.");
+    const answered = await playOnTheClock(
+      [...match("12", "2"), "--response-time", "1"],
+      [{ after: "You have 1 seconds.", wait: 2000, line: "skip" }],
+    );
+    expect(answered).toMatch(/^Player 1 guesses 6 2: player 2 shows 2$/m);
+    const inTime = await playOnTheClock(
+      [...match("7", "1"), "--turn-time", "30"],
+      [{ after: "You have 30 seconds.", wait: 0, line: "guess 1 2" }],
+    );
+    expect(inTime).toMatch(/^Player 1 guesses 1 2: /m);
+  });
+});

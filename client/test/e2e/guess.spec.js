@@ -21,6 +21,7 @@
 import { expect, test } from "@playwright/test";
 
 import { attachOutput } from "./evidence.js";
+import { dealOf as dealOfGame, playGame } from "./games.js";
 import { countLines, runCli } from "./run-cli.js";
 
 const SEED = "7";
@@ -36,13 +37,6 @@ const S = sizes(2, 1, 3, 1);
 const ELIMINATED = "answer 1 2\n";
 
 /**
- * @typedef {object} Deal
- * @property {number[]} finalAnswerSet
- * @property {number[][]} held The Player Set of each position, from index 1.
- * @property {number[]} remaining
- */
-
-/**
  * @param {string} command play-guess or play-match.
  * @param {string[]} settings
  * @param {string} input Typed lines, each ending with a newline.
@@ -50,7 +44,7 @@ const ELIMINATED = "answer 1 2\n";
  * @returns {Promise<{ stdout: string, stderr: string }>}
  */
 function play(command, settings, input, seed = SEED) {
-  const args = [command, "--seed", seed, ...settings, "--debug"];
+  const args = [command, "--seed", seed, ...settings];
   return runCli(
     command === "play-match" ? [...args, "--position", "1"] : args,
     input,
@@ -58,26 +52,11 @@ function play(command, settings, input, seed = SEED) {
 }
 
 /**
- * The items the game of these settings deals, from its play.start line.
- *
  * @param {string[]} settings
- * @returns {Promise<Deal>}
+ * @returns {Promise<import("./games.js").Deal>}
  */
-async function dealOf(settings) {
-  const { stderr } = await play("play-guess", settings, "");
-  const start = stderr
-    .split("\n")
-    .filter(Boolean)
-    .map((text) => JSON.parse(text))
-    .find(({ event }) => event === "play.start");
-  const itemsOf = (kind) =>
-    start.subsets.filter((subset) => subset.kind === kind);
-  const held = [];
-  for (const { items, ownerPosition } of itemsOf("PlayerSet")) {
-    held[ownerPosition] = items;
-  }
-  const [{ items: finalAnswerSet }] = itemsOf("FinalAnswerSet");
-  return { finalAnswerSet, held, remaining: start.remainingItemSet };
+function dealOf(settings) {
+  return dealOfGame(["play-guess", "--seed", SEED, ...settings]);
 }
 
 /**
@@ -107,11 +86,8 @@ async function guessAndAttach(command, settings, guess) {
  * @param {string} input
  * @returns {Promise<string>}
  */
-async function fixedGame(seed, settings, input) {
-  const args = ["play-match", "--seed", seed, ...settings];
-  const { stdout } = await runCli(args, input);
-  await attachOutput(stdout);
-  return stdout;
+function fixedGame(seed, settings, input) {
+  return playGame(["play-match", "--seed", seed, ...settings], input);
 }
 
 const line = (text) => new RegExp(`^${text}$`, "m");

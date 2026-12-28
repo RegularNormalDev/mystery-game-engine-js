@@ -1,0 +1,123 @@
+// Evidence that the engine's game-settings cases hold from the client side.
+// Each test is a story: one or more `settings` commands (or tutorial games)
+// that show several cases, named by all their IDs. `settings` prints every
+// block of the game play-match would play, then the engine's verdict.
+//
+// Not reachable from a client, and covered by the engine tests: C1 to C3 and
+// C6 (the client always gives a Global Item Set size, so the engine never
+// works it out), I3 (the client is one player ID), V3, V4, V7 and I5 to I8
+// (made-up main actions), V8, V10, I11, I13 and I14 (positions chosen for
+// several players of the client), V11 and I16 (no option for a limit of main
+// turns) and I10 (no option for the turn type).
+import { expect, test } from "@playwright/test";
+
+import { playGames } from "./games.js";
+
+const settings = (...args) => ({ args: ["settings", ...args] });
+const VALID = "Settings: valid";
+
+test.describe("game-settings: settings", () => {
+  test("C5 V5 the blocks of the complete game, and its time limits", async () => {
+    const [blocks, limits] = await playGames([
+      settings(),
+      settings("--turn-time", "30", "--response-time", "10"),
+    ]);
+    for (const line of [
+      "Your position: random",
+      "Main actions: guess, final answer",
+      "Time limits: none",
+      "Main turns: no limit",
+      "Sets shown at the end: no",
+      VALID,
+    ]) {
+      expect(blocks).toContain(line);
+    }
+    expect(limits).toContain(
+      "Time limits: main turn fast · 30 seconds, response 10 seconds",
+    );
+    expect(limits).toContain(VALID);
+  });
+
+  test("C4 C7 V1 V9 V12 the sizes and the numbers of players the engine accepts", async () => {
+    const players = [2, 3, 4, 5, 6, 7, 8].map((count) =>
+      settings("--players", String(count), "--global", "20"),
+    );
+    const outputs = await playGames([
+      ...players,
+      settings(...smallest()),
+      settings(...everyItemDealt()),
+      {
+        args: ["play-match", "--seed", "7", "--position", "1", ...withSpare()],
+      },
+    ]);
+    const welcome = outputs.pop();
+    for (const stdout of outputs) {
+      expect(stdout).toContain(VALID);
+    }
+    expect(outputs[6]).toContain("Players: 8, you and 7 bots");
+    expect(welcome).toContain("The 4 left over form the Remaining Item Set");
+  });
+
+  test("I1 I2 I4 I9 I12 I15 settings the engine refuses give its reason", async () => {
+    const refused = [
+      [["--players", "1"], "at least 2 players are needed"],
+      [["--players", "9"], "at most 8 players can play"],
+      [
+        ["--players", "4", "--player-set", "2"],
+        "not enough items for every set",
+      ],
+      [["--turn-time", "0"], "a time limit must be more than 0"],
+      [["--players", "0"], "the number of bots must be 0 or more"],
+      [
+        ["--players", "3", "--position", "4"],
+        "a position goes from 1 to the number of players",
+      ],
+    ];
+    const outputs = await playGames(refused.map(([args]) => settings(...args)));
+    refused.forEach(([, reason], index) => {
+      expect(outputs[index]).toContain(`Cannot play: ${reason}`);
+    });
+  });
+});
+
+test.describe("game-settings: tutorials", () => {
+  test("V2 V6 a game of only Final Answers, and the guess tutorial, are valid", async () => {
+    const [finalAnswers, guess] = await playGames([
+      { args: ["play-final-answer", "--seed", "7"], input: "4 5 6\n" },
+      { args: ["play-guess", "--seed", "7"], input: "1 2 3\n" },
+    ]);
+    expect(finalAnswers).toMatch(/^Winner: player \d$/m);
+    expect(guess).toMatch(/^Shown: /m);
+    expect(guess).not.toContain("Cannot play");
+  });
+});
+
+/** @returns {string[]} 2 players, 1 item each, a Final Answer Set of 1, 3 items. */
+function smallest() {
+  return sizes(2, 1, 1, 3);
+}
+
+/** @returns {string[]} A Final Answer Set of 4 and 1 item each: nothing left over. */
+function everyItemDealt() {
+  return sizes(2, 1, 4, 6);
+}
+
+/** @returns {string[]} 4 players with 2 items, a Final Answer Set of 3, 15 items. */
+function withSpare() {
+  return sizes(4, 2, 3, 15);
+}
+
+/**
+ * @param {number} players
+ * @param {number} playerSet
+ * @param {number} finalAnswerSet
+ * @param {number} global
+ * @returns {string[]}
+ */
+function sizes(players, playerSet, finalAnswerSet, global) {
+  return [
+    ...["--players", String(players), "--player-set", String(playerSet)],
+    ...["--final-answer-set", String(finalAnswerSet)],
+    ...["--global", String(global)],
+  ];
+}
