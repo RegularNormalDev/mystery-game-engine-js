@@ -14,8 +14,8 @@ export {
   viewFor,
 } from "./game/game-session.js";
 export { createTimeLimits } from "./turn/turn.js";
-export { PlayerStatus } from "./shared/player-status.js";
-export { isInvalid } from "./shared/verdict.js";
+export { PlayerStatus } from "./shared/player-status.ts";
+export { isInvalid } from "./shared/verdict.ts";
 
 // The main actions a game can have, what a player sends, and what they see.
 export {
@@ -48,13 +48,13 @@ export {
   createSubset,
   findSubset,
   partitionItemSet,
-} from "./item/item-collection.js";
-export { buildGlobalItemSet } from "./item/item-distribution.js";
+} from "./item/item-collection.ts";
+export { buildGlobalItemSet } from "./item/item-distribution.ts";
 
 // Only for testing: the same game, played with many sizes (D107), and the two
 // fixed random states, which a test can give as the seed (D116).
 export { ReportStatus, runScale } from "./scale-run/scale-run.js";
-export { AlwaysHighest, AlwaysLowest } from "./randomness/randomness.js";
+export { AlwaysHighest, AlwaysLowest } from "./randomness/randomness.ts";
 
 // The seed a client gives startGameSession, checked before the game starts.
-export { validateSeed } from "./randomness/randomness.js";
+export { validateSeed } from "./randomness/randomness.ts";

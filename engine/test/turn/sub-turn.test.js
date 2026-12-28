@@ -13,9 +13,9 @@ import {
   startSubTurn,
 } from "../../src/turn/sub-turn.js";
 import { Ask, InvalidMove } from "../support/made-up-actions.js";
-import { partitionOf, tenItems } from "../support/partitions.js";
-import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
-import { copyOf } from "../../src/shared/copy.js";
+import { partitionOf, tenItems } from "../support/partitions.ts";
+import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
+import { copyOf } from "../../src/shared/copy.ts";
 
 const P = partitionOf(tenItems, [1, 2], [3, 4], [5, 6], [7, 8], [9, 10]);
 const ask = startMainAction(Ask, 1, false);

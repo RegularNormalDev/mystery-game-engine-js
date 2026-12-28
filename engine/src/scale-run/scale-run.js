@@ -11,14 +11,14 @@ import {
   viewFor,
 } from "../game/game-session.js";
 import { setSizesOf } from "../game/game-settings.js";
-import { copyOf } from "../shared/copy.js";
-import { isInvalid } from "../shared/verdict.js";
+import { copyOf } from "../shared/copy.ts";
+import { isInvalid } from "../shared/verdict.ts";
 
 /** @typedef {import("../game/game-session.js").GameSession} GameSession */
 /** @typedef {import("../game/game-session.js").SessionView} SessionView */
 /** @typedef {import("../game/game-settings.js").GameSettings} GameSettings */
-/** @typedef {import("../item/item-collection.js").Partition} Partition */
-/** @typedef {import("../item/item-distribution.js").SetSizes} SetSizes */
+/** @typedef {import("../item/item-collection.ts").Partition} Partition */
+/** @typedef {import("../item/item-distribution.ts").SetSizes} SetSizes */
 /** @typedef {import("../match/match.js").Player} Player */
 /** @typedef {import("../match/match.js").PlayedTurn} PlayedTurn */
 /**
@@ -130,7 +130,7 @@ export function invalidReport(settings, reason) {
  *
  * @param {GameSession} session
  * @param {ClientMoveFor} clientMoveFor
- * @returns {SessionView | import("../shared/verdict.js").Invalid}
+ * @returns {SessionView | import("../shared/verdict.ts").Invalid}
  */
 function playClientTurn(session, clientMoveFor) {
   const [position] = positionsToActIn(session);
@@ -161,7 +161,7 @@ function completedReport(session) {
 
 /**
  * @param {GameSettings} settings
- * @param {import("../item/item-distribution.js").SetSizes} sizes
+ * @param {import("../item/item-distribution.ts").SetSizes} sizes
  * @returns {GameSettings} A copy with these sizes.
  */
 function sizedSettings(settings, sizes) {

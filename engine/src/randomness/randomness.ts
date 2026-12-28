@@ -1,29 +1,30 @@
 // Spec: prototype/deliverable4/interaction5/randomness
-import { hasDuplicate } from "../item/item-collection.js";
-import { VALID, invalid } from "../shared/verdict.js";
-
-/** @typedef {import("../item/item-collection.js").Item} Item */
+import { hasDuplicate } from "../item/item-collection.ts";
+import { entryAt } from "../shared/entry-at.ts";
+import { VALID, invalid, isInvalid } from "../shared/verdict.ts";
+import type { Item } from "../item/item-collection.ts";
+import type { Check, Invalid } from "../shared/verdict.ts";
 
 /**
  * The random state: what the next random choice comes from. A whole number
  * from 1 to 2147483646, or one of the two fixed ones for tests. It is plain
  * data, so a match that keeps it can be copied, and later written down (D111).
- *
- * @typedef {number | typeof AlwaysLowest | typeof AlwaysHighest} RandomState
  */
+export type RandomState = number | typeof AlwaysLowest | typeof AlwaysHighest;
 
 /**
  * What a random choice chose, and the next random state, for whoever makes the
  * next choice. The old random state would give the same number again.
- *
- * @template T
- * @typedef {{ chosen: T, randomState: RandomState }} RandomChoice
  */
+export type RandomChoice<T> = {
+  readonly chosen: T;
+  readonly randomState: RandomState;
+};
 
 /** For tests: always the lowest number, and the next random state is this one (D116). */
-export const AlwaysLowest = "AlwaysLowest";
+export const AlwaysLowest = "AlwaysLowest" as const;
 /** For tests: always the highest number, and the next random state is this one (D116). */
-export const AlwaysHighest = "AlwaysHighest";
+export const AlwaysHighest = "AlwaysHighest" as const;
 
 // The "minimal standard" generator, a rule of the Engine and not of each
 // language, so the same seed gives the same game everywhere (D113). The largest
@@ -37,18 +38,30 @@ const RandomModulus = 2147483647;
  *
  * @example
  * validateSeed(0).reason; // "the seed must be a whole number from 1 to 2147483646"
- *
- * @param {unknown} seed
- * @returns {import("../shared/verdict.js").Check}
  */
-export function validateSeed(seed) {
+export function validateSeed(seed: unknown): Check {
+  const randomState = randomStateFrom(seed);
+  return isInvalid(randomState) ? randomState : VALID;
+}
+
+/**
+ * What the client gave as the seed, as the first random state of a game.
+ *
+ * @example
+ * randomStateFrom(5); // 5
+ */
+export function randomStateFrom(seed: unknown): RandomState | Invalid {
   if (seed === AlwaysLowest || seed === AlwaysHighest) {
-    return VALID;
+    return seed;
   }
-  if (!Number.isInteger(seed) || seed < 1 || seed >= RandomModulus) {
-    return invalid("the seed must be a whole number from 1 to 2147483646");
+  if (typeof seed === "number" && isWholeSeed(seed)) {
+    return seed;
   }
-  return VALID;
+  return invalid("the seed must be a whole number from 1 to 2147483646");
+}
+
+function isWholeSeed(seed: number): boolean {
+  return Number.isInteger(seed) && seed >= 1 && seed < RandomModulus;
 }
 
 /**
@@ -59,13 +72,14 @@ export function validateSeed(seed) {
  * @example
  * nextRandomInteger(1, 10, 1); // { chosen: 2, randomState: 48271 }
  *
- * @param {number} low
- * @param {number} high At least low.
- * @param {RandomState} randomState
- * @returns {RandomChoice<number>}
+ * @param high At least low.
  * @throws {Error} When low is higher than high.
  */
-export function nextRandomInteger(low, high, randomState) {
+export function nextRandomInteger(
+  low: number,
+  high: number,
+  randomState: RandomState,
+): RandomChoice<number> {
   if (low > high) {
     throw new Error(
       `precondition failed: low <= high: expected a range, got ${low} to ${high}`,
@@ -89,13 +103,15 @@ export function nextRandomInteger(low, high, randomState) {
  * @example
  * pickRandomItems([1, 3, 9], 2, AlwaysLowest).chosen; // [1, 3]
  *
- * @param {Item[]} itemSet At least 2 items, no duplicates.
- * @param {number} count From 1 to one less than the size of the set.
- * @param {RandomState} randomState
- * @returns {RandomChoice<Item[]> | import("../shared/verdict.js").Invalid}
+ * @param itemSet At least 2 items, no duplicates.
+ * @param count From 1 to one less than the size of the set.
  * @throws {Error} With fewer than 2 items or a duplicate.
  */
-export function pickRandomItems(itemSet, count, randomState) {
+export function pickRandomItems(
+  itemSet: readonly Item[],
+  count: number,
+  randomState: RandomState,
+): RandomChoice<readonly Item[]> | Invalid {
   assertItemSet(itemSet);
 
   if (count < 1) {
@@ -113,13 +129,11 @@ export function pickRandomItems(itemSet, count, randomState) {
  *
  * @example
  * randomOrderOf([1, 2, 3], AlwaysHighest).chosen; // [3, 1, 2]
- *
- * @template T
- * @param {T[]} list
- * @param {RandomState} randomState
- * @returns {RandomChoice<T[]>}
  */
-export function randomOrderOf(list, randomState) {
+export function randomOrderOf<T>(
+  list: readonly T[],
+  randomState: RandomState,
+): RandomChoice<readonly T[]> {
   return drawOneByOne(list, list.length, randomState);
 }
 
@@ -130,20 +144,22 @@ export function randomOrderOf(list, randomState) {
  * @example
  * pickOneOf(["a", "b", "c"], AlwaysLowest).chosen; // "a"
  *
- * @template T
- * @param {T[]} list
- * @param {RandomState} randomState
- * @returns {RandomChoice<T>}
  * @throws {Error} For an empty list: there is nothing to pick.
  */
-export function pickOneOf(list, randomState) {
+export function pickOneOf<T>(
+  list: readonly T[],
+  randomState: RandomState,
+): RandomChoice<T> {
   if (list.length === 0) {
     throw new Error(
       "precondition failed: list is not empty: expected at least one entry, got []",
     );
   }
   const place = nextRandomInteger(0, list.length - 1, randomState);
-  return { chosen: list[place.chosen], randomState: place.randomState };
+  return {
+    chosen: entryAt(list, place.chosen),
+    randomState: place.randomState,
+  };
 }
 
 /**
@@ -153,12 +169,13 @@ export function pickOneOf(list, randomState) {
  * @example
  * isOneTimeIn(5, AlwaysLowest).chosen; // true
  *
- * @param {number} count At least 1.
- * @param {RandomState} randomState
- * @returns {RandomChoice<boolean>}
+ * @param count At least 1.
  * @throws {Error} With a count below 1.
  */
-export function isOneTimeIn(count, randomState) {
+export function isOneTimeIn(
+  count: number,
+  randomState: RandomState,
+): RandomChoice<boolean> {
   if (count < 1) {
     throw new Error(
       `precondition failed: count >= 1: expected a count of 1 or more, got ${count}`,
@@ -172,10 +189,9 @@ export function isOneTimeIn(count, randomState) {
  * Its own minimum, one item to pick and one to leave: while the sets are distributed, fewer
  * items than a Global Item Set holds can be left.
  *
- * @param {Item[]} itemSet
  * @throws {Error} With fewer than 2 items or a duplicate.
  */
-function assertItemSet(itemSet) {
+function assertItemSet(itemSet: readonly Item[]): void {
   const received = JSON.stringify(itemSet);
   if (itemSet.length < 2) {
     throw new Error(
@@ -194,18 +210,21 @@ function assertItemSet(itemSet) {
  * a Fisher-Yates shuffle that stops after count entries. One random number for
  * each entry drawn.
  *
- * @template T
- * @param {T[]} list Not changed: the shuffle works on a copy.
- * @param {number} count From 0 to the size of the list.
- * @param {RandomState} randomState
- * @returns {RandomChoice<T[]>}
+ * @param list Not changed: the shuffle works on a copy.
+ * @param count From 0 to the size of the list.
  */
-function drawOneByOne(list, count, randomState) {
+function drawOneByOne<T>(
+  list: readonly T[],
+  count: number,
+  randomState: RandomState,
+): RandomChoice<readonly T[]> {
   const pool = [...list];
   let current = randomState;
   for (let index = 0; index < count; index += 1) {
     const place = nextRandomInteger(index, pool.length - 1, current);
-    [pool[index], pool[place.chosen]] = [pool[place.chosen], pool[index]];
+    const drawn = entryAt(pool, place.chosen);
+    pool[place.chosen] = entryAt(pool, index);
+    pool[index] = drawn;
     current = place.randomState;
   }
   return { chosen: pool.slice(0, count), randomState: current };

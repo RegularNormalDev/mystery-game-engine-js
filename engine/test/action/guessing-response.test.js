@@ -18,8 +18,8 @@ import {
   requiredActions,
   startMainAction,
 } from "../../src/action/action.js";
-import { show, skip, withPlayerSets } from "../support/player-sets.js";
-import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
+import { show, skip, withPlayerSets } from "../support/player-sets.ts";
+import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
 
 const P = withPlayerSets([3, 4, 5], [6]);
 const allowedFor = (guess) => allowedResponses(matchingItems(P, 1, guess));

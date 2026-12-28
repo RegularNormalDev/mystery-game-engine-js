@@ -2,15 +2,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { copyOf } from "../../src/shared/copy.js";
+import { copyOf } from "../../src/shared/copy.ts";
 
-const Kind = Object.freeze({ origin: "Main", accept: (move) => move });
+const Kind = Object.freeze({ origin: "Main", accept: (move: unknown) => move });
 
 test("a copy shares no record or list with the original", () => {
   const original = { chosen: { kind: Kind, move: [1, 2] }, list: [{ a: 1 }] };
   const copy = copyOf(original);
   copy.chosen.move.push(3);
-  copy.list[0].a = 2;
+  copy.list[0] = { a: 2 };
   assert.deepEqual(original, {
     chosen: { kind: Kind, move: [1, 2] },
     list: [{ a: 1 }],

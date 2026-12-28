@@ -3,19 +3,19 @@
 // player may know of it. It knows no action by name: each kind says what the
 // others may see (D82), and main-turn decides what a move does.
 import { ActionOrigin } from "../action/action.js";
-import { Hidden } from "../shared/hidden.js";
-import { SubsetKind, findSubset } from "../item/item-collection.js";
-import { PlayerStatus } from "../shared/player-status.js";
-import { randomOrderOf } from "../randomness/randomness.js";
+import { Hidden } from "../shared/hidden.ts";
+import { SubsetKind, findSubset } from "../item/item-collection.ts";
+import { PlayerStatus } from "../shared/player-status.ts";
+import { randomOrderOf } from "../randomness/randomness.ts";
 import { allowedChainedMoves, currentActor } from "../turn/sub-turn.js";
-import { copyOf } from "../shared/copy.js";
+import { copyOf } from "../shared/copy.ts";
 
 /** @typedef {import("../action/action.js").Action} Action */
 /** @typedef {import("../action/action.js").ActionKind} ActionKind */
-/** @typedef {import("../item/item-collection.js").Item} Item */
-/** @typedef {import("../item/item-collection.js").Partition} Partition */
-/** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
-/** @typedef {import("../shared/player-status.js").Status} Status */
+/** @typedef {import("../item/item-collection.ts").Item} Item */
+/** @typedef {import("../item/item-collection.ts").Partition} Partition */
+/** @typedef {import("../randomness/randomness.ts").RandomState} RandomState */
+/** @typedef {import("../shared/player-status.ts").Status} Status */
 /** @typedef {import("../turn/sub-turn.js").SubTurn} SubTurn */
 /** @typedef {{ position: number, status: Status }} Player */
 /**
@@ -106,7 +106,7 @@ export const RemainingPlayersOutcome = Object.freeze({
  *
  * @param {number} playerCount At least 2.
  * @param {RandomState} randomState
- * @returns {import("../randomness/randomness.js").RandomChoice<number[]>}
+ * @returns {import("../randomness/randomness.ts").RandomChoice<number[]>}
  * @throws {Error} With fewer than 2 players.
  */
 export function drawPositions(playerCount, randomState) {

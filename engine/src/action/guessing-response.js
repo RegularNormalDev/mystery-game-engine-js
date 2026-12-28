@@ -2,10 +2,10 @@
 // How a player may respond to a guess. Who responds, and when, is decided
 // elsewhere.
 import { ActionOrigin, InvalidMove } from "./action.js";
-import { SubsetKind, findSubset } from "../item/item-collection.js";
+import { SubsetKind, findSubset } from "../item/item-collection.ts";
 
-/** @typedef {import("../item/item-collection.js").Item} Item */
-/** @typedef {import("../item/item-collection.js").Partition} Partition */
+/** @typedef {import("../item/item-collection.ts").Item} Item */
+/** @typedef {import("../item/item-collection.ts").Partition} Partition */
 /**
  * @typedef {object} Response
  * @property {"Show" | "Skip"} type

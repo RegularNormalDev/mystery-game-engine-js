@@ -4,7 +4,7 @@ import { describe, test } from "node:test";
 
 import { FinalAnswerAction } from "../../src/action/final-answer.js";
 import { GuessAction } from "../../src/action/guess.js";
-import { PlayerStatus } from "../../src/shared/player-status.js";
+import { PlayerStatus } from "../../src/shared/player-status.ts";
 import { matchWithStatus, startMatch } from "../../src/match/match.js";
 import { playMainAction } from "../../src/turn/main-turn.js";
 import {
@@ -17,10 +17,10 @@ import {
 } from "../../src/turn/turn.js";
 import { InvalidMove } from "../support/made-up-actions.js";
 import { Together, Waiting } from "../support/made-up-turn-types.js";
-import { threePlayerPartition } from "../support/partitions.js";
-import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
-import { show, skip } from "../support/player-sets.js";
-import { copyOf } from "../../src/shared/copy.js";
+import { threePlayerPartition } from "../support/partitions.ts";
+import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
+import { show, skip } from "../support/player-sets.ts";
+import { copyOf } from "../../src/shared/copy.ts";
 
 const P = threePlayerPartition;
 const mainActions = [GuessAction, FinalAnswerAction];

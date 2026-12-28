@@ -7,12 +7,17 @@ import {
   distributeItems,
   distributePlayerSets,
   validateSetSizes,
-} from "../../src/item/item-distribution.js";
-import { AlwaysLowest, countsOf, manyCalls } from "../support/random-states.js";
+} from "../../src/item/item-distribution.ts";
+import type { Item, Partition } from "../../src/item/item-collection.ts";
+import type { SetSizes } from "../../src/item/item-distribution.ts";
+import type { RandomState } from "../../src/randomness/randomness.ts";
+import { AlwaysLowest, countsOf, manyCalls } from "../support/random-states.ts";
 
 /** The partition, with the random state of a case. */
-const partitionOf = (setSizes, randomState = AlwaysLowest) =>
-  distributeItems(setSizes, randomState).chosen;
+const partitionOf = (
+  setSizes: SetSizes,
+  randomState: RandomState = AlwaysLowest,
+): Partition => distributeItems(setSizes, randomState).chosen;
 
 const sizes = {
   globalSize: 10,
@@ -28,9 +33,16 @@ const smallest = {
   playerSetSize: 1,
 };
 
-const itemsOf = (partition) => partition.subsets.map((subset) => subset.items);
+const itemsOf = (partition: Partition): readonly (readonly Item[])[] =>
+  partition.subsets.map((subset) => subset.items);
 
-const invalidSizes = [
+type InvalidSizes = readonly [
+  what: string,
+  changes: Partial<SetSizes>,
+  reason: string,
+];
+
+const invalidSizes: readonly InvalidSizes[] = [
   [
     "two items",
     { globalSize: 2 },
@@ -51,7 +63,7 @@ const invalidSizes = [
 ];
 
 /** Enough items, but one player more than the maximum. */
-const tooManyPlayers = [
+const tooManyPlayers: InvalidSizes = [
   "nine players",
   { playerCount: 9, globalSize: 20 },
   "at most 8 players can play",
@@ -113,7 +125,8 @@ describe("distributing the items", () => {
   });
 
   test("T7 the seed 5 gives the same sets in every language", () => {
-    const [first, second] = [5, 5].map((seed) => distributeItems(sizes, seed));
+    const first = distributeItems(sizes, 5);
+    const second = distributeItems(sizes, 5);
     assert.deepEqual(itemsOf(first.chosen), [
       [6, 5],
       [2, 4],

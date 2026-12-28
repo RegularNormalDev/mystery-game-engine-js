@@ -3,4 +3,4 @@
 // another player showed, or the sets of the others.
 
 /** Shown instead of what this player may not know. */
-export const Hidden = "Hidden";
+export const Hidden = "Hidden" as const;

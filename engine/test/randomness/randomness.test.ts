@@ -9,22 +9,38 @@ import {
   pickRandomItems,
   randomOrderOf,
   validateSeed,
-} from "../../src/randomness/randomness.js";
+} from "../../src/randomness/randomness.ts";
 import {
   AlwaysHighest,
   AlwaysLowest,
   countsOf,
   manyCalls,
-} from "../support/random-states.js";
+} from "../support/random-states.ts";
+import { neverInvalid } from "../../src/shared/verdict.ts";
+import type { Invalid } from "../../src/shared/verdict.ts";
+import type { Item } from "../../src/item/item-collection.ts";
+import type {
+  RandomChoice,
+  RandomState,
+} from "../../src/randomness/randomness.ts";
 
 const SEED = 5;
 
 /** What was chosen, with the seed 5. */
-const chosenFrom = (choice) => choice.chosen;
-const pickFromSet = (itemSet, count, randomState = SEED) =>
+const chosenFrom = <T>(choice: RandomChoice<T> | Invalid): T =>
+  neverInvalid(choice).chosen;
+const pickFromSet = (
+  itemSet: readonly Item[],
+  count: number,
+  randomState: RandomState = SEED,
+): RandomChoice<readonly Item[]> | Invalid =>
   pickRandomItems(itemSet, count, randomState);
 
-function assertDistinctItemsFrom(selection, itemSet, count) {
+function assertDistinctItemsFrom(
+  selection: readonly Item[],
+  itemSet: readonly Item[],
+  count: number,
+): void {
   assert.equal(selection.length, count);
   assert.equal(new Set(selection).size, count);
   assert.ok(selection.every((item) => itemSet.includes(item)));
@@ -56,7 +72,7 @@ describe("results", () => {
 
   test("T4 every item is picked roughly one third of the time", () => {
     const { chosen } = manyCalls(3000, (state) =>
-      pickRandomItems([1, 3, 9], 1, state),
+      neverInvalid(pickRandomItems([1, 3, 9], 1, state)),
     );
     const counts = countsOf(chosen.map(([item]) => item));
     assert.equal(counts.size, 3);
@@ -192,12 +208,12 @@ describe("the random state", () => {
   });
 
   test("T21 one number for each entry drawn, and one for a yes or no", () => {
-    const afterNumbers = (count) =>
+    const afterNumbers = (count: number): RandomState =>
       manyCalls(count, (state) => nextRandomInteger(1, 10, state), SEED)
         .randomState;
     assert.deepEqual(
       [
-        pickRandomItems([1, 2, 3], 2, SEED),
+        neverInvalid(pickRandomItems([1, 2, 3], 2, SEED)),
         randomOrderOf([1, 2, 3], SEED),
         pickOneOf(["a", "b", "c"], SEED),
         isOneTimeIn(5, SEED),
@@ -215,7 +231,11 @@ describe("the random state", () => {
 
 describe("invalid input", () => {
   const tooLarge = "count must be smaller than the size of the set";
-  const invalidCounts = [
+  const invalidCounts: readonly (readonly [
+    name: string,
+    count: number,
+    reason: string,
+  ])[] = [
     ["I1 a count equal to the set size", 3, tooLarge],
     ["I2 a count of zero", 0, "count must be at least 1"],
     ["I3 a count above the set size", 4, tooLarge],
@@ -245,7 +265,11 @@ describe("invalid input", () => {
 });
 
 describe("precondition failures", () => {
-  const brokenSets = [
+  const brokenSets: readonly (readonly [
+    name: string,
+    itemSet: readonly Item[],
+    message: RegExp,
+  ])[] = [
     ["P1 a set of one item", [1], /at least 2 items.*got \[1\]/],
     ["P2 an empty set", [], /at least 2 items.*got \[\]/],
     ["P3 a duplicate", [1, 1, 3], /must not contain duplicates.*got \[1,1,3\]/],

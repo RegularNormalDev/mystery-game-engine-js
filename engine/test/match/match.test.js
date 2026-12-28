@@ -6,7 +6,7 @@ import { FinalAnswerAction } from "../../src/action/final-answer.js";
 import { GuessAction, Hidden } from "../../src/action/guess.js";
 import { GuessingResponseAction } from "../../src/action/guessing-response.js";
 import { ActionOrigin, startMainAction } from "../../src/action/action.js";
-import { PlayerStatus } from "../../src/shared/player-status.js";
+import { PlayerStatus } from "../../src/shared/player-status.ts";
 import {
   OutOfTime,
   RemainingPlayersOutcome,
@@ -23,20 +23,20 @@ import {
   partitionOf,
   tenItems,
   threePlayerPartition,
-} from "../support/partitions.js";
+} from "../support/partitions.ts";
 import {
   AlwaysHighest,
   AlwaysLowest,
   manyCalls,
-} from "../support/random-states.js";
-import { copyOf } from "../../src/shared/copy.js";
+} from "../support/random-states.ts";
+import { copyOf } from "../../src/shared/copy.ts";
 import {
   answerOf,
   guessOf,
   submitAll,
   withRandomState,
 } from "../support/matches.js";
-import { show, skip } from "../support/player-sets.js";
+import { show, skip } from "../support/player-sets.ts";
 import { runOutOfTime } from "../../src/turn/turn.js";
 import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.js";
 import { playMainAction, playSubTurnMove } from "../../src/turn/main-turn.js";

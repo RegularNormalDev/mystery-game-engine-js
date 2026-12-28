@@ -3,13 +3,13 @@
 // there is a choice and what is required next. It never looks inside a move, so
 // a new kind of action needs no change here. Each kind gives its own functions,
 // and main-turn, sub-turn and match only use those (D82).
-import { pickOneOf } from "../randomness/randomness.js";
-import { VALID, invalid } from "../shared/verdict.js";
+import { pickOneOf } from "../randomness/randomness.ts";
+import { VALID, invalid } from "../shared/verdict.ts";
 
-/** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
-/** @typedef {import("../item/item-collection.js").Partition} Partition */
-/** @typedef {import("../shared/player-status.js").Status} Status */
-/** @typedef {import("../shared/verdict.js").Check} Check */
+/** @typedef {import("../randomness/randomness.ts").RandomState} RandomState */
+/** @typedef {import("../item/item-collection.ts").Partition} Partition */
+/** @typedef {import("../shared/player-status.ts").Status} Status */
+/** @typedef {import("../shared/verdict.ts").Check} Check */
 /**
  * A kind is a fixed value of the module that defines it, like a name. Its
  * functions are not data of a match. A main kind gives `canEndMatch` and the
@@ -28,7 +28,7 @@ import { VALID, invalid } from "../shared/verdict.js";
  *   The status of the actor after it: Active when nothing changes.
  * @property {(outcome: unknown, viewerPosition: number) => unknown} [outcomeSeenBy]
  *   The outcome, with Hidden instead of what this player may not know.
- * @property {(partition: Partition, randomState: RandomState) => import("../randomness/randomness.js").RandomChoice<unknown>} [randomMainMove]
+ * @property {(partition: Partition, randomState: RandomState) => import("../randomness/randomness.ts").RandomChoice<unknown>} [randomMainMove]
  *   An allowed move, picked at random, for a bot, with the next random state.
  * @property {(partition: Partition, position: number, mainMove: unknown) => unknown[]} [allowedMoves]
  *   The moves this player can submit.
@@ -198,7 +198,7 @@ export function moveSubmitter(actorIsEliminated) {
  * @template Move
  * @param {Move[]} allowedMoves At least one.
  * @param {RandomState} randomState
- * @returns {import("../randomness/randomness.js").RandomChoice<Move>}
+ * @returns {import("../randomness/randomness.ts").RandomChoice<Move>}
  * @throws {Error} With no allowed move.
  */
 export function automaticMove(allowedMoves, randomState) {

@@ -14,8 +14,8 @@ import {
   validateMainAction,
 } from "../../src/action/action.js";
 import * as complete from "../support/made-up-actions.js";
-import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
-import { invalidReason } from "../support/verdicts.js";
+import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
+import { invalidReason } from "../support/verdicts.ts";
 
 // Made-up kinds, so no case depends on a real action.
 const Reply = { origin: ActionOrigin.Chained, requires: null };

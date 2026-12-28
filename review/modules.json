@@ -32,7 +32,7 @@
     {
       "name": "item-collection",
       "spec": "prototype/deliverable4/interaction5/item/item-collection-pseudocode.md",
-      "engineTests": ["engine/test/item/item-collection.test.js"],
+      "engineTests": ["engine/test/item/item-collection.test.ts"],
       "clientEvidence": ["client/test/e2e/item-collection.spec.js"],
       "clientUnreachable": {
         "T8": "no output can show a value after the call; the engine tests cover it"
@@ -84,7 +84,7 @@
     {
       "name": "randomness",
       "spec": "prototype/deliverable4/interaction5/randomness/randomness-pseudocode.md",
-      "engineTests": ["engine/test/randomness/randomness.test.js"],
+      "engineTests": ["engine/test/randomness/randomness.test.ts"],
       "clientEvidence": []
     },
     {
@@ -337,7 +337,7 @@
     {
       "name": "item-distribution",
       "spec": "prototype/deliverable4/interaction5/item/item-distribution-pseudocode.md",
-      "engineTests": ["engine/test/item/item-distribution.test.js"],
+      "engineTests": ["engine/test/item/item-distribution.test.ts"],
       "clientEvidence": []
     },
     {

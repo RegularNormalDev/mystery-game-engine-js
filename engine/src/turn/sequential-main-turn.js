@@ -4,11 +4,11 @@
 // match must act. It follows the blueprint of turn, and holds no rule about
 // guesses or Final Answers.
 import { playerAt } from "../match/match.js";
-import { PlayerStatus } from "../shared/player-status.js";
+import { PlayerStatus } from "../shared/player-status.ts";
 import { loseMainTurn, playMainAction } from "./main-turn.js";
 
 /** @typedef {import("../match/match.js").MatchState} MatchState */
-/** @typedef {import("../item/item-collection.js").Partition} Partition */
+/** @typedef {import("../item/item-collection.ts").Partition} Partition */
 /** @typedef {import("./main-turn.js").ChosenAction} ChosenAction */
 
 /**

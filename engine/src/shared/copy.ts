@@ -11,28 +11,28 @@
  *
  * @example
  * copyOf({ kind: GuessAction, move: [1, 2] }).kind === GuessAction; // true
- *
- * @template T
- * @param {T} value
- * @returns {T}
  */
-export function copyOf(value) {
+export function copyOf<T>(value: T): T {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a copy has the shape of its original, which the compiler cannot follow through Object.entries
+  return copyOfAny(value) as T;
+}
+
+function copyOfAny(value: unknown): unknown {
   if (value === null || typeof value !== "object" || isKept(value)) {
     return value;
   }
   if (Array.isArray(value)) {
-    return value.map(copyOf);
+    return value.map(copyOfAny);
   }
   return Object.fromEntries(
-    Object.entries(value).map(([key, entry]) => [key, copyOf(entry)]),
+    Object.entries(value).map(([key, entry]) => [key, copyOfAny(entry)]),
   );
 }
 
 /**
- * @param {object} value
- * @returns {boolean} True for a record that holds a function: a kind or a
+ * @returns True for a record that holds a function: a kind or a
  *   turn type, known by its identity.
  */
-function isKept(value) {
+function isKept(value: NonNullable<unknown>): boolean {
   return Object.values(value).some((entry) => typeof entry === "function");
 }

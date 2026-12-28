@@ -1,20 +1,20 @@
 // Spec: prototype/deliverable4/interaction5/action/final-answer
 import { ActionOrigin, InvalidMove } from "./action.js";
-import { PlayerStatus } from "../shared/player-status.js";
-import { pickRandomItems } from "../randomness/randomness.js";
+import { PlayerStatus } from "../shared/player-status.ts";
+import { pickRandomItems } from "../randomness/randomness.ts";
 import {
   SubsetKind,
   findSubset,
   hasDuplicate,
-} from "../item/item-collection.js";
+} from "../item/item-collection.ts";
 
-/** @typedef {import("../item/item-collection.js").Item} Item */
-/** @typedef {import("../item/item-collection.js").Partition} Partition */
+/** @typedef {import("../item/item-collection.ts").Item} Item */
+/** @typedef {import("../item/item-collection.ts").Partition} Partition */
 /** @typedef {"Correct" | "Incorrect"} Correctness */
 /** @typedef {"Won" | "Lost"} Outcome */
 /** @typedef {import("./action.js").Action} Action */
-/** @typedef {import("../shared/player-status.js").Status} Status */
-/** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
+/** @typedef {import("../shared/player-status.ts").Status} Status */
+/** @typedef {import("../randomness/randomness.ts").RandomState} RandomState */
 
 /**
  * Giving a Final Answer: a main action that requires nothing next. main-turn,
@@ -236,7 +236,7 @@ function assertFinalAnswerSet(finalAnswerSet, partition) {
  *
  * @param {Partition} partition
  * @param {RandomState} randomState
- * @returns {import("../randomness/randomness.js").RandomChoice<Item[]>} The move, and the next random state.
+ * @returns {import("../randomness/randomness.ts").RandomChoice<Item[]>} The move, and the next random state.
  */
 export function randomFinalAnswer(partition, randomState) {
   const finalAnswerSet = findSubset(partition, SubsetKind.FinalAnswerSet);

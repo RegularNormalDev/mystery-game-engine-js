@@ -7,22 +7,36 @@ import {
   createSubset,
   findSubset,
   partitionItemSet,
-} from "../../src/item/item-collection.js";
+} from "../../src/item/item-collection.ts";
+import { entryAt } from "../../src/shared/entry-at.ts";
+import { neverInvalid } from "../../src/shared/verdict.ts";
+import type {
+  Item,
+  ItemSubset,
+  Partition,
+} from "../../src/item/item-collection.ts";
+import { changeable } from "../support/changeable.ts";
 
 const { FinalAnswerSet, PlayerSet, RemainingItemSet } = SubsetKind;
 const G = [1, 2, 3, 4, 5];
-const FA = (items) => ({
+const FA = (items: readonly Item[]): ItemSubset => ({
   kind: FinalAnswerSet,
   items,
   ownerPosition: null,
 });
-const PL = (ownerPosition, items) => ({
+const PL = (ownerPosition: number, items: readonly Item[]): ItemSubset => ({
   kind: PlayerSet,
   items,
   ownerPosition,
 });
 
-function assertInvalid(result, reason) {
+/** The partition of subsets that fit together. */
+const partitionOf = (
+  globalItemSet: readonly Item[],
+  subsets: readonly ItemSubset[],
+): Partition => neverInvalid(partitionItemSet(globalItemSet, subsets));
+
+function assertInvalid(result: unknown, reason: string): void {
   assert.deepEqual(result, { status: "Invalid", reason });
 }
 
@@ -44,7 +58,7 @@ describe("results", () => {
 
   test("T4 the Remaining Item Set is what is left over", () => {
     const subsets = [FA([1]), PL(1, [2]), PL(2, [3])];
-    const partition = partitionItemSet(G, subsets);
+    const partition = partitionOf(G, subsets);
     assert.deepEqual(partition.remainingItemSet, [4, 5]);
     const sizes = partition.subsets.map((subset) => subset.items.length);
     assert.equal(sizes.reduce((a, b) => a + b, 0) + 2, G.length);
@@ -52,35 +66,32 @@ describe("results", () => {
 
   test("T5 the Remaining Item Set may be empty", () => {
     const subsets = [FA([1]), PL(1, [2, 3]), PL(2, [4, 5])];
-    assert.deepEqual(partitionItemSet(G, subsets).remainingItemSet, []);
+    assert.deepEqual(partitionOf(G, subsets).remainingItemSet, []);
   });
 
   test("T12 the smallest Global Item Set holds one item per set", () => {
     const subsets = [FA([1]), PL(1, [2]), PL(2, [3])];
-    const partition = partitionItemSet([1, 2, 3], subsets);
+    const partition = partitionOf([1, 2, 3], subsets);
     assert.deepEqual(partition.subsets, subsets);
     assert.deepEqual(partition.remainingItemSet, []);
   });
 
   test("T6 item order does not matter", () => {
-    assert.deepEqual(
-      partitionItemSet(G, [FA([5, 1])]).remainingItemSet,
-      [2, 3, 4],
-    );
+    assert.deepEqual(partitionOf(G, [FA([5, 1])]).remainingItemSet, [2, 3, 4]);
   });
 
   test("T7 a new kind of subset follows the same rules", () => {
     const bonus = { kind: "Bonus", items: [2], ownerPosition: null };
-    const partition = partitionItemSet(G, [bonus, FA([1])]);
+    const partition = partitionOf(G, [bonus, FA([1])]);
     assert.deepEqual(partition.remainingItemSet, [3, 4, 5]);
   });
 
   test("T8 the inputs are unchanged and not shared", () => {
     const global = [...G];
     const subsets = [FA([1])];
-    const partition = partitionItemSet(global, subsets);
-    partition.globalItemSet.push(9);
-    partition.subsets[0].items.push(9);
+    const partition = partitionOf(global, subsets);
+    changeable(partition.globalItemSet).push(9);
+    changeable(entryAt(partition.subsets, 0).items).push(9);
     assert.deepEqual(global, G);
     assert.deepEqual(subsets, [FA([1])]);
   });
@@ -88,17 +99,17 @@ describe("results", () => {
   const owned = [FA([1]), PL(1, [2]), PL(2, [3])];
 
   test("T9 the final answer set is found", () => {
-    const partition = partitionItemSet(G, owned);
+    const partition = partitionOf(G, owned);
     assert.deepEqual(findSubset(partition, FinalAnswerSet), FA([1]));
   });
 
   test("T10 a player subset is found by position", () => {
-    const partition = partitionItemSet(G, owned);
+    const partition = partitionOf(G, owned);
     assert.deepEqual(findSubset(partition, PlayerSet, 2), PL(2, [3]));
   });
 
   test("T11 a missing subset is none", () => {
-    const partition = partitionItemSet(G, [PL(1, [2])]);
+    const partition = partitionOf(G, [PL(1, [2])]);
     assert.equal(findSubset(partition, FinalAnswerSet), null);
   });
 });
@@ -107,7 +118,11 @@ const noOwner = "a player set needs an owner position";
 const shared = "subsets share an item";
 
 describe("invalid input", () => {
-  const badSubsets = [
+  const badSubsets: readonly (readonly [
+    name: string,
+    subset: readonly [kind: string, items: readonly Item[], owner?: number],
+    reason: string,
+  ])[] = [
     ["I1 empty", [FinalAnswerSet, []], "subset must not be empty"],
     ["I2 duplicate", [FinalAnswerSet, [1, 1]], "duplicate item"],
     [
@@ -140,7 +155,11 @@ describe("invalid input", () => {
     });
   }
 
-  const badPartitions = [
+  const badPartitions: readonly (readonly [
+    name: string,
+    subsets: readonly ItemSubset[],
+    reason: string,
+  ])[] = [
     ["I9 no subsets", [], "a partition needs at least one subset"],
     ["I10 final answer and player share", [FA([1, 2]), PL(1, [2, 3])], shared],
     ["I11 two players share", [PL(1, [1]), PL(2, [1])], shared],
@@ -169,7 +188,11 @@ describe("invalid input", () => {
 });
 
 describe("precondition failures", () => {
-  const brokenSets = [
+  const brokenSets: readonly (readonly [
+    name: string,
+    globalItemSet: readonly Item[],
+    message: RegExp,
+  ])[] = [
     ["P1 two items", [1, 2], /at least 3 items.*got \[1,2\]/],
     ["P2 a duplicate", [1, 1, 2], /must not contain duplicates.*got \[1,1,2\]/],
   ];

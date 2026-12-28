@@ -3,14 +3,14 @@
 import { FinalAnswerAction } from "../../src/action/final-answer.js";
 import { GuessAction } from "../../src/action/guess.js";
 import { matchWithStatus, startMatch } from "../../src/match/match.js";
-import { PlayerStatus } from "../../src/shared/player-status.js";
+import { PlayerStatus } from "../../src/shared/player-status.ts";
 import { playMainAction, playSubTurnMove } from "../../src/turn/main-turn.js";
 import {
   SequentialMainTurn,
   positionsAfter,
 } from "../../src/turn/sequential-main-turn.js";
 import { positionsToAct, submitMove } from "../../src/turn/turn.js";
-import { AlwaysLowest } from "./random-states.js";
+import { AlwaysLowest } from "./random-states.ts";
 
 export const mainActions = [GuessAction, FinalAnswerAction];
 export const guessOf = (move) => ({ kind: GuessAction, move });

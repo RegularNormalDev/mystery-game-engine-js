@@ -1,48 +1,47 @@
 // Spec: prototype/deliverable4/interaction5/item/item-collection
 // The sets of items of a game. It receives items; drawing them is randomness.
-import { VALID, invalid, isInvalid } from "../shared/verdict.js";
+import { VALID, invalid, isInvalid } from "../shared/verdict.ts";
+import type { Check, Invalid } from "../shared/verdict.ts";
 
-/** @typedef {number} Item */
-/** @typedef {import("../shared/verdict.js").Invalid} Invalid */
-/**
- * @typedef {object} ItemSubset
- * @property {string} kind A SubsetKind, or any later one.
- * @property {Item[]} items
- * @property {number | null} ownerPosition Only a Player Set has one.
- */
-/**
- * @typedef {object} Partition
- * @property {Item[]} globalItemSet
- * @property {ItemSubset[]} subsets
- * @property {Item[]} remainingItemSet The global items in no subset.
- */
+export type Item = number;
+
+export type ItemSubset = {
+  /** A SubsetKind, or any later one. */
+  readonly kind: string;
+  readonly items: readonly Item[];
+  /** Only a Player Set has one. */
+  readonly ownerPosition: number | null;
+};
+
+export type Partition = {
+  readonly globalItemSet: readonly Item[];
+  readonly subsets: readonly ItemSubset[];
+  /** The global items in no subset. */
+  readonly remainingItemSet: readonly Item[];
+};
 
 export const SubsetKind = Object.freeze({
   FinalAnswerSet: "FinalAnswerSet",
   PlayerSet: "PlayerSet",
   RemainingItemSet: "RemainingItemSet",
-});
+} as const);
 
 /**
  * Tells whether a list of items breaks the "each item once" rule of a set.
  *
  * @example
  * hasDuplicate([1, 1, 3]); // true
- *
- * @param {Item[]} items
- * @returns {boolean}
  */
-export function hasDuplicate(items) {
+export function hasDuplicate(items: readonly unknown[]): boolean {
   return new Set(items).size !== items.length;
 }
 
 /**
  * One item for the Final Answer Set and one for each of 2 players, at least.
  *
- * @param {Item[]} globalItemSet
  * @throws {Error} With fewer than 3 items or a duplicate.
  */
-function assertGlobalItemSet(globalItemSet) {
+function assertGlobalItemSet(globalItemSet: readonly Item[]): void {
   if (globalItemSet.length < 3) {
     rejectGlobalItemSet("must have at least 3 items", globalItemSet);
   }
@@ -57,14 +56,14 @@ function assertGlobalItemSet(globalItemSet) {
  * @example
  * createSubset([1, 2, 3], SubsetKind.PlayerSet, [2], 1).items; // [2]
  *
- * @param {Item[]} globalItemSet
- * @param {string} kind
- * @param {Item[]} items
- * @param {number | null} [ownerPosition]
- * @returns {ItemSubset | Invalid}
  * @throws {Error} When the Global Item Set breaks its precondition.
  */
-export function createSubset(globalItemSet, kind, items, ownerPosition = null) {
+export function createSubset(
+  globalItemSet: readonly Item[],
+  kind: string,
+  items: readonly Item[],
+  ownerPosition: number | null = null,
+): ItemSubset | Invalid {
   assertGlobalItemSet(globalItemSet);
 
   if (kind === SubsetKind.RemainingItemSet) {
@@ -88,39 +87,38 @@ export function createSubset(globalItemSet, kind, items, ownerPosition = null) {
  * const set = createSubset([1, 2, 3], SubsetKind.FinalAnswerSet, [2]);
  * partitionItemSet([1, 2, 3], [set]).remainingItemSet; // [1, 3]
  *
- * @param {Item[]} globalItemSet
- * @param {ItemSubset[]} subsets At least one.
- * @returns {Partition | Invalid}
+ * @param subsets At least one.
  * @throws {Error} When the Global Item Set breaks its precondition.
  */
-export function partitionItemSet(globalItemSet, subsets) {
+export function partitionItemSet(
+  globalItemSet: readonly Item[],
+  subsets: readonly ItemSubset[],
+): Partition | Invalid {
   assertGlobalItemSet(globalItemSet);
 
   if (subsets.length === 0) {
     return invalid("a partition needs at least one subset");
   }
-  const checked = recreateSubsets(globalItemSet, subsets);
-  const broken = checked.find(isInvalid) ?? validateSubsetsTogether(checked);
-  if (isInvalid(broken)) {
-    return broken;
+  const accepted = acceptSubsets(globalItemSet, subsets);
+  if (isInvalid(accepted)) {
+    return accepted;
   }
   return {
     globalItemSet: [...globalItemSet],
-    subsets: checked,
-    remainingItemSet: computeRemainingItemSet(globalItemSet, checked),
+    subsets: accepted,
+    remainingItemSet: computeRemainingItemSet(globalItemSet, accepted),
   };
 }
 
 /**
  * @example
  * findSubset(partition, SubsetKind.PlayerSet, 2);
- *
- * @param {Partition} partition
- * @param {string} kind
- * @param {number | null} [ownerPosition]
- * @returns {ItemSubset | null}
  */
-export function findSubset(partition, kind, ownerPosition = null) {
+export function findSubset(
+  partition: Partition,
+  kind: string,
+  ownerPosition: number | null = null,
+): ItemSubset | null {
   const found = partition.subsets.find(
     (subset) => subset.kind === kind && subset.ownerPosition === ownerPosition,
   );
@@ -128,13 +126,48 @@ export function findSubset(partition, kind, ownerPosition = null) {
 }
 
 /**
- * A record may not come from createSubset, so each one is checked again.
+ * The set that is guessed. Every partition of a game has it.
  *
- * @param {Item[]} globalItemSet
- * @param {ItemSubset[]} subsets
- * @returns {(ItemSubset | Invalid)[]}
+ * @example
+ * finalAnswerSetOf(partition).items.length; // how many items a guess has
+ *
+ * @throws {Error} When the partition has no Final Answer Set.
  */
-function recreateSubsets(globalItemSet, subsets) {
+export function finalAnswerSetOf(partition: Partition): ItemSubset {
+  const finalAnswerSet = findSubset(partition, SubsetKind.FinalAnswerSet);
+  if (finalAnswerSet === null) {
+    const received = JSON.stringify(partition.subsets);
+    throw new Error(
+      `the partition has no Final Answer Set: expected a FinalAnswerSet subset, got ${received}`,
+    );
+  }
+  return finalAnswerSet;
+}
+
+/**
+ * The subsets, each one right on its own and all of them together.
+ */
+function acceptSubsets(
+  globalItemSet: readonly Item[],
+  subsets: readonly ItemSubset[],
+): readonly ItemSubset[] | Invalid {
+  const checked = recreateSubsets(globalItemSet, subsets);
+  const refused = checked.find(isInvalid);
+  if (refused !== undefined) {
+    return refused;
+  }
+  const accepted = checked.flatMap((each) => (isInvalid(each) ? [] : [each]));
+  const together = validateSubsetsTogether(accepted);
+  return isInvalid(together) ? together : accepted;
+}
+
+/**
+ * A record may not come from createSubset, so each one is checked again.
+ */
+function recreateSubsets(
+  globalItemSet: readonly Item[],
+  subsets: readonly ItemSubset[],
+): readonly (ItemSubset | Invalid)[] {
   return subsets.map((subset) =>
     createSubset(
       globalItemSet,
@@ -151,12 +184,13 @@ function recreateSubsets(globalItemSet, subsets) {
  * @example
  * validateItems([1, 2, 3], [3, 3]).reason; // "duplicate item"
  *
- * @param {Item[]} globalItemSet
- * @param {Item[]} items
- * @param {string} [name] What is being checked, used in the reasons.
- * @returns {{ status: "Valid" } | Invalid}
+ * @param name What is being checked, used in the reasons.
  */
-export function validateItems(globalItemSet, items, name = "subset") {
+export function validateItems(
+  globalItemSet: readonly Item[],
+  items: readonly Item[],
+  name: string = "subset",
+): Check {
   if (items.length === 0) {
     return invalid(`${name} must not be empty`);
   }
@@ -172,12 +206,7 @@ export function validateItems(globalItemSet, items, name = "subset") {
   return VALID;
 }
 
-/**
- * @param {string} kind
- * @param {number | null} ownerPosition
- * @returns {{ status: "Valid" } | Invalid}
- */
-function validateOwner(kind, ownerPosition) {
+function validateOwner(kind: string, ownerPosition: number | null): Check {
   const isPlayerSet = kind === SubsetKind.PlayerSet;
   if (isPlayerSet && (ownerPosition === null || ownerPosition < 1)) {
     return invalid("a player set needs an owner position");
@@ -188,11 +217,7 @@ function validateOwner(kind, ownerPosition) {
   return VALID;
 }
 
-/**
- * @param {ItemSubset[]} subsets
- * @returns {{ status: "Valid" } | Invalid}
- */
-function validateSubsetsTogether(subsets) {
+function validateSubsetsTogether(subsets: readonly ItemSubset[]): Check {
   if (hasDuplicate(subsets.flatMap((subset) => subset.items))) {
     return invalid("subsets share an item");
   }
@@ -212,22 +237,18 @@ function validateSubsetsTogether(subsets) {
   return VALID;
 }
 
-/**
- * @param {Item[]} globalItemSet
- * @param {ItemSubset[]} subsets
- * @returns {Item[]}
- */
-function computeRemainingItemSet(globalItemSet, subsets) {
+function computeRemainingItemSet(
+  globalItemSet: readonly Item[],
+  subsets: readonly ItemSubset[],
+): readonly Item[] {
   const taken = new Set(subsets.flatMap((subset) => subset.items));
   return globalItemSet.filter((item) => !taken.has(item));
 }
 
-/**
- * @param {string} reason
- * @param {Item[]} globalItemSet
- * @returns {never}
- */
-function rejectGlobalItemSet(reason, globalItemSet) {
+function rejectGlobalItemSet(
+  reason: string,
+  globalItemSet: readonly Item[],
+): never {
   const received = JSON.stringify(globalItemSet);
   throw new Error(
     `the global item set ${reason}: expected three or more distinct items, got ${received}`,

@@ -25,18 +25,18 @@ import {
   startMainAction,
   validateMainAction,
 } from "../../src/action/action.js";
-import { PlayerStatus } from "../../src/shared/player-status.js";
+import { PlayerStatus } from "../../src/shared/player-status.ts";
 import {
   SubsetKind,
   partitionItemSet,
-} from "../../src/item/item-collection.js";
+} from "../../src/item/item-collection.ts";
 import {
   partitionOf,
   tenItems,
   threePlayerPartition,
-} from "../support/partitions.js";
-import { show, skip } from "../support/player-sets.js";
-import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
+} from "../support/partitions.ts";
+import { show, skip } from "../support/player-sets.ts";
+import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
 import {
   guessOf,
   matchWith,

@@ -18,7 +18,7 @@ import {
   matchWithStatus,
   outcomeForRemainingPlayers,
 } from "../match/match.js";
-import { PlayerStatus } from "../shared/player-status.js";
+import { PlayerStatus } from "../shared/player-status.ts";
 import {
   isSubTurnOver,
   playChainedAction,
@@ -30,8 +30,8 @@ import {
 /** @typedef {import("../action/action.js").ActionKind} ActionKind */
 /** @typedef {import("../action/action.js").PlayerMove} PlayerMove */
 /** @typedef {import("../match/match.js").MatchState} MatchState */
-/** @typedef {import("../item/item-collection.js").Partition} Partition */
-/** @typedef {import("../shared/player-status.js").Status} Status */
+/** @typedef {import("../item/item-collection.ts").Partition} Partition */
+/** @typedef {import("../shared/player-status.ts").Status} Status */
 /**
  * @typedef {object} ChosenAction
  * @property {ActionKind} kind The main action a player picks on their turn.

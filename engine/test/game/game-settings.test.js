@@ -14,8 +14,8 @@ import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.js";
 import { createTimeLimits } from "../../src/turn/turn.js";
 import { Four, Guess1 } from "../support/games.js";
 import { Ask, Dare } from "../support/made-up-actions.js";
-import { copyOf } from "../../src/shared/copy.js";
-import { invalidReason } from "../support/verdicts.js";
+import { copyOf } from "../../src/shared/copy.ts";
+import { invalidReason } from "../support/verdicts.ts";
 
 const reasonOf = (settings) => invalidReason(validateGameSettings(settings));
 const ids = ["a", "b", "c", "d", "e", "f", "g", "h", "i"];

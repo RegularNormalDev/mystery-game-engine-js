@@ -56,6 +56,8 @@ export default [
       "@typescript-eslint/consistent-type-definitions": ["error", "type"],
       "@typescript-eslint/consistent-type-imports": "error",
       "@typescript-eslint/explicit-module-boundary-types": "error",
+      // A domain word gets its own name, even for a simple type (Item).
+      "sonarjs/redundant-type-aliases": "off",
       "@typescript-eslint/ban-ts-comment": [
         "error",
         { "ts-expect-error": "allow-with-description" },
@@ -77,7 +79,8 @@ export default [
         "error",
         { publicOnly: true, require: { FunctionDeclaration: true } },
       ],
-      "jsdoc/check-param-names": "error",
+      // A parameter is documented only when there is more to say than its type.
+      "jsdoc/check-param-names": ["error", { disableMissingParamChecks: true }],
       "jsdoc/check-tag-names": "error",
     },
   },

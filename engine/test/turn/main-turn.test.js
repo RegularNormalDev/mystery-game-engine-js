@@ -5,7 +5,7 @@ import { describe, test } from "node:test";
 import { InvalidMove as GenericInvalidMove } from "../../src/action/action.js";
 
 import { requiredActions, startMainAction } from "../../src/action/action.js";
-import { PlayerStatus } from "../../src/shared/player-status.js";
+import { PlayerStatus } from "../../src/shared/player-status.ts";
 import {
   OutOfTime,
   isMatchOver,
@@ -27,9 +27,9 @@ import {
   InvalidMove,
   Reply,
 } from "../support/made-up-actions.js";
-import { threePlayerPartition } from "../support/partitions.js";
-import { AlwaysLowest } from "../support/random-states.js";
-import { copyOf } from "../../src/shared/copy.js";
+import { threePlayerPartition } from "../support/partitions.ts";
+import { AlwaysLowest } from "../support/random-states.ts";
+import { copyOf } from "../../src/shared/copy.ts";
 
 const { Active, Eliminated, Winner } = PlayerStatus;
 const P = threePlayerPartition;

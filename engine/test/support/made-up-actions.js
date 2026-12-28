@@ -1,8 +1,8 @@
 // Made-up action kinds, so the cases of match, sub-turn and main-turn do not
 // depend on a real action (prototype/deliverable4/interaction5).
 import { ActionOrigin, InvalidMove } from "../../src/action/action.js";
-import { pickOneOf } from "../../src/randomness/randomness.js";
-import { PlayerStatus } from "../../src/shared/player-status.js";
+import { pickOneOf } from "../../src/randomness/randomness.ts";
+import { PlayerStatus } from "../../src/shared/player-status.ts";
 
 export { InvalidMove };
 

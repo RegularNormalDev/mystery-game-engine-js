@@ -5,7 +5,7 @@ import { describe, test } from "node:test";
 import { FinalAnswerAction } from "../../src/action/final-answer.js";
 import { GuessAction } from "../../src/action/guess.js";
 import { InvalidResponse } from "../../src/action/guessing-response.js";
-import { PlayerStatus } from "../../src/shared/player-status.js";
+import { PlayerStatus } from "../../src/shared/player-status.ts";
 import {
   isMatchOver,
   matchSeenBy,
@@ -23,10 +23,10 @@ import {
   runOutOfTime,
   submitMove,
 } from "../../src/turn/turn.js";
-import { threePlayerPartition } from "../support/partitions.js";
-import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
-import { show, skip } from "../support/player-sets.js";
-import { copyOf } from "../../src/shared/copy.js";
+import { threePlayerPartition } from "../support/partitions.ts";
+import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
+import { show, skip } from "../support/player-sets.ts";
+import { copyOf } from "../../src/shared/copy.ts";
 
 const { Active, Eliminated, Winner } = PlayerStatus;
 const P = threePlayerPartition;

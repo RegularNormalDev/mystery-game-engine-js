@@ -8,9 +8,9 @@ import {
   viewFor,
 } from "../../src/game/game-session.js";
 import { completeGame } from "../../src/game/game-settings.js";
-import { PlayerStatus } from "../../src/shared/player-status.js";
+import { PlayerStatus } from "../../src/shared/player-status.ts";
 import { Ask } from "./made-up-actions.js";
-import { AlwaysLowest } from "./random-states.js";
+import { AlwaysLowest } from "./random-states.ts";
 
 /** Every call is at this time, unless a case says another one. */
 export const START = 100;

@@ -10,7 +10,7 @@ import { playSubTurnMove } from "./main-turn.js";
 import { currentActor, randomChainedMove } from "./sub-turn.js";
 
 /** @typedef {import("../match/match.js").MatchState} MatchState */
-/** @typedef {import("../item/item-collection.js").Partition} Partition */
+/** @typedef {import("../item/item-collection.ts").Partition} Partition */
 /**
  * Four functions about the main turns. Each turn type gives its own.
  *

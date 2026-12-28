@@ -4,25 +4,25 @@
 // so an outcome cannot reveal them.
 import { GuessingResponseAction, ResponseType } from "./guessing-response.js";
 import { ActionOrigin, InvalidMove } from "./action.js";
-import { PlayerStatus } from "../shared/player-status.js";
+import { PlayerStatus } from "../shared/player-status.ts";
 import {
   SubsetKind,
   findSubset,
   validateItems,
-} from "../item/item-collection.js";
-import { isInvalid } from "../shared/verdict.js";
-import { Hidden } from "../shared/hidden.js";
-import { pickRandomItems } from "../randomness/randomness.js";
+} from "../item/item-collection.ts";
+import { isInvalid } from "../shared/verdict.ts";
+import { Hidden } from "../shared/hidden.ts";
+import { pickRandomItems } from "../randomness/randomness.ts";
 
 export { Hidden };
 
 /** @typedef {import("./action.js").Action} Action */
-/** @typedef {import("../item/item-collection.js").Item} Item */
-/** @typedef {import("../item/item-collection.js").Partition} Partition */
+/** @typedef {import("../item/item-collection.ts").Item} Item */
+/** @typedef {import("../item/item-collection.ts").Partition} Partition */
 /** @typedef {import("./guessing-response.js").Response} Response */
 /** @typedef {import("./action.js").PlayerMove} PlayerMove */
-/** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
-/** @typedef {import("../shared/player-status.js").Status} Status */
+/** @typedef {import("../randomness/randomness.ts").RandomState} RandomState */
+/** @typedef {import("../shared/player-status.ts").Status} Status */
 /**
  * @typedef {object} GuessOutcome
  * @property {number} guesserPosition
@@ -257,7 +257,7 @@ function assertFinalAnswerSet(finalAnswerSet, partition) {
  *
  * @param {Partition} partition
  * @param {RandomState} randomState
- * @returns {import("../randomness/randomness.js").RandomChoice<Item[]>} The move, and the next random state.
+ * @returns {import("../randomness/randomness.ts").RandomChoice<Item[]>} The move, and the next random state.
  */
 export function randomGuess(partition, randomState) {
   const finalAnswerSet = findSubset(partition, SubsetKind.FinalAnswerSet);

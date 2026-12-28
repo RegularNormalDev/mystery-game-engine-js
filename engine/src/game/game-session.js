@@ -9,17 +9,17 @@
 import { InvalidMove } from "../action/action.js";
 import { botMove } from "../bot/bot.js";
 import { setSizesOf, validateGameSettings } from "./game-settings.js";
-import { distributeItems } from "../item/item-distribution.js";
+import { distributeItems } from "../item/item-distribution.ts";
 import {
   drawPositions,
   isMatchOver,
   matchSeenBy,
   startMatch,
 } from "../match/match.js";
-import { validateSeed } from "../randomness/randomness.js";
-import { copyOf } from "../shared/copy.js";
-import { Hidden } from "../shared/hidden.js";
-import { invalid, isInvalid } from "../shared/verdict.js";
+import { validateSeed } from "../randomness/randomness.ts";
+import { copyOf } from "../shared/copy.ts";
+import { Hidden } from "../shared/hidden.ts";
+import { invalid, isInvalid } from "../shared/verdict.ts";
 import {
   currentTimeLimit,
   positionsToAct,
@@ -30,13 +30,13 @@ import {
 /** @typedef {import("./game-settings.js").GameSettings} GameSettings */
 /** @typedef {import("../match/match.js").MatchState} MatchState */
 /** @typedef {import("../match/match.js").PlayerView} PlayerView */
-/** @typedef {import("../item/item-collection.js").Partition} Partition */
-/** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
+/** @typedef {import("../item/item-collection.ts").Partition} Partition */
+/** @typedef {import("../randomness/randomness.ts").RandomState} RandomState */
 /**
  * @template T
- * @typedef {import("../randomness/randomness.js").RandomChoice<T>} RandomChoice
+ * @typedef {import("../randomness/randomness.ts").RandomChoice<T>} RandomChoice
  */
-/** @typedef {import("../shared/verdict.js").Invalid} Invalid */
+/** @typedef {import("../shared/verdict.ts").Invalid} Invalid */
 /**
  * @typedef {object} Seat
  * @property {string} playerId

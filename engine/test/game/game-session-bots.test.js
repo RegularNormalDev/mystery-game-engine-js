@@ -12,13 +12,13 @@ import {
   viewFor,
 } from "../../src/game/game-session.js";
 import { completeGame } from "../../src/game/game-settings.js";
-import { pickRandomItems } from "../../src/randomness/randomness.js";
-import { Hidden } from "../../src/shared/hidden.js";
-import { PlayerStatus } from "../../src/shared/player-status.js";
+import { pickRandomItems } from "../../src/randomness/randomness.ts";
+import { Hidden } from "../../src/shared/hidden.ts";
+import { PlayerStatus } from "../../src/shared/player-status.ts";
 import { createTimeLimits } from "../../src/turn/turn.js";
 import { Guess1 } from "../support/games.js";
 import { Ask } from "../support/made-up-actions.js";
-import { show, skip } from "../support/player-sets.js";
+import { show, skip } from "../support/player-sets.ts";
 import {
   START,
   answer,

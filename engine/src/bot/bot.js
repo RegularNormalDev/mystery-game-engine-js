@@ -1,15 +1,15 @@
 // Spec: prototype/deliverable4/interaction5/bot
 import { availableMainActions } from "../match/match.js";
-import { isOneTimeIn, pickOneOf } from "../randomness/randomness.js";
+import { isOneTimeIn, pickOneOf } from "../randomness/randomness.ts";
 import { randomChainedMove } from "../turn/sub-turn.js";
 
 /** @typedef {import("../action/action.js").ActionKind} ActionKind */
-/** @typedef {import("../item/item-collection.js").Partition} Partition */
+/** @typedef {import("../item/item-collection.ts").Partition} Partition */
 /** @typedef {import("../match/match.js").MatchState} MatchState */
-/** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
+/** @typedef {import("../randomness/randomness.ts").RandomState} RandomState */
 /**
  * @template T
- * @typedef {import("../randomness/randomness.js").RandomChoice<T>} RandomChoice
+ * @typedef {import("../randomness/randomness.ts").RandomChoice<T>} RandomChoice
  */
 /** @typedef {import("../turn/main-turn.js").ChosenAction} ChosenAction */
 

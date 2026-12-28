@@ -5,33 +5,26 @@ import {
   SubsetKind,
   createSubset,
   partitionItemSet,
-} from "./item-collection.js";
-import { pickRandomItems } from "../randomness/randomness.js";
-import { firstBrokenRule, isInvalid } from "../shared/verdict.js";
+} from "./item-collection.ts";
+import { pickRandomItems } from "../randomness/randomness.ts";
+import { firstBrokenRule, isInvalid, neverInvalid } from "../shared/verdict.ts";
+import type { RandomChoice, RandomState } from "../randomness/randomness.ts";
+import type { Check, Rule } from "../shared/verdict.ts";
+import type { Item, ItemSubset, Partition } from "./item-collection.ts";
 
-/** @typedef {import("./item-collection.js").Item} Item */
-/** @typedef {import("./item-collection.js").ItemSubset} ItemSubset */
-/** @typedef {import("./item-collection.js").Partition} Partition */
-/** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
-/**
- * @template T
- * @typedef {import("../randomness/randomness.js").RandomChoice<T>} RandomChoice
- */
-/** @typedef {import("../shared/verdict.js").Check} Check */
-/** @typedef {import("../shared/verdict.js").Rule} Rule */
-/**
- * @typedef {object} SetSizes
- * @property {number} globalSize
- * @property {number} playerCount
- * @property {number} finalAnswerSetSize Items in the Final Answer Set, and so in every guess.
- * @property {number} playerSetSize Items in each Player Set.
- */
+export type SetSizes = {
+  readonly globalSize: number;
+  readonly playerCount: number;
+  /** Items in the Final Answer Set, and so in every guess. */
+  readonly finalAnswerSetSize: number;
+  /** Items in each Player Set. */
+  readonly playerSetSize: number;
+};
 
 /** The most players a game can have (D89). The number of items has no maximum. */
 export const MaxPlayers = 8;
 
-/** @type {Rule[]} */
-const setSizeRules = [
+const setSizeRules: readonly Rule<SetSizes>[] = [
   // First, because the global size can come from the number of players.
   [(sizes) => sizes.playerCount < 2, "at least 2 players are needed"],
   [(sizes) => sizes.playerCount > MaxPlayers, "at most 8 players can play"],
@@ -60,10 +53,9 @@ const setSizeRules = [
  * validateSetSizes({ globalSize: 7, playerCount: 3, finalAnswerSetSize: 2,
  *   playerSetSize: 2 }).status; // "Invalid"
  *
- * @param {SetSizes} sizes
- * @returns {Check} With the first broken rule as the reason.
+ * @returns With the first broken rule as the reason.
  */
-export function validateSetSizes(sizes) {
+export function validateSetSizes(sizes: SetSizes): Check {
   return firstBrokenRule(sizes, setSizeRules);
 }
 
@@ -76,12 +68,13 @@ export function validateSetSizes(sizes) {
  * distributeItems({ globalSize: 10, playerCount: 3, finalAnswerSetSize: 2,
  *   playerSetSize: 2 }, AlwaysLowest).chosen; // 1 2, then 3 4, 5 6 and 7 8
  *
- * @param {SetSizes} sizes Valid ones.
- * @param {RandomState} randomState
- * @returns {RandomChoice<Partition>}
+ * @param sizes Valid ones.
  * @throws {Error} When the sizes break a rule.
  */
-export function distributeItems(sizes, randomState) {
+export function distributeItems(
+  sizes: SetSizes,
+  randomState: RandomState,
+): RandomChoice<Partition> {
   assertValidSizes(sizes);
   const globalItemSet = buildGlobalItemSet(sizes.globalSize);
   const finalAnswer = drawFinalAnswerSet(
@@ -90,24 +83,23 @@ export function distributeItems(sizes, randomState) {
     randomState,
   );
   const players = drawPlayerSetsAfter(finalAnswer, globalItemSet, sizes);
-  // Never Invalid: the sizes are valid and the sets share no item.
+  // The sizes are valid and the sets share no item.
   const partition = partitionItemSet(globalItemSet, [
     finalAnswer.chosen,
     ...players.chosen,
   ]);
-  return { chosen: partition, randomState: players.randomState };
+  return { chosen: neverInvalid(partition), randomState: players.randomState };
 }
 
 /**
  * The Player Sets, from what the Final Answer Set leaves, with the random
  * state that drawing it returned.
- *
- * @param {RandomChoice<ItemSubset>} finalAnswer
- * @param {Item[]} globalItemSet
- * @param {SetSizes} sizes
- * @returns {RandomChoice<ItemSubset[]>}
  */
-function drawPlayerSetsAfter(finalAnswer, globalItemSet, sizes) {
+function drawPlayerSetsAfter(
+  finalAnswer: RandomChoice<ItemSubset>,
+  globalItemSet: readonly Item[],
+  sizes: SetSizes,
+): RandomChoice<readonly ItemSubset[]> {
   const itemsLeft = globalItemSet.filter(
     (item) => !finalAnswer.chosen.items.includes(item),
   );
@@ -126,11 +118,10 @@ function drawPlayerSetsAfter(finalAnswer, globalItemSet, sizes) {
  * @example
  * buildGlobalItemSet(3); // [1, 2, 3]
  *
- * @param {number} globalSize At least 3.
- * @returns {Item[]}
+ * @param globalSize At least 3.
  * @throws {Error} With a smaller size.
  */
-export function buildGlobalItemSet(globalSize) {
+export function buildGlobalItemSet(globalSize: number): readonly Item[] {
   if (globalSize < 3) {
     throw new Error(
       `global item set must have at least 3 items: expected a size of 3 or more, got ${globalSize}`,
@@ -145,23 +136,25 @@ export function buildGlobalItemSet(globalSize) {
  * @example
  * drawFinalAnswerSet([1, 2, 3], 1, AlwaysLowest).chosen.items; // [1]
  *
- * @param {Item[]} globalItemSet
- * @param {number} finalAnswerSetSize Smaller than the Global Item Set.
- * @param {RandomState} randomState
- * @returns {RandomChoice<ItemSubset>}
+ * @param finalAnswerSetSize Smaller than the Global Item Set.
  */
 export function drawFinalAnswerSet(
-  globalItemSet,
-  finalAnswerSetSize,
-  randomState,
-) {
-  const items = pickRandomItems(globalItemSet, finalAnswerSetSize, randomState);
+  globalItemSet: readonly Item[],
+  finalAnswerSetSize: number,
+  randomState: RandomState,
+): RandomChoice<ItemSubset> {
+  const items = neverInvalid(
+    pickRandomItems(globalItemSet, finalAnswerSetSize, randomState),
+  );
   const finalAnswerSet = createSubset(
     globalItemSet,
     SubsetKind.FinalAnswerSet,
     items.chosen,
   );
-  return { chosen: finalAnswerSet, randomState: items.randomState };
+  return {
+    chosen: neverInvalid(finalAnswerSet),
+    randomState: items.randomState,
+  };
 }
 
 /**
@@ -170,51 +163,57 @@ export function drawFinalAnswerSet(
  * @example
  * distributePlayerSets([1, 2, 3, 4, 5], [2, 3, 4, 5], 2, 2, AlwaysLowest).chosen; // 2 3, then 4 5
  *
- * @param {Item[]} globalItemSet
- * @param {Item[]} itemsLeft What the Final Answer Set leaves.
- * @param {number} playerCount
- * @param {number} playerSetSize All sets together must fit in the items left.
- * @param {RandomState} randomState
- * @returns {RandomChoice<ItemSubset[]>} One Player Set per position.
+ * @param itemsLeft What the Final Answer Set leaves.
+ * @param playerSetSize All sets together must fit in the items left.
+ * @returns One Player Set per position.
  */
 export function distributePlayerSets(
-  globalItemSet,
-  itemsLeft,
-  playerCount,
-  playerSetSize,
-  randomState,
-) {
+  globalItemSet: readonly Item[],
+  itemsLeft: readonly Item[],
+  playerCount: number,
+  playerSetSize: number,
+  randomState: RandomState,
+): RandomChoice<readonly ItemSubset[]> {
   let pool = [...itemsLeft];
   let current = randomState;
-  const playerSets = [];
+  const playerSets: ItemSubset[] = [];
   for (let position = 1; position <= playerCount; position += 1) {
     const items = drawFrom(pool, playerSetSize, current);
     pool = pool.filter((item) => !items.chosen.includes(item));
     current = items.randomState;
-    const kind = SubsetKind.PlayerSet;
-    playerSets.push(createSubset(globalItemSet, kind, items.chosen, position));
+    playerSets.push(playerSetOf(globalItemSet, items.chosen, position));
   }
   return { chosen: playerSets, randomState: current };
+}
+
+/** The items come from the Global Item Set, so the set is always valid. */
+function playerSetOf(
+  globalItemSet: readonly Item[],
+  items: readonly Item[],
+  position: number,
+): ItemSubset {
+  const kind = SubsetKind.PlayerSet;
+  return neverInvalid(createSubset(globalItemSet, kind, items, position));
 }
 
 /**
  * The last items are taken directly, with no random number: randomness never
  * draws a whole set.
  *
- * @param {Item[]} pool
- * @param {number} count At most the size of the pool.
- * @param {RandomState} randomState
- * @returns {RandomChoice<Item[]>}
+ * @param count At most the size of the pool.
  */
-function drawFrom(pool, count, randomState) {
+function drawFrom(
+  pool: readonly Item[],
+  count: number,
+  randomState: RandomState,
+): RandomChoice<readonly Item[]> {
   if (count === pool.length) {
     return { chosen: [...pool], randomState };
   }
-  return pickRandomItems(pool, count, randomState);
+  return neverInvalid(pickRandomItems(pool, count, randomState));
 }
 
-/** @param {SetSizes} sizes */
-function assertValidSizes(sizes) {
+function assertValidSizes(sizes: SetSizes): void {
   const check = validateSetSizes(sizes);
   if (isInvalid(check)) {
     throw new Error(

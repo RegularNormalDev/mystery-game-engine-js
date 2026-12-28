@@ -9,13 +9,13 @@ import {
   startGameSession,
 } from "../../src/game/game-session.js";
 import { completeGame } from "../../src/game/game-settings.js";
-import { Hidden } from "../../src/shared/hidden.js";
-import { PlayerStatus } from "../../src/shared/player-status.js";
+import { Hidden } from "../../src/shared/hidden.ts";
+import { PlayerStatus } from "../../src/shared/player-status.ts";
 import { createTimeLimits } from "../../src/turn/turn.js";
 import { Guess1 } from "../support/games.js";
 import { Ask } from "../support/made-up-actions.js";
-import { show, skip } from "../support/player-sets.js";
-import { AlwaysHighest } from "../support/random-states.js";
+import { show, skip } from "../support/player-sets.ts";
+import { AlwaysHighest } from "../support/random-states.ts";
 import {
   START,
   answer,
@@ -28,8 +28,8 @@ import {
   threePlayers,
   viewOf,
 } from "../support/sessions.js";
-import { copyOf } from "../../src/shared/copy.js";
-import { invalidReason } from "../support/verdicts.js";
+import { copyOf } from "../../src/shared/copy.ts";
+import { invalidReason } from "../support/verdicts.ts";
 
 const { Active, Eliminated, Winner } = PlayerStatus;
 const timed = { ...threePlayers, timeLimits: createTimeLimits(30, 10) };

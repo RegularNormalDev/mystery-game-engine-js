@@ -11,11 +11,11 @@ import {
 
 /** @typedef {import("../action/action.js").Action} Action */
 /** @typedef {import("../action/action.js").PlayerMove} PlayerMove */
-/** @typedef {import("../item/item-collection.js").Partition} Partition */
-/** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
+/** @typedef {import("../item/item-collection.ts").Partition} Partition */
+/** @typedef {import("../randomness/randomness.ts").RandomState} RandomState */
 /**
  * @template T
- * @typedef {import("../randomness/randomness.js").RandomChoice<T>} RandomChoice
+ * @typedef {import("../randomness/randomness.ts").RandomChoice<T>} RandomChoice
  */
 /**
  * @typedef {object} SubTurn

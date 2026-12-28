@@ -18,15 +18,15 @@ import {
   Reply as ReplyOfAsk,
 } from "../support/made-up-actions.js";
 import { guessOf, mainActions, playMain } from "../support/matches.js";
-import { threePlayerPartition } from "../support/partitions.js";
-import { show } from "../support/player-sets.js";
+import { threePlayerPartition } from "../support/partitions.ts";
+import { show } from "../support/player-sets.ts";
 import {
   AlwaysHighest,
   AlwaysLowest,
   countsOf,
   manyCalls,
-} from "../support/random-states.js";
-import { copyOf } from "../../src/shared/copy.js";
+} from "../support/random-states.ts";
+import { copyOf } from "../../src/shared/copy.ts";
 
 // The made-up kinds of this module: only End can end a match, and the
 // allowed moves of Reply are x and y.

@@ -14,7 +14,7 @@ import {
 import {
   SubsetKind,
   partitionItemSet,
-} from "../../src/item/item-collection.js";
+} from "../../src/item/item-collection.ts";
 import {
   ActionChoice,
   InvalidMove,
@@ -23,12 +23,12 @@ import {
   startMainAction,
   validateMainAction,
 } from "../../src/action/action.js";
-import { PlayerStatus } from "../../src/shared/player-status.js";
+import { PlayerStatus } from "../../src/shared/player-status.ts";
 import { isMatchOver } from "../../src/match/match.js";
-import { pickRandomItems } from "../../src/randomness/randomness.js";
-import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
+import { pickRandomItems } from "../../src/randomness/randomness.ts";
+import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
 import { answerOf, matchWith, playMain } from "../support/matches.js";
-import { partitionOf, tenItems } from "../support/partitions.js";
+import { partitionOf, tenItems } from "../support/partitions.ts";
 
 const { Correct, Incorrect } = FinalAnswerCorrectness;
 const { Won, Lost } = FinalAnswerOutcome;

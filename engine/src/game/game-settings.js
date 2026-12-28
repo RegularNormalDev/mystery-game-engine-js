@@ -6,15 +6,15 @@
 import { validateMainAction } from "../action/action.js";
 import { FinalAnswerAction } from "../action/final-answer.js";
 import { GuessAction } from "../action/guess.js";
-import { validateSetSizes } from "../item/item-distribution.js";
-import { hasDuplicate } from "../item/item-collection.js";
-import { VALID, invalid, isInvalid } from "../shared/verdict.js";
+import { validateSetSizes } from "../item/item-distribution.ts";
+import { hasDuplicate } from "../item/item-collection.ts";
+import { VALID, invalid, isInvalid } from "../shared/verdict.ts";
 import { SequentialMainTurn } from "../turn/sequential-main-turn.js";
 import { createTimeLimits } from "../turn/turn.js";
 
 /** @typedef {import("../action/action.js").ActionKind} ActionKind */
-/** @typedef {import("../item/item-distribution.js").SetSizes} SetSizes */
-/** @typedef {import("../shared/verdict.js").Check} Check */
+/** @typedef {import("../item/item-distribution.ts").SetSizes} SetSizes */
+/** @typedef {import("../shared/verdict.ts").Check} Check */
 /** @typedef {import("../turn/turn.js").TimeLimits} TimeLimits */
 /** @typedef {import("../turn/turn.js").TurnType} TurnType */
 /**

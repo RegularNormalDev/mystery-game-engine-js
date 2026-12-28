@@ -5,15 +5,15 @@ import { describe, test } from "node:test";
 import { FinalAnswerAction } from "../../src/action/final-answer.js";
 import { GuessAction } from "../../src/action/guess.js";
 import { completeGame } from "../../src/game/game-settings.js";
-import { SubsetKind, findSubset } from "../../src/item/item-collection.js";
+import { SubsetKind, findSubset } from "../../src/item/item-collection.ts";
 import {
   ReportStatus,
   runGame,
   runScale,
 } from "../../src/scale-run/scale-run.js";
-import { PlayerStatus } from "../../src/shared/player-status.js";
+import { PlayerStatus } from "../../src/shared/player-status.ts";
 import { Ask } from "../support/made-up-actions.js";
-import { AlwaysLowest } from "../support/random-states.js";
+import { AlwaysLowest } from "../support/random-states.ts";
 import { answer, ask, guess } from "../support/sessions.js";
 
 const { Completed, Invalid } = ReportStatus;

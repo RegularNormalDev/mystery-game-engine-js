@@ -2,12 +2,18 @@
 import {
   SubsetKind,
   partitionItemSet,
-} from "../../src/item/item-collection.js";
+} from "../../src/item/item-collection.ts";
+import type { Item, Partition } from "../../src/item/item-collection.ts";
+import { neverInvalid } from "../../src/shared/verdict.ts";
 
 export const tenItems = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 /** A partition with a Final Answer Set and one Player Set per list. */
-export function partitionOf(globalItemSet, finalAnswer, ...playerItems) {
+export function partitionOf(
+  globalItemSet: readonly Item[],
+  finalAnswer: readonly Item[],
+  ...playerItems: readonly (readonly Item[])[]
+): Partition {
   const finalAnswerSet = {
     kind: SubsetKind.FinalAnswerSet,
     items: finalAnswer,
@@ -18,7 +24,9 @@ export function partitionOf(globalItemSet, finalAnswer, ...playerItems) {
     items,
     ownerPosition: index + 1,
   }));
-  return partitionItemSet(globalItemSet, [finalAnswerSet, ...playerSets]);
+  return neverInvalid(
+    partitionItemSet(globalItemSet, [finalAnswerSet, ...playerSets]),
+  );
 }
 
 /**

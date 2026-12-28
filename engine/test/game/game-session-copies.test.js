@@ -11,7 +11,7 @@ import {
   viewFor,
 } from "../../src/game/game-session.js";
 import { completeGame } from "../../src/game/game-settings.js";
-import { copyOf } from "../../src/shared/copy.js";
+import { copyOf } from "../../src/shared/copy.ts";
 import { createTimeLimits } from "../../src/turn/turn.js";
 import { START, answer, guess, start } from "../support/sessions.js";
 
