@@ -121,6 +121,19 @@ export function duplicationCounts(json) {
 const CASE_ID = /^[A-Z]{1,2}\d+$/;
 
 /**
+ * How many prototype cases some evidence tests show: a story names several.
+ *
+ * @example
+ * caseCount([{ id: "S1, M1" }, { id: "T2" }]); // 3
+ *
+ * @param {{ id: string }[]} found What evidenceCases returned.
+ * @returns {number}
+ */
+export function caseCount(found) {
+  return found.reduce((sum, { id }) => sum + id.split(", ").length, 0);
+}
+
+/**
  * Playwright names a module's evidence tests "<module>: <kind> › T1 <title>".
  * A story test, one game that shows several cases, starts with all their IDs:
  * "<module>: <kind> › S1 M1 V2 <title>".

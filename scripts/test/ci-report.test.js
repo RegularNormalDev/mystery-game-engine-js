@@ -183,6 +183,18 @@ describe("buildReport", () => {
     assert.match(report, /\| M1 \| a guess starts a sub turn \| ✅ \|/);
   });
 
+  test("a section of stories counts the stories and the cases they show", () => {
+    const report = buildReport(passingInput);
+    assert.match(
+      report,
+      /### ✅ Game-session evidence \(client side\)\n1 of 1 stories passed, showing 2 cases\./,
+    );
+    assert.match(
+      report,
+      /### ✅ Turn evidence \(client side\)\n2 of 2 stories passed, showing 4 cases\./,
+    );
+  });
+
   test("a story row lists every case it shows", () => {
     const report = buildReport(passingInput);
     assert.match(
@@ -197,10 +209,6 @@ describe("buildReport", () => {
 
   test("the turn section gathers its spec files, each case named by its file", () => {
     const report = buildReport(passingInput);
-    assert.match(
-      report,
-      /### ✅ Turn evidence \(client side\)\n2 of 2 cases passed\./,
-    );
     assert.match(
       report,
       /\| turn T6, T8 \| the main turn waits for the responses \| ✅ \|/,

@@ -1,5 +1,5 @@
 // Builds the Markdown report posted on every pull request.
-import { evidenceCases, summarize } from "./results.js";
+import { caseCount, evidenceCases, summarize } from "./results.js";
 
 /** @typedef {import("./results.js").TestCaseResult} TestCaseResult */
 /**
@@ -56,21 +56,25 @@ const MODULES = [
   },
   {
     specs: ["game-settings"],
+    stories: true,
     title: "Game-settings evidence (client side)",
     ranAs: `Each story ran \`settings\` commands or games of the CLI, ${GAMES}`,
   },
   {
     specs: ["game-session"],
+    stories: true,
     title: "Game-session evidence (client side)",
     ranAs: `Each story ran games of the CLI, ${GAMES}`,
   },
   {
     specs: ["match"],
+    stories: true,
     title: "Match evidence (client side)",
     ranAs: `Each story ran games of the CLI, ${GAMES}`,
   },
   {
     specs: ["turn", "main-turn", "sequential-main-turn", "sub-turn"],
+    stories: true,
     title: "Turn evidence (client side)",
     ranAs: `Each story ran games of the CLI, ${GAMES}`,
   },
@@ -160,6 +164,8 @@ function suitesSection(suites) {
  *   are games of the CLI, with their output attached instead of a screenshot.
  * @property {string} [ranAs] How every case ran, when none is one command in
  *   the browser terminal.
+ * @property {boolean} [stories] True when every test is a story, which shows
+ *   several cases: the section then counts both.
  */
 
 /**
@@ -225,6 +231,18 @@ function unreachableLine(specs, unreachable) {
 
 /**
  * @param {EvidenceModule} module
+ * @param {{ id: string }[]} found
+ * @param {number} passed
+ * @returns {string} How many tests passed: stories, with the cases they show.
+ */
+function passedLine({ stories }, found, passed) {
+  return stories
+    ? `${passed} of ${found.length} stories passed, showing ${caseCount(found)} cases.`
+    : `${passed} of ${found.length} cases passed.`;
+}
+
+/**
+ * @param {EvidenceModule} module
  * @param {ReportInput} input
  * @returns {string} Empty when no case of the module ran.
  */
@@ -240,7 +258,7 @@ function evidenceSection(module, { suites, runUrl, unreachable = {} }) {
     ({ id, title: caseTitle, status }) =>
       `| ${id} | ${caseTitle} | ${statusIcon(status)} |`,
   );
-  const intro = `${passed} of ${found.length} cases passed. ${howCasesRan(module, found)} are in the [Playwright HTML report](${runUrl}) artifact.`;
+  const intro = `${passedLine(module, found, passed)} ${howCasesRan(module, found)} are in the [Playwright HTML report](${runUrl}) artifact.`;
   const table = ["| Case | Test | Result |", "|---|---|---|", ...rows];
   const notReached = unreachableLine(specs, unreachable);
   return [`### ${icon} ${title}`, intro, "", ...table]

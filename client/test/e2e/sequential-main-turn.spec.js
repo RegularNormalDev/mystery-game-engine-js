@@ -9,7 +9,8 @@
 // L2 to L4, R4 and R7 (they need the bots to move at a given moment), M15 and
 // R6 (300 turns), R2 and R5 (the fixed random states, two matches), U1
 // (advanceTurn), I1, I2, I5 and I6 (the client only sends a move when it is
-// its own player's turn), and P1, P3 and P8 (asserts).
+// its own player's turn), I4 (a move typed after the time ended is not sent,
+// so the engine never refuses it), and P1, P3 and P8 (asserts).
 import { expect, test } from "@playwright/test";
 
 import { dealOf, playGames, playOnTheClock, specMatch } from "./games.js";
@@ -97,7 +98,7 @@ test.describe("sequential-main-turn: play", () => {
     expect(won.indexOf("Your turn", won.indexOf("Winner"))).toBe(-1);
   });
 
-  test("R1 R3 I4 the time runs out for a response and for a main turn", async () => {
+  test("R1 R3 the time runs out for a response and for a main turn", async () => {
     // Seed 1: player 1 guesses 2 4, which player 2 does not hold.
     const stdout = await playOnTheClock(
       [...match("1", 3, "2"), "--turn-time", "1", "--response-time", "1"],

@@ -13,6 +13,7 @@ const E2E_XML = `<testsuites>
   <testcase name="final-answer: results › T1 a win" time="0"/>
   <testcase name="final-answer: invalid input › I1 a short answer" time="0"><failure message="x">x</failure></testcase>
   <testcase name="guessing-response: results › T3 one match" time="0"/>
+  <testcase name="guessing-response: results › T4 T5 a story of two cases" time="0"/>
   <testcase name="guessing-response: scenario › a valid response completes" time="0"/>
   <testcase name="help lists the commands" time="0"/>
 </testsuites>`;
@@ -75,11 +76,23 @@ describe("reportsEvidence", () => {
   test("reads the end-to-end totals and the evidence of each module that ran", () => {
     assert.deepEqual(
       { passed: evidence.e2e.passed, failed: evidence.e2e.failed },
-      { passed: 4, failed: 1 },
+      { passed: 5, failed: 1 },
     );
     assert.deepEqual(evidence.e2e.modules, [
-      { module: "final-answer", total: 2, passed: 1, failedCases: ["I1"] },
-      { module: "guessing-response", total: 1, passed: 1, failedCases: [] },
+      {
+        module: "final-answer",
+        tests: 2,
+        passed: 1,
+        cases: 2,
+        failedCases: ["I1"],
+      },
+      {
+        module: "guessing-response",
+        tests: 2,
+        passed: 2,
+        cases: 3,
+        failedCases: [],
+      },
     ]);
   });
 

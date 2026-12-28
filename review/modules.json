@@ -116,7 +116,8 @@
         "P12": "asserts that a correct game never breaks",
         "P15": "asserts that a correct game never breaks",
         "P16": "asserts that a correct game never breaks",
-        "P17": "asserts that a correct game never breaks"
+        "P17": "asserts that a correct game never breaks",
+        "V16": "the client does not print the allowed moves; a response is only accepted or refused"
       }
     },
     {
@@ -206,7 +207,8 @@
         "I6": "the client only sends a move when it is its own player's turn",
         "P1": "asserts that a correct game never breaks",
         "P3": "asserts that a correct game never breaks",
-        "P8": "asserts that a correct game never breaks"
+        "P8": "asserts that a correct game never breaks",
+        "I4": "the client does not send a move typed after the time ended (it prints Time is up), so the engine never refuses it; the lost turn is shown"
       }
     },
     {
@@ -312,7 +314,9 @@
         "B1": "they need a bot to answer at a given moment, which a seed does not choose",
         "B9": "they need a bot to answer at a given moment, which a seed does not choose",
         "I2": "the client only sends a move when it is its own player's turn",
-        "I5": "the client only sends a move when it is its own player's turn"
+        "I5": "the client only sends a move when it is its own player's turn",
+        "I6": "the client never sends a move after the game is over: it stops asking",
+        "T3": "the client does not send a move typed after the time ended (it prints Time is up), so the engine never refuses it; the lost turn is shown"
       }
     },
     {

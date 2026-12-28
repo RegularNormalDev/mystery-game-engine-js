@@ -12,7 +12,9 @@
 // (exact times a real clock cannot hit), V2 (only the animated terminal shows
 // who acted before you), G6 to G8 and G11 to G13 (tutorial settings the client
 // does not offer), B1 and B9 (they need a bot to answer at a given moment),
-// I2 and I5 (the client only sends a move when it is its own player's turn).
+// I2, I5 and I6 (the client only sends a move when it is its own player's
+// turn, and never after the game is over), and T3 (a move typed after the
+// time ended is not sent, so the engine never refuses it).
 import { expect, test } from "@playwright/test";
 
 import {
@@ -79,7 +81,7 @@ test.describe("game-session: moves and views", () => {
     );
   });
 
-  test("M3 M4 B2 V5 I6 a Final Answer ends the game, and nobody moves after it", async () => {
+  test("M3 M4 B2 V5 a Final Answer ends the game, and nobody moves after it", async () => {
     const { finalAnswerSet, held } = await dealOf(match("7", "1"));
     const [won, lost] = await playGames([
       { args: match("7", "1"), input: `answer ${finalAnswerSet.join(" ")}\n` },
@@ -129,7 +131,7 @@ test.describe("game-session: tutorials", () => {
 });
 
 test.describe("game-session: time", () => {
-  test("T1 T2 T3 T5 T7 the time limits, on the real clock", async () => {
+  test("T1 T2 T5 T7 the time limits, on the real clock", async () => {
     // Seed 12: player 1 guesses 6 2, and player 2 holds 2.
     const late = await playOnTheClock(
       [...match("7", "1"), "--turn-time", "1"],
