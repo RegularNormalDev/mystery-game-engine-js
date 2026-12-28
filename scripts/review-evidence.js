@@ -101,7 +101,7 @@ function driftLine({ names, publicNotInSpec, attention }) {
 
 /**
  * @param {{ name: string, exitCode: number | null }[]} checks
- * @param {{ e2e: { modules: { module: string, total: number, passed: number }[] } | null }} reports
+ * @param {{ e2e: { modules: { module: string, tests: number, passed: number, cases: number }[] } | null }} reports
  * @returns {string} One line for the console.
  */
 function checksLine(checks, { e2e }) {
@@ -109,7 +109,10 @@ function checksLine(checks, { e2e }) {
     .map(({ name, exitCode }) => `${name} ${exitCode === 0 ? "ok" : "FAILED"}`)
     .join(", ");
   const modules = (e2e?.modules ?? [])
-    .map(({ module, total, passed }) => `${module} ${passed}/${total}`)
+    .map(
+      ({ module, tests, passed, cases }) =>
+        `${module} ${passed}/${tests} tests (${cases} cases)`,
+    )
     .join(", ");
   return `checks: ${results}; e2e evidence: ${modules || "not run"}`;
 }

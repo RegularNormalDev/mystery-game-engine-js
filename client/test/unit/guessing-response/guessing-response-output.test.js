@@ -3,30 +3,39 @@ import { describe, test } from "node:test";
 
 import {
   formatGuessingResponseReport,
-  formatGuessingResponseResult,
+  formatGuessingScenarioReport,
 } from "../../../src/guessing-response/guessing-response-output.js";
-import { partition } from "../../support/round-sets.js";
+import { partition } from "../../support/game-sets.js";
 
+// Reports as the engine's runScale gives them, with only what is printed.
+const sizes = {
+  globalSize: 6,
+  finalAnswerSetSize: 1,
+  playerCount: 2,
+  playerSetSize: 2,
+};
 const shown = {
+  sizes,
   status: "Completed",
   reason: null,
   partition,
-  outcome: { guess: [2], shownBy: 1, shownItem: 2 },
+  playedTurns: [{ move: [2], outcome: { shownBy: 1, shownItem: 2 } }],
 };
 const nobodyShowed = {
   ...shown,
-  outcome: { guess: [2], shownBy: null, shownItem: null },
+  playedTurns: [{ move: [2], outcome: { shownBy: null, shownItem: null } }],
 };
 const invalid = {
+  sizes: { ...sizes, playerCount: 1 },
   status: "Invalid",
   reason: "guess must not be empty",
   partition: null,
-  outcome: null,
+  playedTurns: null,
 };
 
 describe("guessing response output", () => {
   test("a completed scenario shows the sets, the guess and who showed", () => {
-    assert.deepEqual(formatGuessingResponseResult(shown), [
+    assert.deepEqual(formatGuessingScenarioReport(shown), [
       "Status: Completed",
       "Final Answer Set: 7",
       "Player 1 set: 1 2",
@@ -38,43 +47,19 @@ describe("guessing response output", () => {
   });
 
   test("a scenario where everyone skipped says nothing was shown", () => {
-    const lines = formatGuessingResponseResult(nobodyShowed);
+    const lines = formatGuessingScenarioReport(nobodyShowed);
     assert.equal(lines.at(-1), "Shown: nothing, every player skipped");
   });
 
   test("an invalid scenario shows only its reason", () => {
-    assert.deepEqual(formatGuessingResponseResult(invalid), [
+    assert.deepEqual(formatGuessingScenarioReport(invalid), [
       "Status: Invalid",
       "Reason: guess must not be empty",
     ]);
   });
 
   test("a scale report keeps invalid rows and dashes for no response", () => {
-    const sizes = [
-      {
-        globalSize: 6,
-        finalAnswerSetSize: 1,
-        playerCount: 2,
-        playerSetSize: 2,
-      },
-      {
-        globalSize: 6,
-        finalAnswerSetSize: 1,
-        playerCount: 2,
-        playerSetSize: 2,
-      },
-      {
-        globalSize: 6,
-        finalAnswerSetSize: 1,
-        playerCount: 1,
-        playerSetSize: 2,
-      },
-    ];
-    const lines = formatGuessingResponseReport(sizes, [
-      shown,
-      nobodyShowed,
-      invalid,
-    ]);
+    const lines = formatGuessingResponseReport([shown, nobodyShowed, invalid]);
     assert.equal(lines.length, 4);
     assert.match(
       lines[0],

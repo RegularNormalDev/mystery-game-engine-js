@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { runCommand } from "../../../src/commands.js";
+import { runCommand } from "../../../src/program/commands.js";
 import { FakeTerminal } from "../../support/fake-terminal.js";
+import { AlwaysLowest } from "mystery-game-engine";
 
 const GLOBAL_SIZE = 9;
 
@@ -15,7 +16,7 @@ async function judge(correct, finalAnswer, global = GLOBAL_SIZE) {
   const terminal = new FakeTerminal();
   const exitCode = await runCommand(
     { command: "judge", options: { global, correct, finalAnswer } },
-    { terminal, randomInteger: () => 0, debugLog: () => {} },
+    { terminal, seed: AlwaysLowest, debugLog: () => {} },
   );
   return { lines: terminal.lines, exitCode };
 }

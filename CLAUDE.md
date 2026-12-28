@@ -16,7 +16,7 @@ This repository implements, in JavaScript, the game specified as pseudocode in `
 
 ## The prototype
 
-- `prototype/` is a git submodule of `RegularNormalDev/engine-game-vibe-pseudocoding` that follows its `delivery3` branch (see `.gitmodules`). Treat it as read-only: never edit files in it or move it by hand. A GitHub Action keeps it up to date.
+- `prototype/` is a git submodule of `RegularNormalDev/engine-game-vibe-pseudocoding` that follows its `delivery4` branch (see `.gitmodules`). Treat it as read-only: never edit files in it or move it by hand. A GitHub Action keeps it up to date.
 - The pseudocode is the source of truth. If a rule must change, it changes in the prototype repository first.
 - `prototype/CLAUDE.md` applies to the prototype repository only. Its rule against creating source code does not apply here.
 
@@ -29,7 +29,7 @@ Implement a delivery one interaction at a time, in order. Start only when the us
 - Name things as `prototype/vocabulary.md` says; interaction 5 of delivery 2 renamed earlier names to match it.
 - Do not build ahead for later interactions (YAGNI).
 - Turn each module's given / when / then test cases into tests.
-- Deliveries 1 and 2 are finished. Delivery 3 starts from the output of delivery 2; its specification is `prototype/deliverable3/`.
+- Deliveries 1 to 3 are finished. Delivery 4 starts from the output of delivery 3; its specification is `prototype/deliverable4/`. The specifications of earlier deliveries are on their own branches of the prototype repository (`delivery1` to `delivery3`), not in the submodule.
 
 ## Engineering principles
 
@@ -37,6 +37,7 @@ Implement a delivery one interaction at a time, in order. Start only when the us
 - **TDD**: write the test for a behaviour before the behaviour.
 - **DDD**: use the prototype's ubiquitous language, and keep the domain separate from I/O and presentation.
 - **XP**: small steps, the simplest design that passes the tests, refactor when the design shows friction.
+- **Functional core, imperative shell**: the rules are pure functions over plain records. They receive what they need, return the result, and change nothing they receive. Only the stateful shell around them holds state: `GameSession`. The client and `scale-run` play through it. See `engine/CLAUDE.md`.
 
 ## Quality checks
 
@@ -54,7 +55,7 @@ Run `npm install` once at the repository root: it installs the tools and the git
 - ESLint enforces the code style limits of `engine/CLAUDE.md` (functions up to 20 lines, files under 500 lines, depth 2, complexity 6, cognitive complexity 10), sonarjs code smells, and JSDoc on exported functions.
 - Fix a finding instead of silencing it. A real false positive gets a one-line `eslint-disable-next-line` with the reason.
 - Never bypass the hooks with `--no-verify`. If a hook cannot run, say why and ask the user.
-- CI (`.github/workflows/ci.yml`) is the gate; the hooks are the early warning. The `Report` job keeps one comment per pull request up to date (`scripts/ci-report.js`), and the Playwright HTML report with the screenshots of the item-collection, final-answer and guessing-response evidence is a run artifact.
+- CI (`.github/workflows/ci.yml`) is the gate; the hooks are the early warning. The `Report` job keeps one comment per pull request up to date (`scripts/ci-report.js`), and the Playwright HTML report with the screenshots and game outputs of the client evidence (the actions, item-collection, game-settings, game-session, match and the turns) is a run artifact.
 - Tool versions are pinned. Upgrade them on purpose, in their own commit.
 
 ## Delivery review
@@ -75,21 +76,9 @@ When the user asks to commit, to open a pull request, or to approve one, run `np
 
 ## Git flow
 
-- `main` holds releases. `develop` integrates finished work.
-- Each feature has its own branch from `develop`. Delivery 1 used one branch per interaction; deliveries 2 and 3 are each built whole on one branch, with a commit per interaction.
-
-| Delivery 1    | Branch                      |
-| ------------- | --------------------------- |
-| 1             | `feature/final-answer`      |
-| 2             | `feature/randomness`        |
-| 3             | `feature/turn-flow`         |
-| 4             | `feature/config`            |
-| 5 (bug fixes) | `bugfix/single-winner`      |
-| Client        | `feature/client`            |
-| Delivery 2    | `feature/guessing-response` |
-| Delivery 3    | `feature/delivery3`         |
-| Quality tools | `feature/quality-gates`     |
-| CI            | `feature/ci-report`         |
-
-- Push the branch and open a pull request into `develop`. The user merges it; never merge it yourself.
-- Before creating a feature branch, merge `origin/main` into `develop`: the `update-prototype` workflow commits to `main` daily.
+- `main` holds releases. `develop` integrates finished work. Never commit directly to either.
+- Before creating a branch, merge `origin/main` into `develop`: the `update-prototype` workflow commits to `main`.
+- Branch from `develop`: `feature/<name>` for new work, `bugfix/<name>` for fixes. A delivery is one branch, `feature/deliveryN`, with one commit per interaction.
+- Push the branch and open a pull request into `develop`. The user merges it; never merge it yourself unless the user asks for that pull request.
+- Release, only when the user asks: pull request from `develop` into `main`; after it is merged, tag the merge commit `v0.0.N` and create the GitHub release.
+- After a merge, offer to delete the branch, local and remote. Never delete `main`, `develop` or an unmerged branch.

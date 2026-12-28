@@ -5,6 +5,7 @@ import { playGuess } from "../../../src/guess/play-guess.js";
 import { defaultOptions } from "../../../src/shared/command-line/arguments.js";
 import { FakeTerminal } from "../../support/fake-terminal.js";
 import { makeContext } from "../../support/menu-session.js";
+import { AlwaysLowest } from "mystery-game-engine";
 
 // With the lowest values: the Final Answer Set is 1, player 1 holds 2 and
 // player 2 holds 3.
@@ -17,7 +18,7 @@ const smallest = {
 
 async function play(replies, options = smallest) {
   const terminal = new FakeTerminal(replies);
-  const context = { ...makeContext(1, terminal), randomInteger: (low) => low };
+  const context = { ...makeContext(1, terminal), seed: AlwaysLowest };
   await playGuess({ ...defaultOptions(false), ...options }, context);
   return terminal;
 }
@@ -28,11 +29,20 @@ describe("play-guess", () => {
     assert.deepEqual(lines, [
       "Global Item Set: 1 2 3",
       "You are player 1 of 2. Your Player Set: 2",
-      "No guess: the round stopped.",
+      "",
+      "No guess: the game stopped.",
     ]);
   });
 
-  test("the client sees the item an opponent shows", async () => {
+  test("the responses and the end are paragraphs of their own", async () => {
+    const { lines } = await play(["3"]);
+    const shownAt = lines.indexOf("Player 2 shows 3");
+    assert.equal(lines[shownAt - 1], "");
+    assert.equal(lines[shownAt + 1], "");
+    assert.equal(lines[shownAt + 2], "Final Answer Set: 1");
+  });
+
+  test("the client sees the item a bot shows", async () => {
     const { lines } = await play(["3"]);
     assert.ok(lines.includes("Player 2 shows 3"));
     assert.ok(lines.includes("Final Answer Set: 1"));
@@ -40,7 +50,7 @@ describe("play-guess", () => {
     assert.equal(lines.at(-1), "Shown: 3 by player 2");
   });
 
-  test("nothing is shown when every opponent skips", async () => {
+  test("nothing is shown when every bot skips", async () => {
     const { lines } = await play(["1"]);
     assert.ok(lines.includes("Player 2 skips"));
     assert.equal(lines.at(-1), "Shown: nothing, every player skipped");

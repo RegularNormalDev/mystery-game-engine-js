@@ -1,79 +1,60 @@
 // The engine's public API. Clients import "mystery-game-engine" and reach the
 // engine only through these names; everything else is internal.
-// Final answer: judge one answer.
+
+// A game: its settings, and the session that plays it (the one door, D86).
+export {
+  completeGame,
+  setSizesOf,
+  validateGameSettings,
+} from "./game/game-settings.js";
+export {
+  positionOfPlayer,
+  sendMove,
+  startGameSession,
+  viewFor,
+} from "./game/game-session.js";
+export { createTimeLimits } from "./turn/turn.js";
+export { PlayerStatus } from "./shared/player-status.js";
+export { isInvalid } from "./shared/verdict.js";
+
+// The main actions a game can have, what a player sends, and what they see.
 export {
   FinalAnswerAction,
-  FinalAnswerOutcome,
   FinalAnswerCorrectness,
+  FinalAnswerOutcome,
   InvalidFinalAnswer,
   evaluateFinalAnswer,
   outcomeOfFinalAnswer,
-} from "./action/final-answer/final-answer.js";
-
-// Guess and guessing response: what may be asked, responded to and known.
-export {
-  GuessAction,
-  Hidden,
-  InvalidGuess,
-  guessOutcomeSeenBy,
-} from "./action/guess/guess.js";
+} from "./action/final-answer.js";
+export { GuessAction, Hidden } from "./action/guess.js";
 export {
   InvalidResponse,
   ResponseType,
   acceptResponse,
   allowedResponses,
   matchingItems,
-} from "./action/guessing-response/guessing-response.js";
+} from "./action/guessing-response.js";
 
-// Turns: a whole match, and the sub turn of one guess.
+// What a client needs to add its own main action (see action).
 export {
-  InvalidMainAction,
-  PlayerStatus,
-  currentPlayer,
-  isMatchOver,
-  matchSeenBy,
-  playFinalAnswerTurn,
-  playMainAction,
-  respondToGuess,
-  startMatch,
-} from "./turn/turn-flow.js";
-export {
-  currentResponder,
-  isGuessingResponseRoundOver,
-  outcomeOfGuessingResponseRound,
-  playGuessingResponseTurn,
-  randomResponse,
-  startGuessingResponseRound,
-} from "./turn/sub-turn.js";
+  ActionOrigin,
+  InvalidMove,
+  validateMainAction,
+} from "./action/action.js";
 
-// Sets of items and random picks.
-export { startMainAction } from "./action/action.js";
+// Sets of items, for the evidence commands of a client.
 export {
   SubsetKind,
   createSubset,
   findSubset,
   partitionItemSet,
-} from "./shared/item-collection.js";
-export { isInvalid } from "./shared/verdict.js";
-export { pickRandomItems } from "./shared/randomness.js";
-export {
-  buildGlobalItemSet,
-  distributeItems,
-  validateSetSizes,
-} from "./config/item-distribution.js";
+} from "./item/item-collection.js";
+export { buildGlobalItemSet } from "./item/item-distribution.js";
 
-// Scenarios, for testing: one flow on its own, or whole matches.
-export { ScenarioStatus } from "./config/scenario-status.js";
-export {
-  Flow,
-  runFinalAnswerScale,
-  runGuessScale,
-  runGuessingResponseScale,
-  runScenario,
-  validateFinalAnswerConfig,
-} from "./config/isolated-config/isolated-config.js";
-export {
-  randomOpponentAction,
-  runMatchScale,
-  runMatchScenario,
-} from "./config/connected-config.js";
+// Only for testing: the same game, played with many sizes (D107), and the two
+// fixed random states, which a test can give as the seed (D116).
+export { ReportStatus, runScale } from "./scale-run/scale-run.js";
+export { AlwaysHighest, AlwaysLowest } from "./randomness/randomness.js";
+
+// The seed a client gives startGameSession, checked before the game starts.
+export { validateSeed } from "./randomness/randomness.js";

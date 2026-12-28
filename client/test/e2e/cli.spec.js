@@ -14,16 +14,17 @@ test.describe("scenario: game results", () => {
     expect(countLines(stdout, /^Winner: player \d+$/)).toBe(1);
   });
 
-  test("an incorrect answer is eliminated and an opponent wins", async () => {
+  test("an incorrect answer is eliminated and a bot wins", async () => {
     const { stdout } = await scenario("--answer", "incorrect");
     expect(stdout).toContain("Client (player 1): Eliminated");
     expect(stdout).toMatch(/^Winner: player [2-4]$/m);
   });
 
-  test("the largest allowed subset still runs", async () => {
+  test("the largest allowed Final Answer Set still runs", async () => {
+    // Every player holds an item (D106): 4 + 2 * 1 items fit in 6.
     const { stdout } = await scenario(
       "--global",
-      "5",
+      "6",
       "--final-answer-set",
       "4",
       "--players",
@@ -34,7 +35,7 @@ test.describe("scenario: game results", () => {
 });
 
 test.describe("scenario: invalid input", () => {
-  const invalidConfigs = [
+  const invalidSettings = [
     [["--global", "0"], "global item set must have at least 3 items"],
     [
       ["--global", "2", "--final-answer-set", "1"],
@@ -46,17 +47,18 @@ test.describe("scenario: invalid input", () => {
     ],
     [
       ["--global", "5", "--final-answer-set", "5"],
-      "subset must be smaller than the global item set",
+      "not enough items for every set",
     ],
     [
       ["--global", "5", "--final-answer-set", "6"],
-      "subset must be smaller than the global item set",
+      "not enough items for every set",
     ],
     [["--players", "1"], "at least 2 players are needed"],
-    [["--players", "0"], "at least 2 players are needed"],
+    // The client is one player, so 0 players means -1 bots.
+    [["--players", "0"], "the number of bots must be 0 or more"],
   ];
-  for (const [args, reason] of invalidConfigs) {
-    test(`config ${args.join(" ")} is invalid: ${reason}`, async () => {
+  for (const [args, reason] of invalidSettings) {
+    test(`settings ${args.join(" ")} are invalid: ${reason}`, async () => {
       const { stdout } = await scenario(...args);
       expect(stdout).toContain("Status: Invalid");
       expect(stdout).toContain(`Reason: ${reason}`);
@@ -90,7 +92,7 @@ test.describe("scale", () => {
       "7",
     ]);
     expect(countLines(stdout, /^\d/)).toBe(8);
-    expect(countLines(stdout, /Invalid/)).toBe(5);
+    expect(countLines(stdout, /Invalid/)).toBe(7);
   });
 
   test("the same seed gives the same report", async () => {
@@ -124,32 +126,35 @@ test.describe("menu", () => {
   const DOWN = "\u001b[B";
   const CTRL_C = "\u0003";
 
-  test("shows the intro and both flows, and Ctrl+C leaves with code 0", async () => {
+  test("shows the intro and the home menu, and Ctrl+C leaves with code 0", async () => {
     const { stdout, code } = await runCli(["menu"], CTRL_C);
     expect(code).toBe(0);
     expect(stdout).toContain("Mystery game client");
-    expect(stdout).toContain("> Play final answer");
-    expect(stdout).toContain("  Play guessing response");
+    expect(stdout).toMatch(/^> Play$/m);
+    expect(stdout).toContain("  How to play");
   });
 
-  test("Enter, Enter plays a final answer match with a repeat command", async () => {
-    const { stdout } = await runCli(["menu"], "\r\r4 5 6\r\u001b\u001b");
+  test("How to play, Final Answer, Play plays a final answer match with a repeat command", async () => {
+    // How to play > Final Answer > Settings > Position (three rows down) 1 >
+    // Esc > Play: on a drawn seat the bots may finish before you answer.
+    const keys = `${DOWN}\r\r${DOWN}\r${DOWN}${DOWN}${DOWN}1\u001b\r4 5 6\r\u001b\u001b\u001b`;
+    const { stdout } = await runCli(["menu"], keys);
     expect(stdout).toContain("Your final answer");
     expect(countLines(stdout, /^Winner: player \d+$/)).toBe(1);
     expect(stdout).toMatch(/Repeat: mystery play-final-answer --global 10/);
   });
 
   test("an invalid size reaches the engine and shows its reason", async () => {
-    // Final answer > Settings > Players (two rows down) typed 1 > Esc > Play
-    const keys = `\r${DOWN}\r${DOWN}${DOWN}1\u001b\r\u001b\u001b`;
+    // How to play > Final Answer > Settings > Players (two rows down) typed 1 > Esc > Play
+    const keys = `${DOWN}\r\r${DOWN}\r${DOWN}${DOWN}1\u001b\r\u001b\u001b\u001b`;
     const { stdout } = await runCli(["menu"], keys);
     expect(stdout).toContain("Cannot play: at least 2 players are needed");
   });
 
-  test("a menu round repeats with the printed command", async () => {
+  test("a menu game repeats with the printed command", async () => {
     const first = await runCli(
       ["menu"],
-      `${DOWN}\r${DOWN}\r${DOWN}${DOWN}${DOWN}${DOWN}7${DOWN}\r1\r\u001b\u001b\u001b`,
+      `${DOWN}\r${DOWN}${DOWN}\r${DOWN}\r${DOWN}${DOWN}${DOWN}${DOWN}7${DOWN}\r1\r\u001b\u001b\u001b\u001b`,
     );
     const repeat = first.stdout.match(/^Repeat: mystery (.+)$/m)[1];
     expect(repeat).toContain("--seed 7");
@@ -160,23 +165,23 @@ test.describe("menu", () => {
   test("the command line goes back to the menu with back, and exit leaves", async () => {
     const back = await runCli(
       ["menu"],
-      `${DOWN}${DOWN}${DOWN}${DOWN}\rhelp\rback\r${CTRL_C}`,
+      `${DOWN}${DOWN}${DOWN}\rhelp\rback\r${CTRL_C}`,
     );
     expect(back.code).toBe(0);
     expect(back.stdout).toContain("Commands:");
-    expect(back.stdout.lastIndexOf("What do you want to try?")).toBeGreaterThan(
+    expect(back.stdout.lastIndexOf("What do you want to do?")).toBeGreaterThan(
       back.stdout.indexOf("Commands:"),
     );
-    const exit = await runCli(["menu"], `${DOWN}${DOWN}${DOWN}${DOWN}\rexit\r`);
+    const exit = await runCli(["menu"], `${DOWN}${DOWN}${DOWN}\rexit\r`);
     const banner = exit.stdout.indexOf("Command line. Type help");
     expect(banner).toBeGreaterThan(0);
-    expect(exit.stdout.indexOf("What do you want to try?", banner)).toBe(-1);
+    expect(exit.stdout.indexOf("What do you want to do?", banner)).toBe(-1);
   });
 
   test("with no arguments on a pipe it stays the typed shell", async () => {
     const { stdout } = await runCli([], "help\nexit\n");
     expect(stdout).toContain("mystery> ");
-    expect(stdout).not.toContain("What do you want to try?");
+    expect(stdout).not.toContain("What do you want to do?");
   });
 });
 
@@ -196,6 +201,35 @@ test("play-match is played to a winner through the engine", async () => {
   expect(code).toBe(0);
 });
 
+test("play-match reminds the sets once per turn, not after a refused move", async () => {
+  const args = [
+    "play-match",
+    "--seed",
+    "4",
+    "--players",
+    "2",
+    "--position",
+    "1",
+  ];
+  const { stdout } = await runCli(args, "answer 1 2\nanswer 1 2 3\n");
+  const reminder =
+    "\n\nGlobal Item Set: 1 2 3 4 5 6 7 8 9 10\nYour Player Set: ";
+  expect(stdout.split(reminder)).toHaveLength(2);
+  expect(stdout).toContain("Shown to you: nothing yet");
+  expect(stdout).toMatch(
+    /^A mystery hides in the Global Item Set of 10 items: 3 of them/,
+  );
+  // 10 items, a Final Answer Set of 3, 2 players holding 1 each: 5 left over.
+  expect(stdout).toContain(
+    "The 5 left over form the Remaining Item Set: nobody holds them",
+  );
+  // On a pipe the prompt and its reply share no line: the prompt ends it.
+  expect(stdout).toContain(
+    "Invalid move: size differs from the Final Answer Set. Try again.\nYour turn",
+  );
+  expect(stdout).toContain("Lost\n\nPlayer 2 is the last player left");
+});
+
 test("help prints the commands and exits successfully", async () => {
   const { stdout, stderr, code } = await runCli(["help"]);
   expect(code).toBe(0);
@@ -203,7 +237,7 @@ test("help prints the commands and exits successfully", async () => {
   expect(stderr).toBe("");
 });
 
-test("Ctrl+C during a round opened from the menu leaves the program", async () => {
+test("Ctrl+C during a game opened from the menu leaves the program", async () => {
   const toPlayMatch = "\u001b[B\u001b[B\u001b[B\r\r";
   const { stdout, code } = await runCli(
     ["menu"],

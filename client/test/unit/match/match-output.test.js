@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 
 import { GuessAction, Hidden } from "mystery-game-engine";
 
-import { formatTurn } from "../../../src/match/match-output.js";
+import { formatTurn, shownToYou } from "../../../src/match/match-output.js";
 
 const turn = (outcome) => ({
   action: { kind: GuessAction, actorPosition: 2 },
@@ -26,5 +26,57 @@ describe("a finished turn", () => {
       formatTurn(turn(outcome)),
       "Player 2 guesses 1 4: player 3 skips, player 1 skips",
     );
+  });
+
+  test("a main turn whose time ran out has no action and no move", () => {
+    const lost = {
+      position: 3,
+      action: null,
+      move: null,
+      outcome: "OutOfTime",
+    };
+    assert.equal(
+      formatTurn(lost),
+      "Player 3 ran out of time and lost the turn.",
+    );
+  });
+});
+
+describe("what was shown to the client", () => {
+  const view = (playedTurns) => ({ player: { position: 2, playedTurns } });
+  const guessBy = (actorPosition, shownBy, shownItem) => ({
+    action: { kind: GuessAction, actorPosition },
+    move: [1, 4],
+    outcome: { skippedBy: [], shownBy, shownItem },
+  });
+
+  test("nothing before any guess", () => {
+    assert.deepEqual(shownToYou(view([])), []);
+  });
+
+  test("the items shown to the client's own guesses", () => {
+    const turns = [guessBy(2, 3, 4), guessBy(2, null, null), guessBy(2, 1, 1)];
+    assert.deepEqual(shownToYou(view(turns)), [
+      "4 by player 3",
+      "1 by player 1",
+    ]);
+  });
+
+  test("an item shown again by the same player is listed once", () => {
+    const turns = [guessBy(2, 4, 8), guessBy(2, 1, 7), guessBy(2, 4, 8)];
+    assert.deepEqual(shownToYou(view(turns)), [
+      "8 by player 4",
+      "7 by player 1",
+    ]);
+  });
+
+  test("leaves out the guesses of others and lost turns", () => {
+    const lost = {
+      position: 2,
+      action: null,
+      move: null,
+      outcome: "OutOfTime",
+    };
+    assert.deepEqual(shownToYou(view([guessBy(3, 2, Hidden), lost])), []);
   });
 });

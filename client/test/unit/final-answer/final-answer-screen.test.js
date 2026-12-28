@@ -10,7 +10,7 @@ describe("FINAL_ANSWER_SCREEN", () => {
   test("offers the settings of the final answer flow", () => {
     assert.deepEqual(
       FINAL_ANSWER_SCREEN.fields.map(({ name }) => name),
-      ["global", "final-answer-set", "players", "seed", "debug"],
+      ["global", "final-answer-set", "players", "position", "seed", "debug"],
     );
   });
 
@@ -34,6 +34,7 @@ describe("FINAL_ANSWER_SCREEN", () => {
       "down",
       "down",
       "1",
+      "down",
       "down",
       "down",
       "down",

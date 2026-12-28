@@ -1,5 +1,5 @@
 // Evidence that the engine's guessing-response cases hold from the client side.
-// Each case of prototype/deliverable3/interaction4/guessing-response is typed
+// Each case of prototype/deliverable4/interaction5/action/guessing-response is typed
 // into the browser terminal as a respond command, and a screenshot of the
 // result is attached to the report. The partition is the spec's: Global Item
 // Set 1 to 8, Final Answer Set 1 2, the responder holds 3 4 5 and another
@@ -10,7 +10,8 @@
 // show a value after the call. The engine tests cover it. A1 to A8 and P2 are
 // not reachable either: the engine does not export activeOrPassive,
 // automaticMove or requiredActions, and the client has no command for
-// startMainAction. The responder is
+// startMainAction. A9, A10 and I10 call GuessingResponseAction, which the
+// engine does not export either. The responder is
 // player 1 unless --responder says otherwise, so T11 and P1 use it.
 import { expect, test } from "@playwright/test";
 
@@ -145,7 +146,7 @@ test.describe("guessing-response: scenario", () => {
   const guessing = (...args) =>
     scenario("--flow", "guessing-response", ...args);
 
-  test("a valid response completes the round", async () => {
+  test("a valid response completes the game", async () => {
     const { stdout, code } = await guessing();
     expect(code).toBe(0);
     expect(stdout).toContain("Status: Completed");
@@ -170,20 +171,20 @@ test.describe("guessing-response: scenario", () => {
 
 test.describe("guessing-response: play", () => {
   const play = (input) =>
-    runCli(["play-guessing-response", "--seed", "4"], input);
+    runCli(["play-guessing-response", "--seed", "14"], input);
 
   test("a refused response is asked again, then the item is shown", async () => {
-    const { stdout } = await play("skip\n3\n");
-    expect(stdout).toContain("Your Player Set: 3");
+    const { stdout } = await play("skip\n2\n");
+    expect(stdout).toContain("Your Player Set: 2");
     expect(stdout).toContain("Invalid response: a matching item must be shown");
-    expect(countLines(stdout, /^Shown: 3 by player 2$/)).toBe(1);
+    expect(countLines(stdout, /^Shown: 2 by player 2$/)).toBe(1);
   });
 });
 
 test.describe("guessing-response: hidden item", () => {
   test("what another player shows is not told to the client", async () => {
     const { stdout } = await runCli(
-      ["play-guessing-response", "--seed", "1"],
+      ["play-guessing-response", "--seed", "5"],
       "skip\n",
     );
     expect(stdout).toContain("Player 3 shows an item");

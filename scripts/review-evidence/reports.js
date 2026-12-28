@@ -2,6 +2,7 @@
 // end-to-end results. It reads files only; running the checks is the
 // caller's job.
 import {
+  caseCount,
   duplicationCounts,
   eslintCounts,
   evidenceCases,
@@ -49,8 +50,9 @@ function unitSuite(read, [name, junitFile, lcovFile]) {
 /**
  * @param {import("../ci-report/results.js").TestCaseResult[]} cases
  * @param {string[]} modules
- * @returns {{ module: string, total: number, passed: number, failedCases: string[] }[]}
- *   One entry per module that has evidence cases.
+ * @returns {{ module: string, tests: number, passed: number, cases: number, failedCases: string[] }[]}
+ *   One entry per module that has evidence cases: its tests, the ones that
+ *   passed, and the prototype cases they show (a story test shows several).
  */
 function moduleEvidence(cases, modules) {
   return modules
@@ -58,8 +60,9 @@ function moduleEvidence(cases, modules) {
     .filter(({ found }) => found.length > 0)
     .map(({ module, found }) => ({
       module,
-      total: found.length,
+      tests: found.length,
       passed: found.filter(({ status }) => status === "passed").length,
+      cases: caseCount(found),
       failedCases: found
         .filter(({ status }) => status === "failed")
         .map(({ id }) => id),

@@ -1,29 +1,31 @@
-// An interactive match: the client is player 1 and picks a guess or a Final
-// Answer on each turn, against random opponents. The engine's connected-config
-// runs it; this file only asks and reports.
+// An interactive match: the client sits where --position says, or where the
+// engine draws, and picks a guess or a Final Answer on each turn, and responds to the guesses of the bots. The engine's
+// game session plays it, bots included; this file only asks and reports.
 import {
-  FinalAnswerOutcome,
-  ScenarioStatus,
-  distributeItems,
+  isInvalid,
+  setSizesOf,
+  validateGameSettings,
+  validateSeed,
 } from "mystery-game-engine";
 
-import { readRoundSizes } from "../shared/round/guess-round.js";
-import { formatItems } from "../shared/formatting.js";
-import { createRandomSource } from "../shared/random-source.js";
-import { text } from "../shared/texts.js";
+import { matchGameOf } from "../shared/game/client-games.js";
+import { formatItems } from "../shared/view/formatting.js";
+import {
+  askUntilRead,
+  newTurnPrinter,
+  playGame,
+  printGlobalItemSet,
+  reportWinner,
+  startGame,
+} from "../shared/game/session-game.js";
+import { text } from "../shared/view/texts.js";
 import { MOVE_INPUTS } from "./moves.js";
-import { formatTurn } from "./match-output.js";
-import { replayMatch } from "./replay.js";
+import { openReport, reportTurn, shownToYou } from "./match-output.js";
 
-/** @typedef {import("../commands.js").CommandContext} CommandContext */
-/** @typedef {import("../commands.js").Terminal} Terminal */
+/** @typedef {import("../program/commands.js").CommandContext} CommandContext */
+/** @typedef {import("../program/commands.js").Terminal} Terminal */
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
-/** @typedef {import("../shared/round/guess-round.js").RoundSizes} RoundSizes */
-/** @typedef {import("./replay.js").MoveRequest} MoveRequest */
-/** @typedef {import("./replay.js").MatchResult} MatchResult */
-
-const CLIENT_POSITION = 1;
-const SEED_LIMIT = 999999;
+/** @typedef {import("../shared/game/session-game.js").SessionView} SessionView */
 
 /**
  * @example
@@ -35,161 +37,159 @@ const SEED_LIMIT = 999999;
  * @returns {Promise<void>}
  */
 export async function playMatch(options, context) {
-  const sizes = readRoundSizes(options, context.terminal);
-  if (sizes === null) {
+  const { terminal } = context;
+  const allowance = context.animation.allowance(options.players);
+  const settings = matchGameOf(options, allowance);
+  if (!(await introduce(settings, context))) {
     return;
   }
-  const seed = options.seed ?? context.randomInteger(1, SEED_LIMIT);
-  logStart(sizes, seed, context);
-  const result = await playMoves(sizes, seed, context.terminal);
-  if (result === null) {
-    context.terminal.print(text("match.noMove"));
+  const session = startGame(settings, context);
+  if (session === null) {
     return;
   }
-  reportEnd(result, context);
+  const end = await playGame(session, context, matchPlay(context));
+  if (end === null) {
+    terminal.print(text("match.noMove"));
+    return;
+  }
+  await reportWinner(end, context);
 }
 
 /**
- * The same seed distributes the same items in every replay.
- *
- * @param {RoundSizes} sizes
- * @param {number} seed
  * @param {CommandContext} context
+ * @returns {import("../shared/game/session-game.js").GamePlay}
  */
-function logStart(sizes, seed, { debugLog }) {
-  const partition = distributeItems(sizes, createRandomSource(seed));
-  const { subsets, remainingItemSet } = partition;
-  debugLog("play.start", { sizes, seed, subsets, remainingItemSet });
-}
-
-/**
- * @param {RoundSizes} sizes
- * @param {number} seed
- * @param {Terminal} terminal
- * @returns {Promise<MatchResult | null>} Null when input ended.
- */
-async function playMoves(sizes, seed, terminal) {
-  const moves = [];
-  const report = createReporter(terminal);
-  for (;;) {
-    const { request, result } = replayMatch(sizes, seed, moves);
-    if (result?.status === ScenarioStatus.Completed) {
-      return reportLastTurns(report, result);
-    }
-    if (result) {
-      refuseLastMove(moves, result.reason, terminal);
-      continue;
-    }
-    report.turns(request.view);
-    const move = await askForMove(request, terminal);
-    if (move === null) {
-      return null;
-    }
-    moves.push(move);
-  }
-}
-
-/**
- * @param {ReturnType<typeof createReporter>} report
- * @param {MatchResult} result A completed one.
- * @returns {MatchResult}
- */
-function reportLastTurns(report, result) {
-  report.turns(result.seenBy[CLIENT_POSITION - 1]);
-  return result;
-}
-
-/**
- * @param {object[]} moves Loses its last one, which the engine refused.
- * @param {string} reason
- * @param {Terminal} terminal
- */
-function refuseLastMove(moves, reason, terminal) {
-  moves.pop();
-  terminal.print(text("match.invalid", { reason }));
-}
-
-/**
- * Every replay sees the earlier turns again, so each is printed only once.
- *
- * @param {Terminal} terminal
- * @returns {{ turns: (view: MoveRequest["view"]) => void }}
- */
-function createReporter(terminal) {
-  let printed = null;
+function matchPlay(context) {
+  const { terminal } = context;
+  const printer = newTurnPrinter(
+    context,
+    ({ player }) => terminal.print(seatLine(player)),
+    reportTurn,
+  );
   return {
-    turns: (view) => {
-      if (printed === null) {
-        announce(view, terminal);
-        printed = 0;
-      }
-      view.playedTurns
-        .slice(printed)
-        .forEach((turn) => terminal.print(formatTurn(turn)));
-      printed = view.playedTurns.length;
-    },
+    askMove: (view, timer) => askForMove(view, terminal, timer),
+    showView: printer.showView,
+    showOpen: (view) => printer.showOpen(openReport(view)),
+    remind: (view) => remind(view, terminal),
+    invalidKey: "match.invalid",
   };
 }
 
 /**
- * @param {MoveRequest["view"]} view
- * @param {Terminal} terminal
- */
-function announce(view, terminal) {
-  const all = formatItems(view.globalItemSet);
-  terminal.print(text("play.globalItemSet", { items: all }));
-  terminal.print(
-    text("match.youArePlayer", {
-      players: view.players.length,
-      own: formatItems(view.playerSet),
-    }),
-  );
-}
-
-/**
- * Asks until the line reads as a move, or input ends.
+ * The welcome, then the wait for Enter, before the game starts: the clock of
+ * the first turn starts with it. Settings or a seed the engine refuses get
+ * neither; startGame says why.
  *
- * @param {MoveRequest} request
- * @param {Terminal} terminal
- * @returns {Promise<object | null>}
+ * @param {object} settings
+ * @param {CommandContext} context
+ * @returns {Promise<boolean>} False when the user left instead of starting.
  */
-async function askForMove({ view, guess }, terminal) {
-  const input = MOVE_INPUTS[guess === null ? "action" : "response"];
-  if (guess !== null) {
-    const position = view.currentPosition;
-    const items = formatItems(guess);
-    terminal.print(text("match.asked", { position, items }));
+async function introduce(settings, context) {
+  const checks = [validateGameSettings(settings), validateSeed(context.seed)];
+  if (checks.some(isInvalid)) {
+    return true;
   }
-  for (;;) {
-    const line = await terminal.ask(text(input.prompt));
-    if (line === null) {
-      return null;
-    }
-    const move = input.read(line);
-    if (move !== null) {
-      return move;
-    }
-    terminal.print(text(input.hint));
-  }
+  await typeWelcome(setSizesOf(settings), context);
+  return readyToStart(context);
 }
 
 /**
- * @param {MatchResult} result A completed one.
+ * Where a user reads, waits for Enter, so the welcome can be read; a pipe
+ * never waits.
+ *
+ * @param {CommandContext} context
+ * @returns {Promise<boolean>} False on Ctrl+C or the end of input.
+ */
+async function readyToStart({ terminal, animation }) {
+  if (!animation.lists) {
+    return true;
+  }
+  const reply = await terminal.ask(text("match.pressEnterToStart"));
+  terminal.print("");
+  return reply !== null;
+}
+
+/**
+ * What the match is about, typed out with animation, then a blank line. The
+ * Remaining Item Set is named only when it has items. Its size is what the
+ * Player Sets and the Final Answer Set leave of the Global Item Set (D21): the
+ * game is not dealt yet, so no item is known.
+ *
+ * @param {{ globalSize: number, finalAnswerSetSize: number, playerCount: number, playerSetSize: number }} sizes
+ *   The engine's, for valid settings.
  * @param {CommandContext} context
  */
-function reportEnd(result, { terminal, debugLog }) {
-  const { winnerPosition, playedTurns, partition } = result;
-  const answered = playedTurns.some(
-    ({ outcome }) => outcome === FinalAnswerOutcome.Won,
-  );
-  if (!answered) {
-    terminal.print(
-      text("finalAnswer.lastPlayer", { position: winnerPosition }),
-    );
+async function typeWelcome(sizes, { terminal, animation }) {
+  const { globalSize, finalAnswerSetSize, playerCount, playerSetSize } = sizes;
+  const remaining =
+    globalSize - finalAnswerSetSize - playerCount * playerSetSize;
+  const players = playerCount;
+  const welcome = [
+    text("match.welcomeMystery", {
+      global: globalSize,
+      finalAnswerSet: finalAnswerSetSize,
+    }),
+    remaining === 0
+      ? text("match.welcomePlayers", { players })
+      : text("match.welcomeRemaining", { players, remaining }),
+    text("match.welcomeRisk"),
+  ];
+  for (const line of welcome.join("\n").split("\n")) {
+    await animation.typeLine(terminal, line);
   }
-  const [finalAnswerSet] = partition.subsets;
-  const items = formatItems(finalAnswerSet.items);
-  terminal.print(text("finalAnswer.answerSet", { items }));
-  terminal.print(text("finalAnswer.winner", { position: winnerPosition }));
-  debugLog("play.end", { winnerPosition });
+  terminal.print("");
+}
+
+/**
+ * @param {SessionView["player"]} player
+ * @returns {string}
+ */
+function seatLine({ position, players }) {
+  return text("play.seat", { position, players: players.length });
+}
+
+/**
+ * What the client would scroll back for, before each prompt: the sets, what
+ * was shown to them, and the guess to respond to, if a bot guessed.
+ *
+ * @param {SessionView} view
+ * @param {Terminal} terminal
+ */
+function remind(view, terminal) {
+  const { player } = view;
+  const shown = shownToYou(view);
+  printGlobalItemSet(player, terminal);
+  terminal.print(text("play.yourSet", { own: formatItems(player.playerSet) }));
+  terminal.print(
+    shown.length === 0
+      ? text("match.shownNothing")
+      : text("match.shownToYou", { shown: shown.join(", ") }),
+  );
+  printAsked(player.subTurn, terminal);
+}
+
+/**
+ * @param {SessionView["player"]["subTurn"]} subTurn Null on the client's own turn.
+ * @param {Terminal} terminal
+ */
+function printAsked(subTurn, terminal) {
+  if (subTurn === null) {
+    return;
+  }
+  const position = subTurn.mainAction.actorPosition;
+  const items = formatItems(subTurn.mainMove);
+  terminal.print(text("match.asked", { position, items }));
+}
+
+/**
+ * A main action on the client's own turn; a response when a bot guessed.
+ *
+ * @param {SessionView} view
+ * @param {Terminal} terminal
+ * @param {import("../shared/terminal/key-terminal.js").Timer} [timer]
+ * @returns {Promise<unknown | null>} Null when input ended.
+ */
+function askForMove({ player }, terminal, timer) {
+  const input = MOVE_INPUTS[player.subTurn === null ? "action" : "response"];
+  return askUntilRead(terminal, input.prompt, input.hint, input.read, timer);
 }

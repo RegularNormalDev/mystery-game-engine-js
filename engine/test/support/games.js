@@ -1,0 +1,19 @@
+// Settings shared by the cases of game-settings and game-session
+// (prototype/deliverable4/interaction5/game).
+import { GuessAction } from "../../src/action/guess.js";
+import { completeGame } from "../../src/game/game-settings.js";
+
+/** A whole match of 4 players of the client. */
+export const Four = completeGame(["a", "b", "c", "d"]);
+
+/** A tutorial of the guess, with the smallest sizes: `a` at 1, and a bot at 2. */
+export const Guess1 = Object.freeze({
+  ...completeGame(["a"]),
+  botCount: 1,
+  finalAnswerSetSize: 1,
+  playerSetSize: 1,
+  mainActions: [GuessAction],
+  chosenPositions: [1],
+  mainTurnLimit: 1,
+  showSetsAtEnd: true,
+});

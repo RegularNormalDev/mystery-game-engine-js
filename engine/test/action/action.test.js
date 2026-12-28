@@ -1,4 +1,4 @@
-// Cases T and P: prototype/deliverable3/interaction4/action
+// Cases T, I and P: prototype/deliverable4/interaction5/action/action
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -11,8 +11,11 @@ import {
   moveSubmitter,
   requiredActions,
   startMainAction,
+  validateMainAction,
 } from "../../src/action/action.js";
-import { ScriptedRandomSource } from "../support/random-sources.js";
+import * as complete from "../support/made-up-actions.js";
+import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
+import { invalidReason } from "../support/verdicts.js";
 
 // Made-up kinds, so no case depends on a real action.
 const Reply = { origin: ActionOrigin.Chained, requires: null };
@@ -22,16 +25,6 @@ const Declare = { origin: ActionOrigin.Main, requires: null };
 // The order after position 2, going around once.
 const positions = [3, 1, 2];
 const replyBy = (actorPosition) => ({ kind: Reply, actorPosition });
-
-/** Counts the draws, so a case can see the engine takes the same step. */
-class CountingRandomSource {
-  calls = 0;
-
-  randomInteger = (low) => {
-    this.calls += 1;
-    return low;
-  };
-}
 
 describe("who acts", () => {
   test("T1 a player still in the match starts a main action", () => {
@@ -57,6 +50,14 @@ describe("who acts", () => {
   test("T5 the chain ends at the chained action", () => {
     assert.deepEqual(requiredActions(replyBy(1), positions), []);
   });
+
+  // validateMainAction accepts a kind that leaves out requires (none).
+  test("an action whose kind leaves out requires names nobody", () => {
+    const { requires, ...declare } = Declare;
+    assert.equal(requires, null);
+    const action = startMainAction(declare, 2, false);
+    assert.deepEqual(requiredActions(action, positions), []);
+  });
 });
 
 describe("active or passive", () => {
@@ -78,24 +79,94 @@ describe("who submits the move", () => {
     assert.equal(moveSubmitter(true), MoveSubmitter.Engine);
   });
 
-  test("T10 the engine submits the only allowed move", () => {
-    const { randomInteger } = new ScriptedRandomSource(["low"]);
-    assert.equal(automaticMove(["a"], randomInteger), "a");
+  test("T10 the engine submits the only allowed move, with any random state", () => {
+    for (const randomState of [AlwaysLowest, AlwaysHighest, 5]) {
+      assert.equal(automaticMove(["a"], randomState).chosen, "a");
+    }
   });
 
   test("T11 the engine can pick the first and the last move", () => {
-    const { randomInteger } = new ScriptedRandomSource(["low", "high"]);
     const moves = ["a", "b", "c"];
-    assert.equal(automaticMove(moves, randomInteger), "a");
-    assert.equal(automaticMove(moves, randomInteger), "c");
+    assert.deepEqual(
+      [AlwaysLowest, AlwaysHighest].map(
+        (randomState) => automaticMove(moves, randomState).chosen,
+      ),
+      ["a", "c"],
+    );
   });
 
-  test("T12 one move or several, the engine draws exactly once", () => {
-    for (const moves of [["a"], ["a", "b", "c"]]) {
-      const source = new CountingRandomSource();
-      automaticMove(moves, source.randomInteger);
-      assert.equal(source.calls, 1);
+  test("T12 one move or several, the next random state is the same", () => {
+    const [one, several] = [["a"], ["a", "b", "c"]].map(
+      (moves) => automaticMove(moves, 5).randomState,
+    );
+    assert.equal(one, several);
+  });
+});
+
+describe("a kind that a client wrote", () => {
+  const isValid = (kind) => validateMainAction(kind).status === "Valid";
+  const without = (kind, name) =>
+    Object.fromEntries(Object.entries(kind).filter(([key]) => key !== name));
+
+  test("T13 a complete main action without a chained action", () => {
+    assert.equal(isValid(complete.Declare), true);
+  });
+
+  test("T14 a complete main action and its complete chained action", () => {
+    assert.equal(isValid(complete.Ask), true);
+  });
+
+  test("T15 canEndMatch: false is an answer, so nothing is missing", () => {
+    assert.equal(isValid({ ...complete.Declare, canEndMatch: false }), true);
+  });
+
+  // A client may leave out requires instead of writing null: both are "none".
+  test("a kind that leaves out requires requires nothing", () => {
+    assert.equal(isValid(without(complete.Declare, "requires")), true);
+    const reply = without(complete.Reply, "requires");
+    assert.equal(isValid({ ...complete.Ask, requires: reply }), true);
+  });
+
+  const reasonFor = (kind) => invalidReason(validateMainAction(kind));
+
+  test("I1 a chained action cannot be picked", () => {
+    assert.equal(reasonFor(complete.Reply), "only a main action can be picked");
+  });
+
+  test("I2 a main action without one of its properties is incomplete", () => {
+    const names = [
+      "canEndMatch",
+      "acceptMainMove",
+      "outcomeOf",
+      "statusAfter",
+      "outcomeSeenBy",
+      "randomMainMove",
+    ];
+    for (const name of names) {
+      const reason = reasonFor(without(complete.Declare, name));
+      assert.equal(reason, "the main action is incomplete", name);
     }
+  });
+
+  test("I3 only a chained action can be required", () => {
+    const kind = { ...complete.Ask, requires: complete.Declare };
+    assert.equal(reasonFor(kind), "only a chained action can be required");
+  });
+
+  test("I4 a chained action without one of its functions is incomplete", () => {
+    for (const name of ["allowedMoves", "acceptChainedMove", "endsSubTurn"]) {
+      const kind = { ...complete.Ask, requires: without(complete.Reply, name) };
+      assert.equal(reasonFor(kind), "the chained action is incomplete", name);
+    }
+  });
+
+  test("I5 a chained action cannot require another one yet", () => {
+    const reply = { ...complete.Reply, requires: complete.Reply };
+    const kind = { ...complete.Ask, requires: reply };
+    assert.equal(
+      reasonFor(kind),
+      "a chained action cannot require another one yet",
+    );
   });
 });
 
@@ -119,7 +190,6 @@ describe("precondition failures", () => {
   });
 
   test("P5 the engine cannot pick from no moves", () => {
-    const { randomInteger } = new ScriptedRandomSource([]);
-    assert.throws(() => automaticMove([], randomInteger), /at least 1/);
+    assert.throws(() => automaticMove([], AlwaysLowest), /at least 1/);
   });
 });

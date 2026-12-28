@@ -2,16 +2,20 @@ import assert from "node:assert/strict";
 import { PassThrough } from "node:stream";
 import { describe, test } from "node:test";
 
-import { createKeyTerminal } from "../../../../src/shared/terminal/key-terminal.js";
+import {
+  TIME_UP,
+  createKeyTerminal,
+} from "../../../../src/shared/terminal/key-terminal.js";
+import { FakeClock } from "../../../support/fake-clock.js";
 
 /** @returns {{ terminal: ReturnType<typeof createKeyTerminal>, input: PassThrough, output: PassThrough, written: () => string }} */
-function setUp() {
+function setUp(options) {
   const input = new PassThrough();
   const output = new PassThrough();
   let text = "";
   output.on("data", (chunk) => (text += chunk));
   return {
-    terminal: createKeyTerminal(input, output),
+    terminal: createKeyTerminal(input, output, options),
     input,
     output,
     written: () => text,
@@ -88,5 +92,67 @@ describe("createKeyTerminal", () => {
     terminal.print("note");
     terminal.render(["two"]);
     assert.equal(written(), "one\nnote\ntwo\n");
+  });
+});
+
+describe("ask with a countdown", () => {
+  const TICK_MS = 5;
+  const label = (seconds) => `[${seconds}s] `;
+  const waitTicks = (count) =>
+    new Promise((resolve) => setTimeout(resolve, TICK_MS * count));
+
+  test("draws the seconds left before the prompt", async () => {
+    const clock = new FakeClock(100);
+    const { terminal, input, written } = setUp({ tickMs: TICK_MS });
+    input.write("7\r");
+    const timer = { endsAt: 110, now: clock.now, label };
+    assert.equal(await terminal.ask("Move: ", timer), "7");
+    assert.ok(written().startsWith("\r\u001b[K[10s] Move: 7"));
+  });
+
+  test("redraws the line as time goes, keeping what was typed", async () => {
+    const clock = new FakeClock(100);
+    const { terminal, input, written } = setUp({ tickMs: TICK_MS });
+    const answer = terminal.ask("Move: ", {
+      endsAt: 110,
+      now: clock.now,
+      label,
+    });
+    input.write("gu");
+    clock.advance(3);
+    await waitTicks(3);
+    input.write("\r");
+    assert.equal(await answer, "gu");
+    assert.ok(written().includes("\r\u001b[K[7s] Move: gu"));
+  });
+
+  test("gives TIME_UP at the end, and a later key goes to the next ask", async () => {
+    const clock = new FakeClock(100);
+    const { terminal, input, written } = setUp({ tickMs: TICK_MS });
+    const answer = terminal.ask("Move: ", {
+      endsAt: 101,
+      now: clock.now,
+      label,
+    });
+    clock.advance(1);
+    assert.equal(await answer, TIME_UP);
+    assert.ok(written().endsWith("\n"));
+    input.write("5\r");
+    assert.equal(await terminal.ask("Next: "), "5");
+  });
+
+  test("a time already over gives TIME_UP at once", async () => {
+    const clock = new FakeClock(100);
+    const { terminal } = setUp({ tickMs: TICK_MS });
+    const timer = { endsAt: 100, now: clock.now, label };
+    assert.equal(await terminal.ask("Move: ", timer), TIME_UP);
+  });
+});
+
+describe("write", () => {
+  test("writes without a newline", () => {
+    const { terminal, written } = setUp();
+    terminal.write("ab");
+    assert.equal(written(), "ab");
   });
 });

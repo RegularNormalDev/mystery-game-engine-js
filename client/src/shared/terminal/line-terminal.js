@@ -2,7 +2,7 @@
 // answers piped in by tests or the browser terminal are never lost.
 import { createInterface } from "node:readline";
 
-/** @typedef {import("../../commands.js").Terminal} Terminal */
+/** @typedef {import("../../program/commands.js").Terminal} Terminal */
 
 /**
  * @example

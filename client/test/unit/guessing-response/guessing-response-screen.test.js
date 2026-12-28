@@ -14,7 +14,7 @@ describe("GUESSING_RESPONSE_SCREEN", () => {
     );
   });
 
-  test("plays a round from the menu with a seed", async () => {
+  test("plays a game from the menu with a seed", async () => {
     const keys = [
       "down",
       "enter",
