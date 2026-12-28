@@ -21,16 +21,25 @@ jobs:
       format: ${{ steps.format.outcome }}
       lint: ${{ steps.lint.outcome }}
       duplicates: ${{ steps.duplicates.outcome }}
+      types: ${{ steps.types.outcome }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+          cache-dependency-path: |
+            package-lock.json
+            client/package-lock.json
+      # The type check reads the types of the client's dependencies.
+      - run: npm ci && npm ci --prefix client
       - id: format
         name: Formatting (prettier)
         run: npm run format:check
+      - id: types
+        name: Types (tsc)
+        if: ${{ !cancelled() }}
+        run: npm run typecheck
       - id: lint
         name: Lint (ESLint)
         if: ${{ !cancelled() }}
@@ -134,6 +143,7 @@ jobs:
       - name: Build report
         env:
           FORMAT_OUTCOME: ${{ needs.quality.outputs.format || 'not run' }}
+          TYPES_OUTCOME: ${{ needs.quality.outputs.types || 'not run' }}
           LINT_OUTCOME: ${{ needs.quality.outputs.lint || 'not run' }}
           DUPLICATES_OUTCOME: ${{ needs.quality.outputs.duplicates || 'not run' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

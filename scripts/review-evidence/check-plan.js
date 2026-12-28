@@ -23,7 +23,7 @@ const RESULT_FILES = [
 
 /**
  * @example
- * checkPlan({ skipE2e: true, files: ["a.js"] }).length; // 6
+ * checkPlan({ skipE2e: true, files: ["a.js"] }).length; // 7
  *
  * @param {{ skipE2e: boolean, files: string[] }} options `files` is what git
  *   would commit: the format check covers only those, so a file that is
@@ -37,6 +37,7 @@ export function checkPlan({ skipE2e, files }) {
       command: "npx",
       args: ["prettier", "--check", "--ignore-unknown", ...files],
     },
+    { name: "types", command: "npx", args: ["tsc", "--noEmit"] },
     {
       name: "lint",
       command: "npx",

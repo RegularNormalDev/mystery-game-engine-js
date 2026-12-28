@@ -7,13 +7,13 @@
     ".": "./src/index.js"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test \"test/**/*.test.js\"",
+    "test": "node --test \"test/**/*.test.{js,ts}\"",
     "format": "prettier --write package.json src test",
     "format:check": "prettier --check package.json src test",
-    "test:ci": "mkdir -p results && node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.js\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=results/engine.xml --test-reporter=lcov --test-reporter-destination=results/engine.lcov"
+    "test:ci": "mkdir -p results && node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.{js,ts}\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=results/engine.xml --test-reporter=lcov --test-reporter-destination=results/engine.lcov \"test/**/*.test.{js,ts}\""
   },
   "devDependencies": {
     "prettier": "3.10.2"

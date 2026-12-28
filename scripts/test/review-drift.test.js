@@ -76,6 +76,22 @@ describe("findDeclarations", () => {
   });
 });
 
+describe("findDeclarations in TypeScript", () => {
+  test("finds types, and constants and functions with a type", () => {
+    const source = [
+      'import type { Item } from "./item.ts";',
+      "export type Partition = { readonly items: readonly Item[] };",
+      "const rules: readonly Rule[] = [];",
+      "function pick<T>(list: readonly T[]): T {}",
+    ].join("\n");
+    assert.deepEqual([...findDeclarations(source)].sort(), [
+      "Partition",
+      "pick",
+      "rules",
+    ]);
+  });
+});
+
 describe("compareNames", () => {
   const specNames = [
     { name: "createSubset", kind: "function", from: "item-collection" },

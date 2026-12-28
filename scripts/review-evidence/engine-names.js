@@ -5,8 +5,9 @@
 const BRACED_EXPORT = /export\s*\{([^}]*)\}/g;
 const DECLARED_EXPORT =
   /export\s+(?:const|let|var|function\*?|class)\s+([\w$]+)/g;
-const FUNCTION_OR_CLASS = /\b(?:function\*?|class)\s+([A-Za-z_$][\w$]*)/g;
-const CONSTANT = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/g;
+const FUNCTION_CLASS_OR_TYPE =
+  /\b(?:function\*?|class|type|interface)\s+([A-Za-z_$][\w$]*)/g;
+const CONSTANT = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;]+)?=/g;
 const COMMENT_STARTS = ["//", "/*", "*"];
 const IDENTIFIER = /[A-Za-z_$][\w$]*/g;
 
@@ -63,12 +64,12 @@ export function parseIndexExports(indexSource) {
  * [...findDeclarations("export function f() {}")]; // ["f"]
  *
  * @param {string} source
- * @returns {Set<string>} Names declared as a function, class or constant,
+ * @returns {Set<string>} Names declared as a function, class, type or constant,
  *   anywhere in the file, including inside functions.
  */
 export function findDeclarations(source) {
   const code = withoutComments(source);
-  const names = [FUNCTION_OR_CLASS, CONSTANT].flatMap((pattern) =>
+  const names = [FUNCTION_CLASS_OR_TYPE, CONSTANT].flatMap((pattern) =>
     [...code.matchAll(pattern)].map(([, name]) => name),
   );
   return new Set(names);

@@ -106,11 +106,12 @@ describe("reportsEvidence", () => {
 });
 
 describe("checkPlan", () => {
-  test("runs formatting, lint, duplication, the three unit suites and the e2e tests, in that order", () => {
+  test("runs formatting, types, lint, duplication, the three unit suites and the e2e tests, in that order", () => {
     assert.deepEqual(
       checkPlan({ skipE2e: false, files: [] }).map(({ name }) => name),
       [
         "format",
+        "types",
         "lint",
         "duplicates",
         "unit engine",

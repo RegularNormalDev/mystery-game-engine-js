@@ -17,6 +17,7 @@ import {
 
 const CHECKS = [
   ["Formatting", "FORMAT_OUTCOME"],
+  ["Types", "TYPES_OUTCOME"],
   ["Lint", "LINT_OUTCOME"],
   ["Duplication", "DUPLICATES_OUTCOME"],
 ];

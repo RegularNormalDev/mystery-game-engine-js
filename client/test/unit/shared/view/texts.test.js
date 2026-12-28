@@ -17,7 +17,7 @@ const MIN_SENTENCE_LENGTH = 12;
 
 /**
  * @param {string} directory
- * @returns {string[]} Every .js file below it.
+ * @returns {string[]} Every code file below it.
  */
 function sourceFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -25,7 +25,7 @@ function sourceFiles(directory) {
     if (entry.isDirectory()) {
       return sourceFiles(path);
     }
-    return entry.name.endsWith(".js") ? [path] : [];
+    return /\.(js|ts)$/.test(entry.name) ? [path] : [];
   });
 }
 
@@ -41,7 +41,7 @@ function withoutComments(source) {
 }
 
 const sourceText = sourceFiles(SOURCE_DIRECTORY)
-  .filter((file) => !file.endsWith("texts.js"))
+  .filter((file) => !/\/texts\.(js|ts)$/.test(file))
   .map((file) => withoutComments(readFileSync(file, "utf8")))
   .join("\n");
 

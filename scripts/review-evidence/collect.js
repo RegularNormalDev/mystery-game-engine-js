@@ -75,7 +75,7 @@ export function driftEvidence(root, config) {
   return compareNames({
     specNames: [...fromPseudocode, ...fromVocabulary],
     indexExports: parseIndexExports(read(config.drift.index)),
-    sources: readSources(root, config.drift.folders, [".js"]),
+    sources: readSources(root, config.drift.folders, [".js", ".ts"]),
     openPoints: vocabulary.openPoints.map(({ name }) => name),
   });
 }
