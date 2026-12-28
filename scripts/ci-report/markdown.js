@@ -37,6 +37,13 @@ const MODULES = [
     command: "respond",
   },
   {
+    prefix: "guess",
+    title: "Guess evidence (client side)",
+    command: "play-guess",
+    // The engine has no command for one guess, so every case is a game.
+    allGames: ["play-guess", "play-match"],
+  },
+  {
     prefix: "item-collection",
     title: "Item-collection evidence (client side)",
     command: "partition",
@@ -124,6 +131,8 @@ function suitesSection(suites) {
  * @property {string} command The command each case runs in the browser terminal.
  * @property {{ kind: string, command: string }} [games] The group whose cases
  *   are games of the CLI, with their output attached instead of a screenshot.
+ * @property {string[]} [allGames] The commands whose games ran every case,
+ *   when no case is one command.
  */
 
 /**
@@ -133,7 +142,11 @@ function suitesSection(suites) {
  * @param {{ id: string, kind: string }[]} found
  * @returns {string}
  */
-function howCasesRan({ command, games }, found) {
+function howCasesRan({ command, games, allGames }, found) {
+  if (allGames !== undefined) {
+    const commands = allGames.map((name) => `\`${name}\``).join(" or ");
+    return `Each case ran as a ${commands} game, with its output attached. The outputs`;
+  }
   const played = found.filter(({ kind }) => kind === games?.kind);
   if (played.length === 0) {
     return `Each case ran as a \`${command}\` command in the browser terminal. Screenshots`;

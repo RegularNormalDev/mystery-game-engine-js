@@ -16,7 +16,10 @@ export default defineConfig({
       ]
     : "list",
   projects: [
-    { name: "cli", testMatch: ["cli.spec.js", "web-server.spec.js"] },
+    {
+      name: "cli",
+      testMatch: ["cli.spec.js", "web-server.spec.js", "guess.spec.js"],
+    },
     {
       name: "web-terminal",
       // Every page starts its own CLI process behind a WebSocket. Alongside

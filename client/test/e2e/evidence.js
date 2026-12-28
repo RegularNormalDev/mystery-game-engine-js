@@ -74,3 +74,18 @@ async function typeRun(page, command, { args, expected, absent }) {
     await expect(transcript).not.toContainText(absent);
   }
 }
+
+/**
+ * Attaches a game's output to the running test, named by its case ID: the
+ * evidence of a case that ran as a game of the CLI, not as one command.
+ *
+ * @param {string} stdout
+ */
+export async function attachOutput(stdout) {
+  const testInfo = test.info();
+  const [id] = testInfo.title.split(" ");
+  await testInfo.attach(`${id} evidence`, {
+    body: stdout,
+    contentType: "text/plain",
+  });
+}

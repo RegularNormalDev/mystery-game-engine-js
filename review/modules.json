@@ -10,7 +10,24 @@
       "name": "guess",
       "spec": "prototype/deliverable4/interaction5/action/guess-pseudocode.md",
       "engineTests": ["engine/test/action/guess.test.js"],
-      "clientEvidence": []
+      "clientEvidence": ["client/test/e2e/guess.spec.js"],
+      "clientUnreachable": {
+        "T5": "activeOrPassive is not part of the engine's public API",
+        "T6": "the client has no command that calls startMainAction; the engine test covers it",
+        "T7": "requiredActions is not part of the engine's public API",
+        "T18": "it needs two deals that differ in one Player Set only, and a seed deals the whole partition",
+        "T20": "the client plays GuessAction through a game session; no command calls its methods one by one",
+        "T21": "the client plays GuessAction through a game session; no command calls its methods one by one",
+        "T22": "the client cannot pass the fixed random states AlwaysLowest and AlwaysHighest; a seed is a whole number",
+        "T24": "the client plays GuessAction through a game session; no command calls its methods one by one",
+        "M8": "the client cannot pass the fixed random states AlwaysLowest and AlwaysHighest; a seed is a whole number",
+        "P1": "the client always plays a dealt partition, which has a Final Answer Set",
+        "P2": "the client has no command that calls startMainAction, and the case only checks an assert",
+        "P3": "an assert that a correct game never breaks: the engine stops the responses at the first shown item",
+        "P4": "an assert that a correct game never breaks: the engine asks every required player before the outcome",
+        "P5": "an assert that a correct game never breaks: the engine leaves no player out of the responses",
+        "P6": "an assert that a correct game never breaks: the engine never asks the guesser to respond"
+      }
     },
     {
       "name": "item-collection",

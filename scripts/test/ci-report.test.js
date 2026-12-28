@@ -34,6 +34,8 @@ const PLAYWRIGHT_JUNIT = `<testsuites tests="2" failures="0">
     <testcase name="guessing-response: results › T3 one match allows only that item" classname="guessing-response.spec.js" time="0.5"></testcase>
     <testcase name="guessing-response: invalid input › I5 Skip when one item matches" classname="guessing-response.spec.js" time="0.5"></testcase>
     <testcase name="guessing-response: scenario › a valid response completes the round" classname="guessing-response.spec.js" time="0.5"></testcase>
+    <testcase name="guess: results › T1 a guess of items both other players hold is accepted" classname="guess.spec.js" time="0.5"></testcase>
+    <testcase name="guess: match › M1 a guess starts a sub turn" classname="guess.spec.js" time="0.5"></testcase>
   </testsuite>
 </testsuites>`;
 
@@ -96,7 +98,7 @@ describe("buildReport", () => {
     const report = buildReport(passingInput);
     assert.match(report, /## ✅ CI passed/);
     assert.match(report, /\| Engine unit \| ✅ \| 1 \| 0 \| 0 \| 98\.5% \|/);
-    assert.match(report, /\| End to end \| ✅ \| 8 \| 0 \| 0 \| - \|/);
+    assert.match(report, /\| End to end \| ✅ \| 10 \| 0 \| 0 \| - \|/);
     assert.match(report, /ESLint: 0 errors, 0 warnings/);
     assert.match(report, /jscpd: 0 clones \(0%\)/);
   });
@@ -117,6 +119,7 @@ describe("buildReport", () => {
     assert.deepEqual(sections, [
       "Final-answer",
       "Guessing-response",
+      "Guess",
       "Item-collection",
     ]);
   });
@@ -160,6 +163,15 @@ describe("buildReport", () => {
       /The cases of a match \(F2\) ran as `play-final-answer` games, with their output attached; the others as `judge` commands in the browser terminal, with screenshots\./,
     );
     assert.match(report, /\| F2 \| a correct answer ends the match \| ✅ \|/);
+  });
+
+  test("the guess cases all ran as games, with their output attached", () => {
+    const report = buildReport(passingInput);
+    assert.match(
+      report,
+      /2 of 2 cases passed\. Each case ran as a `play-guess` or `play-match` game, with its output attached\. The outputs are in the \[Playwright HTML report\]/,
+    );
+    assert.match(report, /\| M1 \| a guess starts a sub turn \| ✅ \|/);
   });
 
   test("item-collection has its own section with P cases listed", () => {

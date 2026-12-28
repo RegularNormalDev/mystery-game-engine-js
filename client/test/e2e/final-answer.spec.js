@@ -20,6 +20,7 @@
 // F3, F5 to F10) are games of play-final-answer, at the end of this file.
 import { expect, test } from "@playwright/test";
 
+import { attachOutput } from "./evidence.js";
 import { countLines, runCli } from "./run-cli.js";
 import { openTerminal, typeLine } from "./terminal-page.js";
 
@@ -263,20 +264,6 @@ async function answersOf(settings) {
     correct: set.join(" "),
     incorrect: [outside, ...set.slice(1)].join(" "),
   };
-}
-
-/**
- * Attaches the output to the running test, named by its case ID.
- *
- * @param {string} stdout
- */
-async function attachOutput(stdout) {
-  const testInfo = test.info();
-  const [id] = testInfo.title.split(" ");
-  await testInfo.attach(`${id} evidence`, {
-    body: stdout,
-    contentType: "text/plain",
-  });
 }
 
 const AT_1_OF_3 = ["--position", "1", "--players", "3"];
