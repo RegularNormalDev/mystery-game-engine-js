@@ -1,7 +1,7 @@
 // Shared steps of the game-session cases
 // (prototype/deliverable4/interaction5/game/game-session).
-import { FinalAnswerAction } from "../../src/action/final-answer.js";
-import { GuessAction } from "../../src/action/guess.js";
+import { FinalAnswerAction } from "../../src/action/final-answer.ts";
+import { GuessAction } from "../../src/action/guess.ts";
 import {
   sendMove,
   startGameSession,
@@ -9,7 +9,7 @@ import {
 } from "../../src/game/game-session.js";
 import { completeGame } from "../../src/game/game-settings.js";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
-import { Ask } from "./made-up-actions.js";
+import { Ask } from "./made-up-actions.ts";
 import { AlwaysLowest } from "./random-states.ts";
 
 /** Every call is at this time, unless a case says another one. */

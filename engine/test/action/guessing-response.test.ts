@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { InvalidMove as GenericInvalidMove } from "../../src/action/action.js";
+import { InvalidMove as GenericInvalidMove } from "../../src/action/action.ts";
 
 import {
   InvalidResponse,
@@ -10,21 +10,28 @@ import {
   matchingItems,
   acceptResponse,
   GuessingResponseAction,
-} from "../../src/action/guessing-response.js";
+} from "../../src/action/guessing-response.ts";
 import {
   ActionChoice,
   activeOrPassive,
   automaticMove,
   requiredActions,
   startMainAction,
-} from "../../src/action/action.js";
+} from "../../src/action/action.ts";
+import type { Response } from "../../src/action/guessing-response.ts";
+import type { Item } from "../../src/item/item-collection.ts";
+import type { RandomState } from "../../src/randomness/randomness.ts";
+import type { Cases } from "../support/cases.ts";
 import { show, skip, withPlayerSets } from "../support/player-sets.ts";
 import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
 
 const P = withPlayerSets([3, 4, 5], [6]);
-const allowedFor = (guess) => allowedResponses(matchingItems(P, 1, guess));
-const respond = (guess, response) => acceptResponse(P, 1, guess, response);
-const sorted = (items) => [...items].sort((a, b) => a - b);
+const allowedFor = (guess: readonly Item[]): readonly Response[] =>
+  allowedResponses(matchingItems(P, 1, guess));
+const respond = (guess: readonly Item[], response: Response): Response =>
+  acceptResponse(P, 1, guess, response);
+const sorted = (items: readonly Item[]): readonly Item[] =>
+  [...items].sort((a, b) => a - b);
 
 describe("results", () => {
   test("T1 with no match only Skip is allowed", () => {
@@ -71,9 +78,9 @@ describe("results", () => {
   });
 });
 
-function assertRejected(call, ErrorType, reason) {
+function assertRejected(call: () => unknown, reason: string): void {
   assert.throws(call, (error) => {
-    assert.ok(error instanceof ErrorType);
+    assert.ok(error instanceof InvalidResponse);
     assert.equal(error.reason, reason);
     assert.match(error.message, /expected .*, got /);
     return true;
@@ -85,7 +92,9 @@ const mustSkip = "no matching item: the response must be Skip";
 const onlyMatching = "only a matching item can be shown";
 
 describe("invalid input", () => {
-  const badResponses = [
+  const badResponses: Cases<
+    [name: string, guess: Item[], response: Response, reason: string]
+  > = [
     ["I5 skipping one match", [1, 4], skip, mustShow],
     ["I6 skipping several matches", [3, 4], skip, mustShow],
     ["I7 showing with no match", [1, 7], show(7), mustSkip],
@@ -95,7 +104,7 @@ describe("invalid input", () => {
 
   for (const [name, guess, response, reason] of badResponses) {
     test(name, () => {
-      assertRejected(() => respond(guess, response), InvalidResponse, reason);
+      assertRejected(() => respond(guess, response), reason);
     });
   }
 });
@@ -110,9 +119,12 @@ describe("precondition failures", () => {
 });
 
 describe("as an action", () => {
-  const choiceFor = (guess) => activeOrPassive(allowedFor(guess));
-  const submitted = (guess, randomState = AlwaysLowest) =>
-    automaticMove(allowedFor(guess), randomState).chosen;
+  const choiceFor = (guess: readonly Item[]) =>
+    activeOrPassive(allowedFor(guess));
+  const submitted = (
+    guess: readonly Item[],
+    randomState: RandomState = AlwaysLowest,
+  ): Response => automaticMove(allowedFor(guess), randomState).chosen;
 
   test("A1 with no matching item the action is passive", () => {
     assert.equal(choiceFor([1, 7]), ActionChoice.Passive);
@@ -144,7 +156,7 @@ describe("as an action", () => {
   });
 
   test("A7 every move the engine submits is accepted", () => {
-    const cases = [
+    const cases: Cases<[guess: Item[], end: RandomState]> = [
       [[1, 7], AlwaysLowest],
       [[1, 4], AlwaysLowest],
       [[3, 4], AlwaysLowest],
@@ -165,7 +177,7 @@ describe("as an action", () => {
     const { allowedMoves } = GuessingResponseAction;
     assert.deepEqual(allowedMoves(P, 1, [1, 7]), [skip]);
     assert.deepEqual(allowedMoves(P, 1, [1, 4]), [show(4)]);
-    const byItem = (a, b) => a.item - b.item;
+    const byItem = (a: Response, b: Response) => (a.item ?? 0) - (b.item ?? 0);
     assert.deepEqual([...allowedMoves(P, 1, [3, 4])].sort(byItem), [
       show(3),
       show(4),
@@ -180,7 +192,6 @@ describe("as an action", () => {
   test("I10 the kind refuses a response as acceptResponse does", () => {
     assertRejected(
       () => GuessingResponseAction.acceptChainedMove(P, 1, [1, 4], skip),
-      InvalidResponse,
       mustShow,
     );
   });

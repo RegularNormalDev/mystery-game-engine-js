@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { FinalAnswerAction } from "../../src/action/final-answer.js";
-import { GuessAction } from "../../src/action/guess.js";
+import { FinalAnswerAction } from "../../src/action/final-answer.ts";
+import { GuessAction } from "../../src/action/guess.ts";
 import { completeGame } from "../../src/game/game-settings.js";
 import { SubsetKind, findSubset } from "../../src/item/item-collection.ts";
 import {
@@ -12,7 +12,7 @@ import {
   runScale,
 } from "../../src/scale-run/scale-run.js";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
-import { Ask } from "../support/made-up-actions.js";
+import { Ask } from "../support/made-up-actions.ts";
 import { AlwaysLowest } from "../support/random-states.ts";
 import { answer, ask, guess } from "../support/sessions.js";
 

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { requiredActions, startMainAction } from "../../src/action/action.js";
+import { requiredActions, startMainAction } from "../../src/action/action.ts";
 import {
   allowedChainedMoves,
   currentActor,
@@ -12,7 +12,7 @@ import {
   randomChainedMove,
   startSubTurn,
 } from "../../src/turn/sub-turn.js";
-import { Ask, InvalidMove } from "../support/made-up-actions.js";
+import { Ask, InvalidMove } from "../support/made-up-actions.ts";
 import { partitionOf, tenItems } from "../support/partitions.ts";
 import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
 import { copyOf } from "../../src/shared/copy.ts";

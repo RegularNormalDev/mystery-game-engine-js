@@ -2,7 +2,7 @@
 // The players and the finished turns of a match, when it is over, and what each
 // player may know of it. It knows no action by name: each kind says what the
 // others may see (D82), and main-turn decides what a move does.
-import { ActionOrigin } from "../action/action.js";
+import { ActionOrigin } from "../action/action.ts";
 import { Hidden } from "../shared/hidden.ts";
 import { SubsetKind, findSubset } from "../item/item-collection.ts";
 import { PlayerStatus } from "../shared/player-status.ts";
@@ -10,8 +10,8 @@ import { randomOrderOf } from "../randomness/randomness.ts";
 import { allowedChainedMoves, currentActor } from "../turn/sub-turn.js";
 import { copyOf } from "../shared/copy.ts";
 
-/** @typedef {import("../action/action.js").Action} Action */
-/** @typedef {import("../action/action.js").ActionKind} ActionKind */
+/** @typedef {import("../action/action.ts").Action} Action */
+/** @typedef {import("../action/action.ts").ActionKind} ActionKind */
 /** @typedef {import("../item/item-collection.ts").Item} Item */
 /** @typedef {import("../item/item-collection.ts").Partition} Partition */
 /** @typedef {import("../randomness/randomness.ts").RandomState} RandomState */

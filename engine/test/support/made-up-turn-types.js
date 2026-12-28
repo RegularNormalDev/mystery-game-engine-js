@@ -1,8 +1,8 @@
 // Made-up turn types, so the cases of turn do not depend on a real one
 // (prototype/deliverable4/interaction5/turn/turn).
-import { GuessAction } from "../../src/action/guess.js";
+import { GuessAction } from "../../src/action/guess.ts";
 import { loseMainTurn, playMainAction } from "../../src/turn/main-turn.js";
-import { InvalidMove } from "./made-up-actions.js";
+import { InvalidMove } from "./made-up-actions.ts";
 
 /**
  * Everyone must act in each main turn, in any order. Its match has two more

@@ -3,7 +3,7 @@ import { availableMainActions } from "../match/match.js";
 import { isOneTimeIn, pickOneOf } from "../randomness/randomness.ts";
 import { randomChainedMove } from "../turn/sub-turn.js";
 
-/** @typedef {import("../action/action.js").ActionKind} ActionKind */
+/** @typedef {import("../action/action.ts").ActionKind} ActionKind */
 /** @typedef {import("../item/item-collection.ts").Partition} Partition */
 /** @typedef {import("../match/match.js").MatchState} MatchState */
 /** @typedef {import("../randomness/randomness.ts").RandomState} RandomState */

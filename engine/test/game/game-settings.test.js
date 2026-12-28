@@ -2,9 +2,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { FinalAnswerAction } from "../../src/action/final-answer.js";
-import { GuessAction } from "../../src/action/guess.js";
-import { GuessingResponseAction } from "../../src/action/guessing-response.js";
+import { FinalAnswerAction } from "../../src/action/final-answer.ts";
+import { GuessAction } from "../../src/action/guess.ts";
+import { GuessingResponseAction } from "../../src/action/guessing-response.ts";
 import {
   completeGame,
   setSizesOf,
@@ -13,7 +13,7 @@ import {
 import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.js";
 import { createTimeLimits } from "../../src/turn/turn.js";
 import { Four, Guess1 } from "../support/games.js";
-import { Ask, Dare } from "../support/made-up-actions.js";
+import { Ask, Dare } from "../support/made-up-actions.ts";
 import { copyOf } from "../../src/shared/copy.ts";
 import { invalidReason } from "../support/verdicts.ts";
 

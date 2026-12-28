@@ -7,10 +7,10 @@ import {
   MoveSubmitter,
   automaticMove,
   moveSubmitter,
-} from "../action/action.js";
+} from "../action/action.ts";
 
-/** @typedef {import("../action/action.js").Action} Action */
-/** @typedef {import("../action/action.js").PlayerMove} PlayerMove */
+/** @typedef {import("../action/action.ts").Action} Action */
+/** @typedef {import("../action/action.ts").PlayerMove} PlayerMove */
 /** @typedef {import("../item/item-collection.ts").Partition} Partition */
 /** @typedef {import("../randomness/randomness.ts").RandomState} RandomState */
 /**

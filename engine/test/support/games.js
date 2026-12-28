@@ -1,6 +1,6 @@
 // Settings shared by the cases of game-settings and game-session
 // (prototype/deliverable4/interaction5/game).
-import { GuessAction } from "../../src/action/guess.js";
+import { GuessAction } from "../../src/action/guess.ts";
 import { completeGame } from "../../src/game/game-settings.js";
 
 /** A whole match of 4 players of the client. */

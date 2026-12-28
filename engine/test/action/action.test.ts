@@ -4,7 +4,6 @@ import { describe, test } from "node:test";
 
 import {
   ActionChoice,
-  ActionOrigin,
   MoveSubmitter,
   activeOrPassive,
   automaticMove,
@@ -12,19 +11,21 @@ import {
   requiredActions,
   startMainAction,
   validateMainAction,
-} from "../../src/action/action.js";
-import * as complete from "../support/made-up-actions.js";
+} from "../../src/action/action.ts";
+import type { ChainedAction, UncheckedKind } from "../../src/action/action.ts";
+import * as complete from "../support/made-up-actions.ts";
 import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
 import { invalidReason } from "../support/verdicts.ts";
 
 // Made-up kinds, so no case depends on a real action.
-const Reply = { origin: ActionOrigin.Chained, requires: null };
-const Ask = { origin: ActionOrigin.Main, requires: Reply };
-const Declare = { origin: ActionOrigin.Main, requires: null };
+const { Reply, Ask, Declare } = complete;
 
 // The order after position 2, going around once.
 const positions = [3, 1, 2];
-const replyBy = (actorPosition) => ({ kind: Reply, actorPosition });
+const replyBy = (actorPosition: number): ChainedAction => ({
+  kind: Reply,
+  actorPosition,
+});
 
 describe("who acts", () => {
   test("T1 a player still in the match starts a main action", () => {
@@ -104,8 +105,9 @@ describe("who submits the move", () => {
 });
 
 describe("a kind that a client wrote", () => {
-  const isValid = (kind) => validateMainAction(kind).status === "Valid";
-  const without = (kind, name) =>
+  const isValid = (kind: UncheckedKind): boolean =>
+    validateMainAction(kind).status === "Valid";
+  const without = (kind: UncheckedKind, name: string): UncheckedKind =>
     Object.fromEntries(Object.entries(kind).filter(([key]) => key !== name));
 
   test("T13 a complete main action without a chained action", () => {
@@ -127,7 +129,8 @@ describe("a kind that a client wrote", () => {
     assert.equal(isValid({ ...complete.Ask, requires: reply }), true);
   });
 
-  const reasonFor = (kind) => invalidReason(validateMainAction(kind));
+  const reasonFor = (kind: UncheckedKind): string =>
+    invalidReason(validateMainAction(kind));
 
   test("I1 a chained action cannot be picked", () => {
     assert.equal(reasonFor(complete.Reply), "only a main action can be picked");
@@ -180,7 +183,8 @@ describe("precondition failures", () => {
   });
 
   test("P3 a main action is never required", () => {
-    const kind = { origin: ActionOrigin.Main, requires: Declare };
+    const kind = { ...Declare, requires: Declare };
+    // @ts-expect-error -- only a chained kind can be required
     const action = startMainAction(kind, 2, false);
     assert.throws(() => requiredActions(action, positions), /must be Chained/);
   });

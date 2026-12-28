@@ -9,13 +9,13 @@ import {
   acceptGuess,
   guessOutcomeSeenBy,
   outcomeOfGuess,
-} from "../../src/action/guess.js";
+} from "../../src/action/guess.ts";
 import {
   GuessingResponseAction,
   acceptResponse,
   allowedResponses,
   matchingItems,
-} from "../../src/action/guessing-response.js";
+} from "../../src/action/guessing-response.ts";
 import {
   ActionChoice,
   InvalidMove,
@@ -24,7 +24,7 @@ import {
   requiredActions,
   startMainAction,
   validateMainAction,
-} from "../../src/action/action.js";
+} from "../../src/action/action.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
 import {
   SubsetKind,
@@ -43,8 +43,17 @@ import {
   playMain,
   respond,
   withRandomState,
-} from "../support/matches.js";
-import { InvalidResponse } from "../../src/action/guessing-response.js";
+} from "../support/matches.ts";
+import { InvalidResponse } from "../../src/action/guessing-response.ts";
+import { neverInvalid } from "../../src/shared/verdict.ts";
+import { guessOutcomeOf, lastTurnIn } from "../support/outcomes.ts";
+import type { PlayerMove } from "../../src/action/action.ts";
+import type { GuessOutcome } from "../../src/action/guess.ts";
+import type { Response } from "../../src/action/guessing-response.ts";
+import type { Item, Partition } from "../../src/item/item-collection.ts";
+import type { MatchState } from "../../src/match/match.js";
+import type { Status } from "../../src/shared/player-status.ts";
+import type { Cases } from "../support/cases.ts";
 
 const P = threePlayerPartition;
 const Q = partitionOf(tenItems, [1, 2, 9], [3, 4], [5, 6], [7, 8]);
@@ -52,16 +61,24 @@ const S = partitionOf([1, 2, 3], [1], [2], [3]);
 
 const positions = [2, 3, 1];
 const guessAction = startMainAction(GuessAction, 1, false);
-const playerResponse = (position, move) => ({ position, move });
+const playerResponse = (
+  position: number,
+  move: Response,
+): PlayerMove<Response> => ({ position, move });
 
 /** The outcome of a guess by position 1, with these responses. */
-function outcome(guess, responses, partition = P, order = positions) {
+function outcome(
+  guess: readonly Item[],
+  responses: readonly PlayerMove<Response>[],
+  partition = P,
+  order = positions,
+): GuessOutcome {
   acceptGuess(partition, guess);
   const required = requiredActions(guessAction, order);
   return outcomeOfGuess(guessAction, guess, required, responses);
 }
 
-const nothingShown = (guess) => ({
+const nothingShown = (guess: readonly Item[]): GuessOutcome => ({
   guesserPosition: 1,
   guess,
   skippedBy: [2, 3],
@@ -157,7 +174,7 @@ describe("gives the outcome", () => {
   });
 
   test("T19 the smallest game shows only the other player's item", () => {
-    const play = (guess, response) =>
+    const play = (guess: readonly Item[], response: Response) =>
       outcome(guess, [playerResponse(2, response)], S, [2, 1]);
     assert.equal(play([1], skip).shownBy, null);
     assert.equal(play([2], skip).shownBy, null);
@@ -248,7 +265,7 @@ describe("hides the item", () => {
   });
 
   test("T18 the guesser cannot tell whether another could be shown", () => {
-    const seenWith = (third) => {
+    const seenWith = (third: readonly Item[]) => {
       const partition = partitionOf(tenItems, [1, 2], [3, 4], [5, 6], third);
       const shown = acceptResponse(partition, 3, [7, 8], show(7));
       const responses = [playerResponse(2, skip), playerResponse(3, shown)];
@@ -260,7 +277,9 @@ describe("hides the item", () => {
 
 describe("invalid input", () => {
   const sizeDiffers = "size differs from the Final Answer Set";
-  const rejected = [
+  const rejected: Cases<
+    [name: string, partition: Partition, guess: Item[], reason: string]
+  > = [
     ["I1 an empty guess", P, [], "guess must not be empty"],
     ["I2 a duplicate item", P, [3, 3], "duplicate item"],
     ["I3 an unknown item", P, [3, 99], "item is not in the global item set"],
@@ -274,7 +293,7 @@ describe("invalid input", () => {
     ["I6 too many items", P, [3, 4, 7], sizeDiffers],
     ["I7 the size of another set", Q, [3, 7], sizeDiffers],
   ];
-  const invalidGuess = (reason) => (error) => {
+  const invalidGuess = (reason: string) => (error: unknown) => {
     assert.ok(error instanceof InvalidGuess);
     assert.equal(error.reason, reason);
     assert.match(error.message, /expected .*, got \[/);
@@ -290,16 +309,21 @@ describe("invalid input", () => {
 
 describe("in a match", () => {
   const P4 = partitionOf(tenItems, [1, 2], [3, 4], [5, 6], [7, 8], [9, 10]);
-  const guessed = (match, guess, partition = P) =>
-    playMain(match, partition, guessOf(guess));
-  const lastOutcome = (match) => match.playedTurns.at(-1).outcome;
-  const statusesOf = (match) => match.players.map((player) => player.status);
+  const guessed = (
+    match: MatchState,
+    guess: readonly Item[],
+    partition = P,
+  ): MatchState => playMain(match, partition, guessOf(guess));
+  const lastOutcome = (match: MatchState): GuessOutcome =>
+    guessOutcomeOf(lastTurnIn(match.playedTurns));
+  const statusesOf = (match: MatchState): readonly Status[] =>
+    match.players.map((player) => player.status);
   const { Active } = PlayerStatus;
 
   test("M1 a guess starts a sub turn, and no turn is finished yet", () => {
     const match = guessed(matchWith(3), [5, 7]);
-    assert.equal(match.subTurn.required[0].actorPosition, 2);
-    assert.deepEqual(match.subTurn.moves, []);
+    assert.equal(match.subTurn?.required[0]?.actorPosition, 2);
+    assert.deepEqual(match.subTurn?.moves, []);
     assert.deepEqual(match.playedTurns, []);
   });
 
@@ -326,8 +350,8 @@ describe("in a match", () => {
 
   test("M6 after the engine skips, the next player must act", () => {
     const match = guessed(matchWith(3, 2), [7, 9]);
-    assert.deepEqual(match.subTurn.moves, [{ position: 2, move: skip }]);
-    assert.equal(match.subTurn.required[1].actorPosition, 3);
+    assert.deepEqual(match.subTurn?.moves, [{ position: 2, move: skip }]);
+    assert.equal(match.subTurn?.required[1]?.actorPosition, 3);
   });
 
   test("M7 the engine responds after a player", () => {
@@ -383,20 +407,24 @@ describe("in a match", () => {
     for (const response of [skip, show(1)]) {
       assert.throws(() => respond(asked, P, response), InvalidResponse);
     }
-    assert.deepEqual(asked.subTurn.moves, []);
+    assert.deepEqual(asked.subTurn?.moves, []);
   });
 });
 
 describe("precondition failures", () => {
   const required = requiredActions(guessAction, positions);
-  const judge = (guess, responses) => () =>
-    outcomeOfGuess(guessAction, guess, required, responses);
+  const judge =
+    (guess: readonly Item[], responses: readonly PlayerMove<Response>[]) =>
+    () =>
+      outcomeOfGuess(guessAction, guess, required, responses);
   const inOrder = /respondedBy is the start of responders, in order/;
 
   test("P1 there must be something to guess", () => {
-    const partition = partitionItemSet(tenItems, [
-      { kind: SubsetKind.PlayerSet, items: [3], ownerPosition: 1 },
-    ]);
+    const partition = neverInvalid(
+      partitionItemSet(tenItems, [
+        { kind: SubsetKind.PlayerSet, items: [3], ownerPosition: 1 },
+      ]),
+    );
     assert.throws(() => acceptGuess(partition, [3, 7]), {
       message: /no Final Answer Set/,
     });

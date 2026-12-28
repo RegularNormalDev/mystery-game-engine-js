@@ -7,8 +7,8 @@ import {
   botMainAction,
   botMove,
 } from "../../src/bot/bot.js";
-import { FinalAnswerAction } from "../../src/action/final-answer.js";
-import { GuessAction } from "../../src/action/guess.js";
+import { FinalAnswerAction } from "../../src/action/final-answer.ts";
+import { GuessAction } from "../../src/action/guess.ts";
 import { startMatch } from "../../src/match/match.js";
 import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.js";
 import { submitMove } from "../../src/turn/turn.js";
@@ -16,8 +16,8 @@ import {
   Ask as AskWithReply,
   Declare,
   Reply as ReplyOfAsk,
-} from "../support/made-up-actions.js";
-import { guessOf, mainActions, playMain } from "../support/matches.js";
+} from "../support/made-up-actions.ts";
+import { guessOf, mainActions, playMain } from "../support/matches.ts";
 import { threePlayerPartition } from "../support/partitions.ts";
 import { show } from "../support/player-sets.ts";
 import {

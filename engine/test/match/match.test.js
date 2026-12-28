@@ -2,10 +2,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { FinalAnswerAction } from "../../src/action/final-answer.js";
-import { GuessAction, Hidden } from "../../src/action/guess.js";
-import { GuessingResponseAction } from "../../src/action/guessing-response.js";
-import { ActionOrigin, startMainAction } from "../../src/action/action.js";
+import { FinalAnswerAction } from "../../src/action/final-answer.ts";
+import { GuessAction, Hidden } from "../../src/action/guess.ts";
+import { GuessingResponseAction } from "../../src/action/guessing-response.ts";
+import { ActionOrigin, startMainAction } from "../../src/action/action.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
 import {
   OutOfTime,
@@ -35,12 +35,12 @@ import {
   guessOf,
   submitAll,
   withRandomState,
-} from "../support/matches.js";
+} from "../support/matches.ts";
 import { show, skip } from "../support/player-sets.ts";
 import { runOutOfTime } from "../../src/turn/turn.js";
 import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.js";
 import { playMainAction, playSubTurnMove } from "../../src/turn/main-turn.js";
-import { Ask } from "../support/made-up-actions.js";
+import { Ask } from "../support/made-up-actions.ts";
 
 const { Active, Eliminated, Winner } = PlayerStatus;
 const P = threePlayerPartition;

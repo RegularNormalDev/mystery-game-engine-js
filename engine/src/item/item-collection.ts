@@ -37,6 +37,24 @@ export function hasDuplicate(items: readonly unknown[]): boolean {
 }
 
 /**
+ * A move that has to be a list of items, as the client sent it. Whether each
+ * one is an item of the game is checked by the action, with its own reason.
+ *
+ * @example
+ * itemsFrom([1, 3]); // [1, 3]
+ *
+ * @throws {TypeError} When it is not a list: the client has a mistake.
+ */
+export function itemsFrom(move: unknown): readonly Item[] {
+  if (!Array.isArray(move)) {
+    throw new TypeError(
+      `the move is not a list: expected a list of items, got ${JSON.stringify(move)}`,
+    );
+  }
+  return move;
+}
+
+/**
  * One item for the Final Answer Set and one for each of 2 players, at least.
  *
  * @throws {Error} With fewer than 3 items or a duplicate.

@@ -25,22 +25,22 @@ export {
   InvalidFinalAnswer,
   evaluateFinalAnswer,
   outcomeOfFinalAnswer,
-} from "./action/final-answer.js";
-export { GuessAction, Hidden } from "./action/guess.js";
+} from "./action/final-answer.ts";
+export { GuessAction, Hidden } from "./action/guess.ts";
 export {
   InvalidResponse,
   ResponseType,
   acceptResponse,
   allowedResponses,
   matchingItems,
-} from "./action/guessing-response.js";
+} from "./action/guessing-response.ts";
 
 // What a client needs to add its own main action (see action).
 export {
   ActionOrigin,
   InvalidMove,
   validateMainAction,
-} from "./action/action.js";
+} from "./action/action.ts";
 
 // Sets of items, for the evidence commands of a client.
 export {

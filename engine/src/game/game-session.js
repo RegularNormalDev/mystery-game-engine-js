@@ -6,7 +6,7 @@
 // type: both come from the settings, so a new one needs no change here.
 // Nothing random comes from outside after the seed: the match keeps the random
 // state, so a copy of a session goes on exactly like the original (D111, D112).
-import { InvalidMove } from "../action/action.js";
+import { InvalidMove } from "../action/action.ts";
 import { botMove } from "../bot/bot.js";
 import { setSizesOf, validateGameSettings } from "./game-settings.js";
 import { distributeItems } from "../item/item-distribution.ts";

@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { FinalAnswerAction } from "../../src/action/final-answer.js";
-import { GuessAction } from "../../src/action/guess.js";
+import { FinalAnswerAction } from "../../src/action/final-answer.ts";
+import { GuessAction } from "../../src/action/guess.ts";
 import {
   isGameOver,
   positionOfPlayer,
@@ -17,7 +17,7 @@ import { Hidden } from "../../src/shared/hidden.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
 import { createTimeLimits } from "../../src/turn/turn.js";
 import { Guess1 } from "../support/games.js";
-import { Ask } from "../support/made-up-actions.js";
+import { Ask } from "../support/made-up-actions.ts";
 import { show, skip } from "../support/player-sets.ts";
 import {
   START,

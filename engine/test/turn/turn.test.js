@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { FinalAnswerAction } from "../../src/action/final-answer.js";
-import { GuessAction } from "../../src/action/guess.js";
+import { FinalAnswerAction } from "../../src/action/final-answer.ts";
+import { GuessAction } from "../../src/action/guess.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
 import { matchWithStatus, startMatch } from "../../src/match/match.js";
 import { playMainAction } from "../../src/turn/main-turn.js";
@@ -15,7 +15,7 @@ import {
   runOutOfTime,
   submitMove,
 } from "../../src/turn/turn.js";
-import { InvalidMove } from "../support/made-up-actions.js";
+import { InvalidMove } from "../support/made-up-actions.ts";
 import { Together, Waiting } from "../support/made-up-turn-types.js";
 import { threePlayerPartition } from "../support/partitions.ts";
 import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";

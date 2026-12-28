@@ -13,7 +13,7 @@ import { Hidden } from "../../src/shared/hidden.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
 import { createTimeLimits } from "../../src/turn/turn.js";
 import { Guess1 } from "../support/games.js";
-import { Ask } from "../support/made-up-actions.js";
+import { Ask } from "../support/made-up-actions.ts";
 import { show, skip } from "../support/player-sets.ts";
 import { AlwaysHighest } from "../support/random-states.ts";
 import {

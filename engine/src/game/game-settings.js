@@ -3,16 +3,16 @@
 // complete game, ready to play, and which settings are refused. This is the only file
 // of the Engine that names its main actions and its turn type, so a new one is
 // added here and game-session does not change.
-import { validateMainAction } from "../action/action.js";
-import { FinalAnswerAction } from "../action/final-answer.js";
-import { GuessAction } from "../action/guess.js";
+import { validateMainAction } from "../action/action.ts";
+import { FinalAnswerAction } from "../action/final-answer.ts";
+import { GuessAction } from "../action/guess.ts";
 import { validateSetSizes } from "../item/item-distribution.ts";
 import { hasDuplicate } from "../item/item-collection.ts";
 import { VALID, invalid, isInvalid } from "../shared/verdict.ts";
 import { SequentialMainTurn } from "../turn/sequential-main-turn.js";
 import { createTimeLimits } from "../turn/turn.js";
 
-/** @typedef {import("../action/action.js").ActionKind} ActionKind */
+/** @typedef {import("../action/action.ts").ActionKind} ActionKind */
 /** @typedef {import("../item/item-distribution.ts").SetSizes} SetSizes */
 /** @typedef {import("../shared/verdict.ts").Check} Check */
 /** @typedef {import("../turn/turn.js").TimeLimits} TimeLimits */

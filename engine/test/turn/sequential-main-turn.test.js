@@ -2,9 +2,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { FinalAnswerAction } from "../../src/action/final-answer.js";
-import { GuessAction } from "../../src/action/guess.js";
-import { InvalidResponse } from "../../src/action/guessing-response.js";
+import { FinalAnswerAction } from "../../src/action/final-answer.ts";
+import { GuessAction } from "../../src/action/guess.ts";
+import { InvalidResponse } from "../../src/action/guessing-response.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
 import {
   isMatchOver,

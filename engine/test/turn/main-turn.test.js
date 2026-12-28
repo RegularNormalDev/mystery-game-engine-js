@@ -2,9 +2,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { InvalidMove as GenericInvalidMove } from "../../src/action/action.js";
+import { InvalidMove as GenericInvalidMove } from "../../src/action/action.ts";
 
-import { requiredActions, startMainAction } from "../../src/action/action.js";
+import { requiredActions, startMainAction } from "../../src/action/action.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
 import {
   OutOfTime,
@@ -26,7 +26,7 @@ import {
   Declare,
   InvalidMove,
   Reply,
-} from "../support/made-up-actions.js";
+} from "../support/made-up-actions.ts";
 import { threePlayerPartition } from "../support/partitions.ts";
 import { AlwaysLowest } from "../support/random-states.ts";
 import { copyOf } from "../../src/shared/copy.ts";

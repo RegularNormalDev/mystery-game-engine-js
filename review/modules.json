@@ -3,13 +3,13 @@
     {
       "name": "action",
       "spec": "prototype/deliverable4/interaction5/action/action-pseudocode.md",
-      "engineTests": ["engine/test/action/action.test.js"],
+      "engineTests": ["engine/test/action/action.test.ts"],
       "clientEvidence": []
     },
     {
       "name": "guess",
       "spec": "prototype/deliverable4/interaction5/action/guess-pseudocode.md",
-      "engineTests": ["engine/test/action/guess.test.js"],
+      "engineTests": ["engine/test/action/guess.test.ts"],
       "clientEvidence": ["client/test/e2e/guess.spec.js"],
       "clientUnreachable": {
         "T5": "activeOrPassive is not part of the engine's public API",
@@ -41,7 +41,7 @@
     {
       "name": "final-answer",
       "spec": "prototype/deliverable4/interaction5/action/final-answer-pseudocode.md",
-      "engineTests": ["engine/test/action/final-answer.test.js"],
+      "engineTests": ["engine/test/action/final-answer.test.ts"],
       "clientEvidence": ["client/test/e2e/final-answer.spec.js"],
       "clientUnreachable": {
         "P1": "the client always builds a Global Item Set that holds the Final Answer Set",
@@ -63,7 +63,7 @@
     {
       "name": "guessing-response",
       "spec": "prototype/deliverable4/interaction5/action/guessing-response-pseudocode.md",
-      "engineTests": ["engine/test/action/guessing-response.test.js"],
+      "engineTests": ["engine/test/action/guessing-response.test.ts"],
       "clientEvidence": ["client/test/e2e/guessing-response.spec.js"],
       "clientUnreachable": {
         "T12": "no output can show a value after the call; the engine tests cover it",

@@ -5,7 +5,7 @@ import {
   partitionItemSet,
 } from "../../src/item/item-collection.ts";
 import type { Item, Partition } from "../../src/item/item-collection.ts";
-import type { Response } from "../../src/action/guessing-response.js";
+import type { Response } from "../../src/action/guessing-response.ts";
 import { neverInvalid } from "../../src/shared/verdict.ts";
 
 export const skip: Response = { type: "Skip" };

@@ -4,7 +4,7 @@
 // the answers for the main turns (D66); the sub turn is the same in all of
 // them, so this file runs it. Whoever keeps a match only uses positionsToAct,
 // submitMove, runOutOfTime and currentTimeLimit.
-import { InvalidMove } from "../action/action.js";
+import { InvalidMove } from "../action/action.ts";
 import { isMatchOver } from "../match/match.js";
 import { playSubTurnMove } from "./main-turn.js";
 import { currentActor, randomChainedMove } from "./sub-turn.js";

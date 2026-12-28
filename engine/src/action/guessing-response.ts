@@ -1,22 +1,31 @@
 // Spec: prototype/deliverable4/interaction5/action/guessing-response
 // How a player may respond to a guess. Who responds, and when, is decided
 // elsewhere.
-import { ActionOrigin, InvalidMove } from "./action.js";
+import { ActionOrigin, InvalidMove } from "./action.ts";
 import { SubsetKind, findSubset } from "../item/item-collection.ts";
+import type { ChainedActionKind } from "./action.ts";
+import type { Item, Partition } from "../item/item-collection.ts";
 
-/** @typedef {import("../item/item-collection.ts").Item} Item */
-/** @typedef {import("../item/item-collection.ts").Partition} Partition */
-/**
- * @typedef {object} Response
- * @property {"Show" | "Skip"} type
- * @property {Item} [item] Only for Show, so only one item can ever be shown.
- */
+export const ResponseType = Object.freeze({
+  Show: "Show",
+  Skip: "Skip",
+} as const);
+
+/** Only Show has an item, so only one item can ever be shown. */
+export type Response =
+  | { readonly type: typeof ResponseType.Show; readonly item: Item }
+  | { readonly type: typeof ResponseType.Skip; readonly item?: never };
 
 /**
  * Responding to a guess: a chained action that requires nothing next. sub-turn
  * runs the responses through its three functions, so it holds no guess rule.
+ * What a client sent is only compared with the allowed responses, so anything
+ * else is refused.
  */
-export const GuessingResponseAction = Object.freeze({
+export const GuessingResponseAction: ChainedActionKind<
+  readonly Item[],
+  Response
+> = Object.freeze({
   origin: ActionOrigin.Chained,
   requires: null,
   allowedMoves: allowedResponsesFor,
@@ -24,19 +33,13 @@ export const GuessingResponseAction = Object.freeze({
   endsSubTurn: isItemShown,
 });
 
-export const ResponseType = Object.freeze({ Show: "Show", Skip: "Skip" });
-
 /** A response the rules do not allow. It changes nothing. */
 export class InvalidResponse extends InvalidMove {
   /**
    * @example
    * new InvalidResponse("a matching item must be shown", { type: "Skip" }, [4]);
-   *
-   * @param {string} reason
-   * @param {Response} response
-   * @param {Item[]} matching
    */
-  constructor(reason, response, matching) {
+  constructor(reason: string, response: Response, matching: readonly Item[]) {
     const allowed = JSON.stringify(allowedResponses(matching));
     const received = JSON.stringify(response);
     super(reason, `${reason}: expected one of ${allowed}, got ${received}`);
@@ -50,19 +53,24 @@ export class InvalidResponse extends InvalidMove {
  * @example
  * matchingItems(partition, 1, [1, 4]); // [4] when player 1 holds 3 4 5
  *
- * @param {Partition} partition
- * @param {number} responderPosition
- * @param {Item[]} guess Already accepted by guess, so it is not checked here.
- * @returns {Item[]}
+ * @param guess Already accepted by guess, so it is not checked here.
  * @throws {Error} When the responder holds no Player Set.
  */
-export function matchingItems(partition, responderPosition, guess) {
+export function matchingItems(
+  partition: Partition,
+  responderPosition: number,
+  guess: readonly Item[],
+): readonly Item[] {
   const playerSet = findSubset(
     partition,
     SubsetKind.PlayerSet,
     responderPosition,
   );
-  assertPlayerSet(playerSet, responderPosition);
+  if (playerSet === null) {
+    throw new Error(
+      `the responder has no Player Set: expected a PlayerSet owned by position ${responderPosition}, got none`,
+    );
+  }
   return guess.filter((item) => playerSet.items.includes(item));
 }
 
@@ -72,10 +80,11 @@ export function matchingItems(partition, responderPosition, guess) {
  * @example
  * allowedResponses([]); // [{ type: "Skip" }]
  *
- * @param {Item[]} matching
- * @returns {Response[]} One entry means the responder has no choice.
+ * @returns One entry means the responder has no choice.
  */
-export function allowedResponses(matching) {
+export function allowedResponses(
+  matching: readonly Item[],
+): readonly Response[] {
   if (matching.length === 0) {
     return [{ type: ResponseType.Skip }];
   }
@@ -88,14 +97,15 @@ export function allowedResponses(matching) {
  * @example
  * acceptResponse(partition, 1, [1, 4], { type: "Show", item: 4 });
  *
- * @param {Partition} partition
- * @param {number} responderPosition
- * @param {Item[]} guess
- * @param {Response} response
- * @returns {Response} The accepted response.
+ * @returns The accepted response.
  * @throws {InvalidResponse} When the rules do not allow the response.
  */
-export function acceptResponse(partition, responderPosition, guess, response) {
+export function acceptResponse(
+  partition: Partition,
+  responderPosition: number,
+  guess: readonly Item[],
+  response: Response,
+): Response {
   const matching = matchingItems(partition, responderPosition, guess);
   const accepted = allowedResponses(matching).find(
     (allowed) =>
@@ -117,13 +127,13 @@ export function acceptResponse(partition, responderPosition, guess, response) {
  * @example
  * allowedResponsesFor(partition, 2, [5, 7]); // [{ type: "Show", item: 5 }]
  *
- * @param {Partition} partition
- * @param {number} responderPosition
- * @param {Item[]} guess
- * @returns {Response[]}
  * @throws {Error} When the responder has no Player Set.
  */
-export function allowedResponsesFor(partition, responderPosition, guess) {
+export function allowedResponsesFor(
+  partition: Partition,
+  responderPosition: number,
+  guess: readonly Item[],
+): readonly Response[] {
   return allowedResponses(matchingItems(partition, responderPosition, guess));
 }
 
@@ -132,20 +142,13 @@ export function allowedResponsesFor(partition, responderPosition, guess) {
  *
  * @example
  * isItemShown({ type: "Skip" }); // false
- *
- * @param {Response} response
- * @returns {boolean}
  */
-export function isItemShown(response) {
+export function isItemShown(response: Response): boolean {
   return response.type === ResponseType.Show;
 }
 
-/**
- * @param {Item[]} matching
- * @param {Response} response A refused one.
- * @returns {string}
- */
-function refusalReason(matching, response) {
+/** @param response A refused one. */
+function refusalReason(matching: readonly Item[], response: Response): string {
   if (matching.length === 0) {
     return "no matching item: the response must be Skip";
   }
@@ -153,17 +156,4 @@ function refusalReason(matching, response) {
     return "a matching item must be shown";
   }
   return "only a matching item can be shown";
-}
-
-/**
- * @param {object | null} playerSet
- * @param {number} position
- */
-function assertPlayerSet(playerSet, position) {
-  if (playerSet !== null) {
-    return;
-  }
-  throw new Error(
-    `the responder has no Player Set: expected a PlayerSet owned by position ${position}, got none`,
-  );
 }

@@ -2,63 +2,64 @@
 // Checks a player's guess, asks the others to respond and says who may know
 // what. It never reads the items of the Final Answer Set or of a Player Set,
 // so an outcome cannot reveal them.
-import { GuessingResponseAction, ResponseType } from "./guessing-response.js";
-import { ActionOrigin, InvalidMove } from "./action.js";
+import { GuessingResponseAction, ResponseType } from "./guessing-response.ts";
+import { ActionOrigin, InvalidMove } from "./action.ts";
 import { PlayerStatus } from "../shared/player-status.ts";
 import {
-  SubsetKind,
-  findSubset,
+  finalAnswerSetOf,
+  itemsFrom,
   validateItems,
 } from "../item/item-collection.ts";
-import { isInvalid } from "../shared/verdict.ts";
+import { isInvalid, neverInvalid } from "../shared/verdict.ts";
 import { Hidden } from "../shared/hidden.ts";
 import { pickRandomItems } from "../randomness/randomness.ts";
+import type { Item, Partition } from "../item/item-collection.ts";
+import type { RandomChoice, RandomState } from "../randomness/randomness.ts";
+import type { Status } from "../shared/player-status.ts";
+import type {
+  ChainedAction,
+  MainAction,
+  MainActionKind,
+  PlayerMove,
+} from "./action.ts";
+import type { Response } from "./guessing-response.ts";
 
 export { Hidden };
 
-/** @typedef {import("./action.js").Action} Action */
-/** @typedef {import("../item/item-collection.ts").Item} Item */
-/** @typedef {import("../item/item-collection.ts").Partition} Partition */
-/** @typedef {import("./guessing-response.js").Response} Response */
-/** @typedef {import("./action.js").PlayerMove} PlayerMove */
-/** @typedef {import("../randomness/randomness.ts").RandomState} RandomState */
-/** @typedef {import("../shared/player-status.ts").Status} Status */
-/**
- * @typedef {object} GuessOutcome
- * @property {number} guesserPosition
- * @property {Item[]} guess
- * @property {number[]} skippedBy
- * @property {number | null} shownBy Null when everyone skipped.
- * @property {Item | "Hidden" | null} shownItem Null when everyone skipped.
- */
+export type GuessOutcome = {
+  readonly guesserPosition: number;
+  readonly guess: readonly Item[];
+  readonly skippedBy: readonly number[];
+  /** Null when everyone skipped. */
+  readonly shownBy: number | null;
+  /** Null when everyone skipped. */
+  readonly shownItem: Item | "Hidden" | null;
+};
 
 /**
  * Making a guess: a main action that requires the others to respond. main-turn,
  * match and bot use it only through canEndMatch and its five functions.
  */
-export const GuessAction = Object.freeze({
-  origin: ActionOrigin.Main,
-  requires: GuessingResponseAction,
-  // A match with only guesses would never end.
-  canEndMatch: false,
-  acceptMainMove: acceptGuess,
-  outcomeOf: outcomeOfGuessAction,
-  statusAfter: statusAfterGuess,
-  outcomeSeenBy: guessOutcomeSeenBy,
-  randomMainMove: randomGuess,
-});
+export const GuessAction: MainActionKind<readonly Item[], GuessOutcome> =
+  Object.freeze({
+    origin: ActionOrigin.Main,
+    requires: GuessingResponseAction,
+    // A match with only guesses would never end.
+    canEndMatch: false,
+    acceptMainMove: acceptGuess,
+    outcomeOf: outcomeOfGuessAction,
+    statusAfter: statusAfterGuess,
+    outcomeSeenBy: guessOutcomeSeenBy,
+    randomMainMove: randomGuess,
+  });
 
 /** A guess that cannot be made. It changes nothing, and nobody is asked. */
 export class InvalidGuess extends InvalidMove {
   /**
    * @example
    * new InvalidGuess("duplicate item", [3, 3], 2).reason; // "duplicate item"
-   *
-   * @param {string} reason
-   * @param {Item[]} guess
-   * @param {number} expectedSize
    */
-  constructor(reason, guess, expectedSize) {
+  constructor(reason: string, guess: readonly Item[], expectedSize: number) {
     const received = JSON.stringify(guess);
     super(
       reason,
@@ -74,22 +75,21 @@ export class InvalidGuess extends InvalidMove {
  * @example
  * acceptGuess(partition, [3, 7]); // [3, 7] when there are 2 items to guess
  *
- * @param {Partition} partition
- * @param {Item[]} guess
- * @returns {Item[]} The accepted guess.
+ * @returns The accepted guess.
  * @throws {Error} When the partition has no Final Answer Set.
  * @throws {InvalidGuess} When the guess breaks an item rule or the size.
  */
-export function acceptGuess(partition, guess) {
-  const finalAnswerSet = findSubset(partition, SubsetKind.FinalAnswerSet);
-  assertFinalAnswerSet(finalAnswerSet, partition);
-
-  const { length } = finalAnswerSet.items;
-  const reason = guessFault(partition.globalItemSet, guess, length);
+export function acceptGuess(
+  partition: Partition,
+  guess: unknown,
+): readonly Item[] {
+  const { length } = finalAnswerSetOf(partition).items;
+  const items = itemsFrom(guess);
+  const reason = guessFault(partition.globalItemSet, items, length);
   if (reason !== null) {
-    throw new InvalidGuess(reason, guess, length);
+    throw new InvalidGuess(reason, items, length);
   }
-  return guess;
+  return items;
 }
 
 /**
@@ -99,21 +99,15 @@ export function acceptGuess(partition, guess) {
  * @example
  * outcomeOfGuessAction(partition, guessAction, [3, 7], required, moves).shownBy;
  *
- * @param {Partition} partition
- * @param {Action} guessAction
- * @param {Item[]} guess
- * @param {Action[]} required
- * @param {PlayerMove[]} responses
- * @returns {GuessOutcome}
  * @throws {Error} When the responses are not one whole sub turn.
  */
 export function outcomeOfGuessAction(
-  partition,
-  guessAction,
-  guess,
-  required,
-  responses,
-) {
+  partition: Partition,
+  guessAction: MainAction,
+  guess: readonly Item[],
+  required: readonly ChainedAction[],
+  responses: readonly PlayerMove<Response>[],
+): GuessOutcome {
   return outcomeOfGuess(guessAction, guess, required, responses);
 }
 
@@ -124,9 +118,9 @@ export function outcomeOfGuessAction(
  * @example
  * statusAfterGuess(outcome); // "Active"
  *
- * @returns {Status} Always Active: the outcome it receives does not matter.
+ * @returns Always Active: the outcome it receives does not matter.
  */
-export function statusAfterGuess() {
+export function statusAfterGuess(): Status {
   return PlayerStatus.Active;
 }
 
@@ -139,14 +133,16 @@ export function statusAfterGuess() {
  *   { position: 1, move: { type: "Show", item: 3 } },
  * ]).shownBy; // 1
  *
- * @param {Action} guessAction
- * @param {Item[]} guess
- * @param {Action[]} required From requiredActions.
- * @param {PlayerMove[]} responses A Response for each, in the order given.
- * @returns {GuessOutcome}
+ * @param required From requiredActions.
+ * @param responses A Response for each, in the order given.
  * @throws {Error} When the responses are not one whole sub turn.
  */
-export function outcomeOfGuess(guessAction, guess, required, responses) {
+export function outcomeOfGuess(
+  guessAction: MainAction,
+  guess: readonly Item[],
+  required: readonly ChainedAction[],
+  responses: readonly PlayerMove<Response>[],
+): GuessOutcome {
   const shown = responses.find(({ move }) => move.type === ResponseType.Show);
   assertWholeSubTurn(required, responses, shown);
 
@@ -167,11 +163,12 @@ export function outcomeOfGuess(guessAction, guess, required, responses) {
  * @example
  * guessOutcomeSeenBy(outcome, 1).shownItem; // "Hidden" when 2 asked and 3 showed
  *
- * @param {GuessOutcome} outcome
- * @param {number} viewerPosition
- * @returns {GuessOutcome} A copy with the item hidden, or the outcome itself.
+ * @returns A copy with the item hidden, or the outcome itself.
  */
-export function guessOutcomeSeenBy(outcome, viewerPosition) {
+export function guessOutcomeSeenBy(
+  outcome: GuessOutcome,
+  viewerPosition: number,
+): GuessOutcome {
   const { shownBy, guesserPosition } = outcome;
   if (shownBy === null || [guesserPosition, shownBy].includes(viewerPosition)) {
     return outcome;
@@ -179,13 +176,12 @@ export function guessOutcomeSeenBy(outcome, viewerPosition) {
   return { ...outcome, shownItem: Hidden };
 }
 
-/**
- * @param {Item[]} globalItemSet
- * @param {Item[]} guess
- * @param {number} expectedSize
- * @returns {string | null} The first rule the guess breaks.
- */
-function guessFault(globalItemSet, guess, expectedSize) {
+/** @returns The first rule the guess breaks. */
+function guessFault(
+  globalItemSet: readonly Item[],
+  guess: readonly Item[],
+  expectedSize: number,
+): string | null {
   const check = validateItems(globalItemSet, guess, "guess");
   if (isInvalid(check)) {
     return check.reason;
@@ -196,20 +192,28 @@ function guessFault(globalItemSet, guess, expectedSize) {
   return null;
 }
 
+function areInOrder(
+  required: readonly ChainedAction[],
+  responses: readonly PlayerMove<Response>[],
+): boolean {
+  return responses.every(
+    ({ position }, index) => required[index]?.actorPosition === position,
+  );
+}
+
 /**
  * Nobody is left out, the guesser never responds and one item at most is shown.
  *
- * @param {Action[]} required
- * @param {PlayerMove[]} responses
- * @param {PlayerMove | undefined} shown The first response that shows.
+ * @param shown The first response that shows.
  */
-function assertWholeSubTurn(required, responses, shown) {
-  const inOrder = responses.every(
-    ({ position }, index) => required[index]?.actorPosition === position,
-  );
+function assertWholeSubTurn(
+  required: readonly ChainedAction[],
+  responses: readonly PlayerMove<Response>[],
+  shown: PlayerMove<Response> | undefined,
+): void {
   const received = JSON.stringify(responses);
   const ordered = "respondedBy is the start of responders, in order";
-  assertThat(inOrder, ordered, received);
+  assertThat(areInOrder(required, responses), ordered, received);
   assertThat(
     shown === undefined || shown === responses.at(-1),
     "shown is none or shown is the last of responses",
@@ -222,29 +226,10 @@ function assertWholeSubTurn(required, responses, shown) {
   );
 }
 
-/**
- * @param {boolean} holds
- * @param {string} expected
- * @param {string} received
- */
-function assertThat(holds, expected, received) {
+function assertThat(holds: boolean, expected: string, received: string): void {
   if (!holds) {
     throw new Error(`expected ${expected}, got responses ${received}`);
   }
-}
-
-/**
- * @param {object | null} finalAnswerSet
- * @param {Partition} partition
- */
-function assertFinalAnswerSet(finalAnswerSet, partition) {
-  if (finalAnswerSet !== null) {
-    return;
-  }
-  const received = JSON.stringify(partition.subsets);
-  throw new Error(
-    `the partition has no Final Answer Set: expected a FinalAnswerSet subset, got ${received}`,
-  );
 }
 
 /**
@@ -255,12 +240,14 @@ function assertFinalAnswerSet(finalAnswerSet, partition) {
  * @example
  * randomGuess(partition, AlwaysLowest).chosen; // [1, 2]
  *
- * @param {Partition} partition
- * @param {RandomState} randomState
- * @returns {import("../randomness/randomness.ts").RandomChoice<Item[]>} The move, and the next random state.
+ * @returns The move, and the next random state.
  */
-export function randomGuess(partition, randomState) {
-  const finalAnswerSet = findSubset(partition, SubsetKind.FinalAnswerSet);
-  const size = finalAnswerSet.items.length;
-  return pickRandomItems(partition.globalItemSet, size, randomState);
+export function randomGuess(
+  partition: Partition,
+  randomState: RandomState,
+): RandomChoice<readonly Item[]> {
+  const size = finalAnswerSetOf(partition).items.length;
+  return neverInvalid(
+    pickRandomItems(partition.globalItemSet, size, randomState),
+  );
 }
