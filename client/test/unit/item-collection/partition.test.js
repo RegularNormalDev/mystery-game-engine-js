@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { parseCommandLine } from "../../../src/shared/command-line/arguments.js";
+import { parseCommandLine } from "../../../src/shared/command-line/arguments.ts";
 import { runCommand } from "../../../src/program/commands.js";
-import { FakeTerminal } from "../../support/fake-terminal.js";
+import { FakeTerminal } from "../../support/fake-terminal.ts";
 import { AlwaysLowest } from "mystery-game-engine";
 
 /**

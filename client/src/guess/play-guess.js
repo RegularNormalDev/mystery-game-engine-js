@@ -4,23 +4,23 @@
 // response and says what the client may see.
 import { GuessAction } from "mystery-game-engine";
 
-import { guessGame, sizesOf } from "../shared/game/client-games.js";
+import { guessGame, sizesOf } from "../shared/game/client-games.ts";
 import {
   announceOwnSet,
   reportGuessGameEnd,
   showGuessGame,
-} from "../shared/game/guess-game.js";
-import { readItems } from "../shared/game/read-items.js";
+} from "../shared/game/guess-game.ts";
+import { readItems } from "../shared/game/read-items.ts";
 import {
   askUntilRead,
   playGame,
   startGame,
-} from "../shared/game/session-game.js";
-import { text } from "../shared/view/texts.js";
+} from "../shared/game/session-game.ts";
+import { text } from "../shared/view/texts.ts";
 
 /** @typedef {import("../program/commands.js").CommandContext} CommandContext */
-/** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
-/** @typedef {import("../shared/game/session-game.js").SessionView} SessionView */
+/** @typedef {import("../shared/command-line/arguments.ts").CommandOptions} CommandOptions */
+/** @typedef {import("../shared/game/session-game.ts").SessionView} SessionView */
 
 /**
  * @example

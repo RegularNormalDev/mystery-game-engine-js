@@ -4,9 +4,9 @@
 // reports.
 import { FinalAnswerAction, PlayerStatus } from "mystery-game-engine";
 
-import { finalAnswerGameOf } from "../shared/game/client-games.js";
-import { formatItems } from "../shared/view/formatting.js";
-import { readItems } from "../shared/game/read-items.js";
+import { finalAnswerGameOf } from "../shared/game/client-games.ts";
+import { formatItems } from "../shared/view/formatting.ts";
+import { readItems } from "../shared/game/read-items.ts";
 import {
   askUntilRead,
   newTurnPrinter,
@@ -15,14 +15,14 @@ import {
   printGlobalItemSet,
   reportWinner,
   startGame,
-} from "../shared/game/session-game.js";
-import { verdictStep } from "../shared/game/turn-report.js";
-import { text } from "../shared/view/texts.js";
+} from "../shared/game/session-game.ts";
+import { verdictStep } from "../shared/game/turn-report.ts";
+import { text } from "../shared/view/texts.ts";
 
 /** @typedef {import("../program/commands.js").CommandContext} CommandContext */
 /** @typedef {import("../program/commands.js").Terminal} Terminal */
-/** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
-/** @typedef {import("../shared/game/session-game.js").SessionView} SessionView */
+/** @typedef {import("../shared/command-line/arguments.ts").CommandOptions} CommandOptions */
+/** @typedef {import("../shared/game/session-game.ts").SessionView} SessionView */
 
 /**
  * @example
@@ -50,7 +50,7 @@ export async function playFinalAnswerMatch(options, context) {
 
 /**
  * @param {CommandContext} context
- * @returns {import("../shared/game/session-game.js").GamePlay}
+ * @returns {import("../shared/game/session-game.ts").GamePlay}
  */
 function finalAnswerPlay(context) {
   const { terminal } = context;
@@ -68,7 +68,7 @@ function finalAnswerPlay(context) {
 
 /**
  * @param {Terminal} terminal
- * @param {import("../shared/terminal/key-terminal.js").Timer} [timer]
+ * @param {import("../shared/terminal/key-terminal.ts").Timer} [timer]
  * @returns {Promise<unknown>} The move; null when input ended, TIME_UP
  *   when the countdown ran out.
  */
@@ -106,7 +106,7 @@ function announceGame({ player }, terminal) {
  *
  * @param {SessionView["player"]["playedTurns"][number]} turn
  * @param {SessionView} view
- * @returns {import("../shared/game/turn-report.js").TurnReport}
+ * @returns {import("../shared/game/turn-report.ts").TurnReport}
  */
 function reportAnswer(turn, { player }) {
   const lost = outOfTimeLine(turn);

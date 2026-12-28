@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { runOnce, runShell } from "../../../src/program/cli.js";
-import { FakeTerminal } from "../../support/fake-terminal.js";
+import { FakeTerminal } from "../../support/fake-terminal.ts";
 
 const ignoreDebug = () => {};
 

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { playGuess } from "../../../src/guess/play-guess.js";
-import { defaultOptions } from "../../../src/shared/command-line/arguments.js";
-import { FakeTerminal } from "../../support/fake-terminal.js";
-import { makeContext } from "../../support/menu-session.js";
+import { defaultOptions } from "../../../src/shared/command-line/arguments.ts";
+import { FakeTerminal } from "../../support/fake-terminal.ts";
+import { makeContext } from "../../support/menu-session.ts";
 import { AlwaysLowest } from "mystery-game-engine";
 
 // With the lowest values: the Final Answer Set is 1, player 1 holds 2 and
@@ -19,7 +19,7 @@ const smallest = {
 async function play(replies, options = smallest) {
   const terminal = new FakeTerminal(replies);
   const context = { ...makeContext(1, terminal), seed: AlwaysLowest };
-  await playGuess({ ...defaultOptions(false), ...options }, context);
+  await playGuess({ ...defaultOptions(), ...options }, context);
   return terminal;
 }
 

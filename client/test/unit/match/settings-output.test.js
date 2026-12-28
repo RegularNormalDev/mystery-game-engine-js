@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { runCommand } from "../../../src/program/commands.js";
-import { defaultOptions } from "../../../src/shared/command-line/arguments.js";
-import { FakeTerminal } from "../../support/fake-terminal.js";
+import { defaultOptions } from "../../../src/shared/command-line/arguments.ts";
+import { FakeTerminal } from "../../support/fake-terminal.ts";
 import { AlwaysLowest } from "mystery-game-engine";
 
 async function settings(options = {}) {
   const terminal = new FakeTerminal();
   const exitCode = await runCommand(
-    { command: "settings", options: { ...defaultOptions(false), ...options } },
+    { command: "settings", options: { ...defaultOptions(), ...options } },
     { terminal, seed: AlwaysLowest, debugLog: () => {} },
   );
   return { lines: terminal.lines, exitCode };

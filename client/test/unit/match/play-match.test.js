@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { playMatch } from "../../../src/match/play-match.js";
-import { defaultOptions } from "../../../src/shared/command-line/arguments.js";
-import { FakeTerminal } from "../../support/fake-terminal.js";
-import { FakeClock } from "../../support/fake-clock.js";
-import { makeContext } from "../../support/menu-session.js";
-import { createAnimation } from "../../../src/shared/view/animation.js";
-import { TIME_UP } from "../../../src/shared/terminal/key-terminal.js";
+import { defaultOptions } from "../../../src/shared/command-line/arguments.ts";
+import { FakeTerminal } from "../../support/fake-terminal.ts";
+import { FakeClock } from "../../support/fake-clock.ts";
+import { makeContext } from "../../support/menu-session.ts";
+import { createAnimation } from "../../../src/shared/view/animation.ts";
+import { TIME_UP } from "../../../src/shared/terminal/key-terminal.ts";
 
 const smallest = {
   global: 3,
@@ -30,7 +30,7 @@ async function play(replies, options = {}) {
     ...makeContext(1, terminal),
     debugLog: (event, fields) => events.push({ event, ...fields }),
   };
-  const all = { ...defaultOptions(false), ...smallest, ...options };
+  const all = { ...defaultOptions(), ...smallest, ...options };
   await playMatch(all, context);
   return { ...terminal, lines: terminal.lines, events };
 }
@@ -164,7 +164,7 @@ describe("play-match", () => {
 
   test("a seed the engine rejects gets no welcome either", async () => {
     const terminal = new FakeTerminal([]);
-    const options = { ...defaultOptions(false), ...smallest };
+    const options = { ...defaultOptions(), ...smallest };
     await playMatch(options, makeContext(0, terminal));
     assert.deepEqual(terminal.lines, [
       "Cannot play: the seed must be a whole number from 1 to 2147483646",
@@ -206,7 +206,7 @@ async function playTimed(replies, secondsPerMove) {
   const clock = new FakeClock(100);
   const terminal = new SlowTerminal(replies, clock, secondsPerMove);
   const context = { ...makeContext(1, terminal), now: clock.now };
-  const options = { ...defaultOptions(false), ...smallest, "turn-time": 10 };
+  const options = { ...defaultOptions(), ...smallest, "turn-time": 10 };
   await playMatch(options, context);
   return terminal.lines;
 }
@@ -274,7 +274,7 @@ async function playAnimated(replies, options = {}) {
     now: clock.now,
     animation,
   };
-  const all = { ...defaultOptions(false), ...smallest, ...options };
+  const all = { ...defaultOptions(), ...smallest, ...options };
   await playMatch(all, context);
   return { terminal, delays };
 }
@@ -339,7 +339,7 @@ describe("play-match with animation", () => {
       now: clock.now,
       animation: createAnimation({ speed: 1, sleep }),
     };
-    const options = { ...defaultOptions(false), ...smallest, "turn-time": 10 };
+    const options = { ...defaultOptions(), ...smallest, "turn-time": 10 };
     await playMatch(options, context);
     const typedUntil = clock.now();
     assert.ok(typedUntil > 100, "the welcome is typed out");
@@ -376,7 +376,7 @@ describe("play-match with animation", () => {
       now: clock.now,
       animation: recordingAnimation().animation,
     };
-    const options = { ...defaultOptions(false), ...smallest, "turn-time": 10 };
+    const options = { ...defaultOptions(), ...smallest, "turn-time": 10 };
     await playMatch(options, context);
     // Read for 30 s; then 10 s, and 4 s of animation allowance.
     assert.equal(terminal.timers[1].endsAt, 144);
@@ -390,7 +390,7 @@ describe("play-match with animation", () => {
       now: clock.now,
       animation: recordingAnimation().animation,
     };
-    await playMatch({ ...defaultOptions(false), ...smallest }, context);
+    await playMatch({ ...defaultOptions(), ...smallest }, context);
     assert.deepEqual(terminal.prompts, ["Press Enter to start."]);
     assert.ok(
       !terminal.lines.some((line) => line.startsWith("You are player")),

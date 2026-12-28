@@ -16,20 +16,19 @@ import { playFinalAnswerMatch } from "../final-answer/play-final-answer.js";
 import { partitionItems } from "../item-collection/partition.js";
 import { playGuessingResponse } from "../guessing-response/play-guessing-response.js";
 import { respondToGuess } from "../guessing-response/respond.js";
-import { ownValue } from "../shared/command-line/own-value.js";
-import { text } from "../shared/view/texts.js";
+import { ownValue } from "../shared/command-line/own-value.ts";
+import { text } from "../shared/view/texts.ts";
 
-/** @typedef {import("../shared/command-line/arguments.js").CommandLine} CommandLine */
-/** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
+/** @typedef {import("../shared/command-line/arguments.ts").CommandLine} CommandLine */
+/** @typedef {import("../shared/command-line/arguments.ts").CommandOptions} CommandOptions */
 /** @typedef {import("./debug-log.js").DebugLog} DebugLog */
 /**
  * Where a command reads and writes.
  *
  * @typedef {object} Terminal
  * @property {(text: string) => void} print
- * @property {(text: string) => void} [write] Writes without ending the line;
- *   only the key terminal, where animation types lines out.
- * @property {(prompt: string, timer?: import("../shared/terminal/key-terminal.js").Timer) => Promise<string | null | symbol>} ask
+ * @property {(text: string) => void} write Writes without ending the line.
+ * @property {(prompt: string, timer?: import("../shared/terminal/key-terminal.ts").Timer) => Promise<import("../shared/terminal/key-terminal.ts").Answer>} ask
  *   Null at end of input. Only the key terminal draws the timer, and gives
  *   TIME_UP when it runs out.
  */
@@ -40,7 +39,7 @@ import { text } from "../shared/view/texts.js";
  *   game follows from it, so the same seed repeats the game.
  * @property {DebugLog} debugLog
  * @property {() => number} now The time in seconds, for the time limits.
- * @property {import("../shared/view/animation.js").Animation} animation How the
+ * @property {import("../shared/view/animation.ts").Animation} animation How the
  *   output of a game is paced.
  */
 

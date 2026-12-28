@@ -1,8 +1,8 @@
 // Reads the moves a user types in a match.
 import { FinalAnswerAction, GuessAction } from "mystery-game-engine";
 
-import { splitLine } from "../shared/command-line/arguments.js";
-import { readItems, readResponse } from "../shared/game/read-items.js";
+import { splitLine } from "../shared/command-line/arguments.ts";
+import { readItems, readResponse } from "../shared/game/read-items.ts";
 
 const KIND_BY_WORD = { guess: GuessAction, answer: FinalAnswerAction };
 

@@ -14,11 +14,11 @@ import {
   partitionItemSet,
 } from "mystery-game-engine";
 
-import { formatItems } from "../shared/view/formatting.js";
-import { text } from "../shared/view/texts.js";
+import { formatItems } from "../shared/view/formatting.ts";
+import { text } from "../shared/view/texts.ts";
 
 /** @typedef {import("../program/commands.js").CommandContext} CommandContext */
-/** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
+/** @typedef {import("../shared/command-line/arguments.ts").CommandOptions} CommandOptions */
 
 const REJECTED_CODE = 1;
 const HELD_POSITION = 1;

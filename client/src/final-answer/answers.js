@@ -1,7 +1,7 @@
 // Ready-made client answers for scenarios. They build test inputs only: whether
 // an answer is correct, incorrect or invalid is decided by the engine.
-import { ownValue } from "../shared/command-line/own-value.js";
-import { text } from "../shared/view/texts.js";
+import { ownValue } from "../shared/command-line/own-value.ts";
+import { text } from "../shared/view/texts.ts";
 
 /** @typedef {number} Item */
 /** @typedef {(finalAnswerSet: Item[]) => Item[]} ClientAnswer */

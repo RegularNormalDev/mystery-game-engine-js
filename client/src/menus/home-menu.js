@@ -4,16 +4,16 @@
 import { runDisplaySettings } from "./display-settings.js";
 import { runHowToPlay } from "./how-to-play-menu.js";
 import { MATCH_SCREEN } from "../match/match-screen.js";
-import { runFlowScreen } from "../shared/menu/flow-screen.js";
-import { BACK, EXIT, runMenu } from "../shared/menu/menu-widget.js";
-import { text } from "../shared/view/texts.js";
+import { runFlowScreen } from "../shared/menu/flow-screen.ts";
+import { BACK, EXIT, runMenu } from "../shared/menu/menu-widget.ts";
+import { text } from "../shared/view/texts.ts";
 
-/** @typedef {import("../shared/terminal/key-terminal.js").KeyTerminal} KeyTerminal */
+/** @typedef {import("../shared/terminal/key-terminal.ts").KeyTerminal} KeyTerminal */
 /**
  * @typedef {object} MenuSession
- * @property {import("../shared/menu/flow-screen.js").Session["makeContext"]} makeContext
+ * @property {import("../shared/menu/flow-screen.ts").Session["makeContext"]} makeContext
  * @property {() => Promise<"exit" | "back">} runTypedShell Opens the typed command line.
- * @property {ReturnType<typeof import("../shared/view/animation.js").createAnimationSetting>} animation
+ * @property {ReturnType<typeof import("../shared/view/animation.ts").createAnimationSetting>} animation
  *   The speed the home Settings change, for the whole run.
  */
 
@@ -74,7 +74,7 @@ async function openChoice(terminal, choice, session) {
  * The intro, typed out at the speed of the animation; at once when it is off.
  *
  * @param {KeyTerminal} terminal
- * @param {import("../shared/view/animation.js").Animation} animation
+ * @param {import("../shared/view/animation.ts").Animation} animation
  */
 async function typeIntro(terminal, animation) {
   for (const line of text("menu.intro").split("\n")) {

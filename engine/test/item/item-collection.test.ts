@@ -6,6 +6,7 @@ import {
   SubsetKind,
   createSubset,
   findSubset,
+  itemsFrom,
   partitionItemSet,
 } from "../../src/item/item-collection.ts";
 import { entryAt } from "../../src/shared/entry-at.ts";
@@ -188,6 +189,13 @@ describe("invalid input", () => {
 });
 
 describe("precondition failures", () => {
+  test("a move that is not a list is a mistake of the client", () => {
+    assert.throws(() => itemsFrom("1 3"), {
+      name: "TypeError",
+      message: 'the move is not a list: expected a list of items, got "1 3"',
+    });
+  });
+
   const brokenSets: readonly (readonly [
     name: string,
     globalItemSet: readonly Item[],

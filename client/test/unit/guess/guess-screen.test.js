@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { GUESS_SCREEN } from "../../../src/guess/guess-screen.js";
-import { runFlowScreen } from "../../../src/shared/menu/flow-screen.js";
-import { FakeKeyTerminal } from "../../support/fake-key-terminal.js";
-import { makeContext } from "../../support/menu-session.js";
+import { runFlowScreen } from "../../../src/shared/menu/flow-screen.ts";
+import { FakeKeyTerminal } from "../../support/fake-key-terminal.ts";
+import { makeContext } from "../../support/menu-session.ts";
 
 describe("GUESS_SCREEN", () => {
   test("offers the settings of a guess", () => {

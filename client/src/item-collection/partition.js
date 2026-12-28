@@ -11,12 +11,12 @@ import {
   partitionItemSet,
 } from "mystery-game-engine";
 
-import { formatItems } from "../shared/view/formatting.js";
-import { ownValue } from "../shared/command-line/own-value.js";
-import { text } from "../shared/view/texts.js";
+import { formatItems } from "../shared/view/formatting.ts";
+import { ownValue } from "../shared/command-line/own-value.ts";
+import { text } from "../shared/view/texts.ts";
 
 /** @typedef {import("../program/commands.js").CommandContext} CommandContext */
-/** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
+/** @typedef {import("../shared/command-line/arguments.ts").CommandOptions} CommandOptions */
 /** @typedef {{ kind: string, items: number[], ownerPosition: number | null }} SubsetRecord */
 
 const NO_SUBSETS_WORDS = ["none", "[]"];

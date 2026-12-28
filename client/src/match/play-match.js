@@ -8,8 +8,8 @@ import {
   validateSeed,
 } from "mystery-game-engine";
 
-import { matchGameOf } from "../shared/game/client-games.js";
-import { formatItems } from "../shared/view/formatting.js";
+import { matchGameOf } from "../shared/game/client-games.ts";
+import { formatItems } from "../shared/view/formatting.ts";
 import {
   askUntilRead,
   newTurnPrinter,
@@ -17,15 +17,15 @@ import {
   printGlobalItemSet,
   reportWinner,
   startGame,
-} from "../shared/game/session-game.js";
-import { text } from "../shared/view/texts.js";
+} from "../shared/game/session-game.ts";
+import { text } from "../shared/view/texts.ts";
 import { MOVE_INPUTS } from "./moves.js";
 import { openReport, reportTurn, shownToYou } from "./match-output.js";
 
 /** @typedef {import("../program/commands.js").CommandContext} CommandContext */
 /** @typedef {import("../program/commands.js").Terminal} Terminal */
-/** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
-/** @typedef {import("../shared/game/session-game.js").SessionView} SessionView */
+/** @typedef {import("../shared/command-line/arguments.ts").CommandOptions} CommandOptions */
+/** @typedef {import("../shared/game/session-game.ts").SessionView} SessionView */
 
 /**
  * @example
@@ -57,7 +57,7 @@ export async function playMatch(options, context) {
 
 /**
  * @param {CommandContext} context
- * @returns {import("../shared/game/session-game.js").GamePlay}
+ * @returns {import("../shared/game/session-game.ts").GamePlay}
  */
 function matchPlay(context) {
   const { terminal } = context;
@@ -186,7 +186,7 @@ function printAsked(subTurn, terminal) {
  *
  * @param {SessionView} view
  * @param {Terminal} terminal
- * @param {import("../shared/terminal/key-terminal.js").Timer} [timer]
+ * @param {import("../shared/terminal/key-terminal.ts").Timer} [timer]
  * @returns {Promise<unknown | null>} Null when input ended.
  */
 function askForMove({ player }, terminal, timer) {

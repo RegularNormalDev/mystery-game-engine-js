@@ -4,9 +4,9 @@ import { describe, test } from "node:test";
 import { AlwaysLowest } from "mystery-game-engine";
 
 import { runCommand } from "../../../src/program/commands.js";
-import { NO_ANIMATION } from "../../../src/shared/view/animation.js";
-import { FakeClock } from "../../support/fake-clock.js";
-import { FakeTerminal } from "../../support/fake-terminal.js";
+import { NO_ANIMATION } from "../../../src/shared/view/animation.ts";
+import { FakeClock } from "../../support/fake-clock.ts";
+import { FakeTerminal } from "../../support/fake-terminal.ts";
 
 // With AlwaysLowest as the seed, the Final Answer Set is the first items of
 // the global set and every bot picks it too.
@@ -68,6 +68,7 @@ describe("scale", () => {
       global: [5],
       "final-answer-set": [2, 5],
       players: [2],
+      "player-set": [1],
     });
     assert.equal(lines.filter((line) => /^5\s/.test(line)).length, 2);
     assert.ok(

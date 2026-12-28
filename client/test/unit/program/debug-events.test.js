@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { defaultOptions } from "../../../src/shared/command-line/arguments.js";
+import { defaultOptions } from "../../../src/shared/command-line/arguments.ts";
 import { runCommand } from "../../../src/program/commands.js";
-import { FakeTerminal } from "../../support/fake-terminal.js";
-import { makeContext } from "../../support/menu-session.js";
+import { FakeTerminal } from "../../support/fake-terminal.ts";
+import { makeContext } from "../../support/menu-session.ts";
 import { AlwaysLowest } from "mystery-game-engine";
 
 async function startOf(command) {
@@ -14,7 +14,7 @@ async function startOf(command) {
     seed: AlwaysLowest,
     debugLog: (event, fields) => events.push({ event, ...fields }),
   };
-  await runCommand({ command, options: defaultOptions(false) }, context);
+  await runCommand({ command, options: defaultOptions() }, context);
   return events.find(({ event }) => event === "play.start");
 }
 

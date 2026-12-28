@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { runDisplaySettings } from "../../../src/menus/display-settings.js";
-import { createAnimationSetting } from "../../../src/shared/view/animation.js";
-import { BACK, EXIT } from "../../../src/shared/menu/menu-widget.js";
-import { FakeKeyTerminal } from "../../support/fake-key-terminal.js";
+import { createAnimationSetting } from "../../../src/shared/view/animation.ts";
+import { BACK, EXIT } from "../../../src/shared/menu/menu-widget.ts";
+import { FakeKeyTerminal } from "../../support/fake-key-terminal.ts";
 
 async function open(keys, speed = 2) {
   const setting = createAnimationSetting(speed, { sleep: async () => {} });

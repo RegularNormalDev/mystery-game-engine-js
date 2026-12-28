@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { runHowToPlay } from "../../../src/menus/how-to-play-menu.js";
-import { BACK, EXIT } from "../../../src/shared/menu/menu-widget.js";
-import { FakeKeyTerminal } from "../../support/fake-key-terminal.js";
-import { makeContext } from "../../support/menu-session.js";
+import { BACK, EXIT } from "../../../src/shared/menu/menu-widget.ts";
+import { FakeKeyTerminal } from "../../support/fake-key-terminal.ts";
+import { makeContext } from "../../support/menu-session.ts";
 
 const session = { makeContext };
 

@@ -5,7 +5,7 @@ import {
   formatGuessingResponseReport,
   formatGuessingScenarioReport,
 } from "../../../src/guessing-response/guessing-response-output.js";
-import { partition } from "../../support/game-sets.js";
+import { partition } from "../../support/game-sets.ts";
 
 // Reports as the engine's runScale gives them, with only what is printed.
 const sizes = {

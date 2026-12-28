@@ -174,7 +174,9 @@ function acceptSubsets(
   if (refused !== undefined) {
     return refused;
   }
-  const accepted = checked.flatMap((each) => (isInvalid(each) ? [] : [each]));
+  const accepted = checked.filter(
+    (each): each is ItemSubset => !isInvalid(each),
+  );
   const together = validateSubsetsTogether(accepted);
   return isInvalid(together) ? together : accepted;
 }

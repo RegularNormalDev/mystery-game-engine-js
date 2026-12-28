@@ -3,20 +3,20 @@
 import {
   parseCommandLine,
   splitLine,
-} from "../shared/command-line/arguments.js";
+} from "../shared/command-line/arguments.ts";
 import { runCommand } from "./commands.js";
 import { createDebugLog } from "./debug-log.js";
 import { runMenuSession } from "../menus/home-menu.js";
-import { createKeyTerminal } from "../shared/terminal/key-terminal.js";
-import { createLineTerminal } from "../shared/terminal/line-terminal.js";
-import { seedOf } from "../shared/game/seed.js";
-import { secondsNow } from "../shared/game/clock.js";
+import { createKeyTerminal } from "../shared/terminal/key-terminal.ts";
+import { createLineTerminal } from "../shared/terminal/line-terminal.ts";
+import { seedOf } from "../shared/game/seed.ts";
+import { secondsNow } from "../shared/game/clock.ts";
 import {
   NO_ANIMATION,
   createAnimationSetting,
   speedOf,
-} from "../shared/view/animation.js";
-import { text } from "../shared/view/texts.js";
+} from "../shared/view/animation.ts";
+import { text } from "../shared/view/texts.ts";
 
 /**
  * A terminal may carry the animation setting of the games played on it.
@@ -153,7 +153,7 @@ function commandContext(terminal, { seed, debug }, writeDebugLine) {
  * process.exitCode = await runProgram(process.argv.slice(2), { input: process.stdin, output: process.stdout, writeError });
  *
  * @param {string[]} words The arguments after the program name.
- * @param {{ input: import("../shared/terminal/key-queue.js").KeyInput, output: import("node:stream").Writable, writeError: WriteLine, env?: Record<string, string | undefined> }} streams
+ * @param {{ input: import("../shared/terminal/key-queue.ts").KeyInput, output: import("node:stream").Writable, writeError: WriteLine, env?: Record<string, string | undefined> }} streams
  *   env: MYSTERY_ANIMATION=off turns the animation off.
  * @returns {Promise<number>} The process exit code.
  */
@@ -210,7 +210,7 @@ function readEntryWords(words) {
 }
 
 /**
- * @param {import("../shared/terminal/key-terminal.js").KeyTerminal & Terminal} terminal
+ * @param {import("../shared/terminal/key-terminal.ts").KeyTerminal & Terminal} terminal
  * @param {WriteLine} writeError Also receives the JSON debug lines.
  * @returns {import("../menus/home-menu.js").MenuSession}
  */
@@ -230,7 +230,7 @@ function menuSession(terminal, writeError) {
  * Settings change both. A plain pipe never is.
  *
  * @param {boolean} keys
- * @param {{ input: import("../shared/terminal/key-queue.js").KeyInput, output: import("node:stream").Writable, env: Record<string, string | undefined> }} streams
+ * @param {{ input: import("../shared/terminal/key-queue.ts").KeyInput, output: import("node:stream").Writable, env: Record<string, string | undefined> }} streams
  * @returns {Terminal & { close: () => void }}
  */
 function openTerminal(keys, { input, output, env }) {

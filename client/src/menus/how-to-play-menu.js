@@ -4,12 +4,12 @@
 import { FINAL_ANSWER_SCREEN } from "../final-answer/final-answer-screen.js";
 import { GUESS_SCREEN } from "../guess/guess-screen.js";
 import { GUESSING_RESPONSE_SCREEN } from "../guessing-response/guessing-response-screen.js";
-import { runFlowScreen } from "../shared/menu/flow-screen.js";
-import { BACK, EXIT, runMenu } from "../shared/menu/menu-widget.js";
-import { text } from "../shared/view/texts.js";
+import { runFlowScreen } from "../shared/menu/flow-screen.ts";
+import { BACK, EXIT, runMenu } from "../shared/menu/menu-widget.ts";
+import { text } from "../shared/view/texts.ts";
 
-/** @typedef {import("../shared/terminal/key-terminal.js").KeyTerminal} KeyTerminal */
-/** @typedef {import("../shared/menu/flow-screen.js").Session} Session */
+/** @typedef {import("../shared/terminal/key-terminal.ts").KeyTerminal} KeyTerminal */
+/** @typedef {import("../shared/menu/flow-screen.ts").Session} Session */
 
 const TITLE = text("howToPlay.title");
 

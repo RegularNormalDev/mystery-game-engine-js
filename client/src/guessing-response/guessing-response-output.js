@@ -1,11 +1,11 @@
 // Plain-text formatting of the reports of guessing response rounds.
-import { formatSets, formatShown } from "../shared/game/guess-game.js";
+import { formatSets, formatShown } from "../shared/game/guess-game.ts";
 import {
   formatItems,
   formatGameReport,
   table,
-} from "../shared/view/formatting.js";
-import { text } from "../shared/view/texts.js";
+} from "../shared/view/formatting.ts";
+import { text } from "../shared/view/texts.ts";
 
 /**
  * What the engine's runScale returns for one game: its only played turn is
@@ -15,7 +15,7 @@ import { text } from "../shared/view/texts.js";
  * @property {{ globalSize: number, finalAnswerSetSize: number, playerCount: number, playerSetSize: number }} sizes
  * @property {"Completed" | "Invalid"} status
  * @property {string | null} reason
- * @property {import("../shared/game/guess-game.js").GameSets | null} partition
+ * @property {import("../shared/game/guess-game.ts").GameSets | null} partition
  * @property {{ move: number[], outcome: { shownBy: number | null, shownItem: number | null } }[] | null} playedTurns
  */
 

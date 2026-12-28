@@ -9,12 +9,12 @@ import {
   validateGameSettings,
 } from "mystery-game-engine";
 
-import { matchGameOf } from "../shared/game/client-games.js";
-import { describeTime } from "../shared/command-line/time-presets.js";
-import { text } from "../shared/view/texts.js";
+import { matchGameOf } from "../shared/game/client-games.ts";
+import { describeTime } from "../shared/command-line/time-presets.ts";
+import { text } from "../shared/view/texts.ts";
 
 /** @typedef {import("../program/commands.js").CommandContext} CommandContext */
-/** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
+/** @typedef {import("../shared/command-line/arguments.ts").CommandOptions} CommandOptions */
 
 const ACTION_NAMES = new Map([
   [GuessAction, "settings.guess"],
@@ -23,7 +23,7 @@ const ACTION_NAMES = new Map([
 
 /**
  * @example
- * showGameSettings({ ...defaultOptions(false), position: 2 }, context);
+ * showGameSettings({ ...defaultOptions(), position: 2 }, context);
  *
  * @param {CommandOptions} options
  * @param {CommandContext} context
@@ -44,7 +44,7 @@ export function showGameSettings(options, { terminal }) {
  * One line per block.
  *
  * @example
- * formatGameSettings(matchGameOf(defaultOptions(false)))[0]; // "Players: 4, you and 3 bots"
+ * formatGameSettings(matchGameOf(defaultOptions()))[0]; // "Players: 4, you and 3 bots"
  *
  * @param {object} settings The engine's GameSettings.
  * @returns {string[]}

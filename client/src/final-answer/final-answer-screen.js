@@ -6,11 +6,11 @@ import {
   PLAYERS_FIELD,
   POSITION_FIELD,
   SEED_FIELD,
-} from "../shared/menu/flow-screen.js";
+} from "../shared/menu/flow-screen.ts";
 import { playFinalAnswerMatch } from "./play-final-answer.js";
-import { text } from "../shared/view/texts.js";
+import { text } from "../shared/view/texts.ts";
 
-/** @type {import("../shared/menu/flow-screen.js").FlowScreen} */
+/** @type {import("../shared/menu/flow-screen.ts").FlowScreen} */
 export const FINAL_ANSWER_SCREEN = {
   command: "play-final-answer",
   title: text("finalAnswer.title"),

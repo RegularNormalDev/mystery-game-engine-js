@@ -1,8 +1,8 @@
 // Plain-text formatting of the reports of final answer games for the terminal.
 import { PlayerStatus } from "mystery-game-engine";
 
-import { formatGameReport, table } from "../shared/view/formatting.js";
-import { text } from "../shared/view/texts.js";
+import { formatGameReport, table } from "../shared/view/formatting.ts";
+import { text } from "../shared/view/texts.ts";
 
 /**
  * What the engine's runScale returns for one game.

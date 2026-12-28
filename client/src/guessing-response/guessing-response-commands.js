@@ -6,15 +6,15 @@ import { runScale } from "mystery-game-engine";
 import {
   guessingResponseGame,
   sizesToTryOf,
-} from "../shared/game/client-games.js";
+} from "../shared/game/client-games.ts";
 import {
   formatGuessingResponseReport,
   formatGuessingScenarioReport,
 } from "./guessing-response-output.js";
 import { clientResponseFor } from "./responses.js";
-import { text } from "../shared/view/texts.js";
+import { text } from "../shared/view/texts.ts";
 
-/** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
+/** @typedef {import("../shared/command-line/arguments.ts").CommandOptions} CommandOptions */
 /** @typedef {import("../program/commands.js").CommandContext} CommandContext */
 
 /**

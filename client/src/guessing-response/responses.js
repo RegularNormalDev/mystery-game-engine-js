@@ -2,8 +2,8 @@
 // only: whether a response is allowed is decided by the engine, and a valid
 // one is taken from the moves the engine allows.
 import { ResponseType } from "mystery-game-engine";
-import { ownValue } from "../shared/command-line/own-value.js";
-import { text } from "../shared/view/texts.js";
+import { ownValue } from "../shared/command-line/own-value.ts";
+import { text } from "../shared/view/texts.ts";
 
 /** @typedef {{ type: string, item?: number }} Response */
 /** @typedef {{ allowedMoves: Response[] }} Responder The view of the player who responds. */

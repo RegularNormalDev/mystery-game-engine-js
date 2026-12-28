@@ -12,14 +12,14 @@ import {
   SCENARIO_BLOCKS,
   finalAnswerGame,
   sizesToTryOf,
-} from "../shared/game/client-games.js";
+} from "../shared/game/client-games.ts";
 import {
   formatScaleReport,
   formatScenarioReport,
 } from "./final-answer-output.js";
-import { text } from "../shared/view/texts.js";
+import { text } from "../shared/view/texts.ts";
 
-/** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
+/** @typedef {import("../shared/command-line/arguments.ts").CommandOptions} CommandOptions */
 /** @typedef {import("../program/commands.js").CommandContext} CommandContext */
 
 /**

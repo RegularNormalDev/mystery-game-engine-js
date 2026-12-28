@@ -1,12 +1,12 @@
 // The home menu's Settings: how fast games unroll, and whether their output
 // uses emoji, for the whole run. The flows' own Settings choose what is
 // played; these only how it is shown.
-import { ANIMATION_SPEEDS, describeSpeed } from "../shared/view/animation.js";
-import { BACK, EXIT, runSettings } from "../shared/menu/menu-widget.js";
-import { text } from "../shared/view/texts.js";
+import { ANIMATION_SPEEDS, describeSpeed } from "../shared/view/animation.ts";
+import { BACK, EXIT, runSettings } from "../shared/menu/menu-widget.ts";
+import { text } from "../shared/view/texts.ts";
 
-/** @typedef {import("../shared/terminal/key-terminal.js").KeyTerminal} KeyTerminal */
-/** @typedef {ReturnType<typeof import("../shared/view/animation.js").createAnimationSetting>} AnimationSetting */
+/** @typedef {import("../shared/terminal/key-terminal.ts").KeyTerminal} KeyTerminal */
+/** @typedef {ReturnType<typeof import("../shared/view/animation.ts").createAnimationSetting>} AnimationSetting */
 
 const ANIMATION_FIELD = {
   name: "animation",

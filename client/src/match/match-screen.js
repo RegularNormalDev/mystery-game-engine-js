@@ -4,12 +4,12 @@ import {
   POSITION_FIELD,
   SEED_FIELD,
   TIME_FIELDS,
-} from "../shared/menu/flow-screen.js";
-import { GAME_SIZE_FIELDS } from "../shared/game/guess-game.js";
-import { text } from "../shared/view/texts.js";
+} from "../shared/menu/flow-screen.ts";
+import { GAME_SIZE_FIELDS } from "../shared/game/guess-game.ts";
+import { text } from "../shared/view/texts.ts";
 import { playMatch } from "./play-match.js";
 
-/** @type {import("../shared/menu/flow-screen.js").FlowScreen} */
+/** @type {import("../shared/menu/flow-screen.ts").FlowScreen} */
 export const MATCH_SCREEN = {
   command: "play-match",
   title: text("match.title"),

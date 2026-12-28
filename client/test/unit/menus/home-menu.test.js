@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { runMenuSession } from "../../../src/menus/home-menu.js";
-import { FakeKeyTerminal } from "../../support/fake-key-terminal.js";
-import { createAnimationSetting } from "../../../src/shared/view/animation.js";
-import { makeContext } from "../../support/menu-session.js";
+import { FakeKeyTerminal } from "../../support/fake-key-terminal.ts";
+import { createAnimationSetting } from "../../../src/shared/view/animation.ts";
+import { makeContext } from "../../support/menu-session.ts";
 
 async function walk(keys, replies = [], animation = createAnimationSetting(0)) {
   const terminal = new FakeKeyTerminal(keys, replies);

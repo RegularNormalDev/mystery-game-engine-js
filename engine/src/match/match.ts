@@ -300,8 +300,7 @@ export function availableMainActions(
 }
 
 /**
- * @returns
- *   The set is Hidden until there is a winner; its size is always known.
+ * @returns The set is Hidden until there is a winner; its size is always known.
  */
 function finalAnswerSetSeenByAll(
   match: MatchState,

@@ -2,24 +2,24 @@
 // the client is player 2, the first to respond. It is the engine's tutorial
 // of the guessing response: one main turn, and every set is shown at the
 // end. The engine judges every response and says what the client may see.
-import { guessingResponseGame, sizesOf } from "../shared/game/client-games.js";
-import { formatItems } from "../shared/view/formatting.js";
+import { guessingResponseGame, sizesOf } from "../shared/game/client-games.ts";
+import { formatItems } from "../shared/view/formatting.ts";
 import {
   announceOwnSet,
   reportGuessGameEnd,
   showGuessGame,
-} from "../shared/game/guess-game.js";
-import { readResponse } from "../shared/game/read-items.js";
+} from "../shared/game/guess-game.ts";
+import { readResponse } from "../shared/game/read-items.ts";
 import {
   askUntilRead,
   playGame,
   startGame,
-} from "../shared/game/session-game.js";
-import { text } from "../shared/view/texts.js";
+} from "../shared/game/session-game.ts";
+import { text } from "../shared/view/texts.ts";
 
 /** @typedef {import("../program/commands.js").CommandContext} CommandContext */
-/** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
-/** @typedef {import("../shared/game/session-game.js").SessionView} SessionView */
+/** @typedef {import("../shared/command-line/arguments.ts").CommandOptions} CommandOptions */
+/** @typedef {import("../shared/game/session-game.ts").SessionView} SessionView */
 
 /**
  * @example
