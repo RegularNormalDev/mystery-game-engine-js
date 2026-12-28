@@ -5,10 +5,10 @@ import {
   LARGEST_SEED,
   randomSeed,
   seedOf,
-} from "../../../../src/shared/round/seed.js";
+} from "../../../../src/shared/game/seed.js";
 
 describe("seedOf", () => {
-  test("keeps the seed that was typed, so the round repeats", () => {
+  test("keeps the seed that was typed, so the game repeats", () => {
     assert.equal(seedOf(7), 7);
   });
 

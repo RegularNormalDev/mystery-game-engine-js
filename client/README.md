@@ -44,17 +44,17 @@ node bin/mystery.js respond --global 8 --held 3,4,5 --guessed 1,4 --show 4
 
 Every name below comes from `"mystery-game-engine"`. The client never imports engine files.
 
-Each `play-*` command is one game session of the engine (D86). `shared/round/client-games.js` builds its settings from `completeGame`: you are the only player of the client, and the engine's bots play the other positions, at once. `shared/round/session-round.js` plays it:
+Each `play-*` command is one game session of the engine (D86). `shared/game/client-games.js` builds its settings from `completeGame`: you are the only player of the client, and the engine's bots play the other positions, at once. `shared/game/session-game.js` plays it:
 
 ```text
-startGameSession → viewFor → typed line → read (shared/round/read-items.js) → sendMove
+startGameSession → viewFor → typed line → read (shared/game/read-items.js) → sendMove
                                                                               ├─ a view: print what is new
                                                                               └─ Invalid: print its reason and ask again
 ```
 
 A refused move changes nothing in the engine, so asking again is safe. Whenever the game is not over, you must act: the bots never wait.
 
-In the two whole games, `--position N` chooses your seat, or the engine draws one. `--turn-time T` and `--response-time T` set the engine's time limits, as a preset (`off`, `slow` 2 minutes, `medium` 60 s, `fast` 30 s, `turbo` 15 s) or seconds; in the menu they are presets, and Turn time is never below Response time: the client passes it the real time (`shared/round/clock.js`), and a move typed after the time ended is not sent, because the engine has already played that turn.
+In the two whole games, `--position N` chooses your seat, or the engine draws one. `--turn-time T` and `--response-time T` set the engine's time limits, as a preset (`off`, `slow` 2 minutes, `medium` 60 s, `fast` 30 s, `turbo` 15 s) or seconds; in the menu they are presets, and Turn time is never below Response time: the client passes it the real time (`shared/game/clock.js`), and a move typed after the time ended is not sent, because the engine has already played that turn.
 
 | Command                  | The game                                                                                                    |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------- |
@@ -75,22 +75,22 @@ The evidence commands use the rules of one action without a game:
 
 ## Layout
 
-| Path                       | Contents                                                                              |
-| -------------------------- | ------------------------------------------------------------------------------------- |
-| `bin/mystery.js`           | Program entry                                                                         |
-| `src/program/`             | The entry: menu, shell or single command, and the debug lines                         |
-| `src/menus/`               | The home menu, How to play, and the home Settings (animation, emoji)                  |
-| `src/final-answer/`        | `play-final-answer`, `judge`, scenarios                                               |
-| `src/guess/`               | `play-guess`                                                                          |
-| `src/guessing-response/`   | `play-guessing-response`, `respond`, scenarios                                        |
-| `src/match/`               | `play-match`                                                                          |
-| `src/item-collection/`     | `partition`                                                                           |
-| `src/shared/round/`        | Playing an engine session, with the time and randomness it is given                   |
-| `src/shared/view/`         | What a person reads: every sentence (`texts.en.json`), formatting, animation, markers |
-| `src/shared/command-line/` | Reading typed options and named time limits                                           |
-| `src/shared/menu/`         | The arrow-key screens                                                                 |
-| `src/shared/terminal/`     | Key and line terminals                                                                |
-| `web/`                     | The browser terminal                                                                  |
+| Path                       | Contents                                                                            |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `bin/mystery.js`           | Program entry                                                                       |
+| `src/program/`             | The entry: menu, shell or single command, and the debug lines                       |
+| `src/menus/`               | The home menu, How to play, and the home Settings (animation, emoji)                |
+| `src/final-answer/`        | `play-final-answer`, `judge`, scenarios                                             |
+| `src/guess/`               | `play-guess`                                                                        |
+| `src/guessing-response/`   | `play-guessing-response`, `respond`, scenarios                                      |
+| `src/match/`               | `play-match`                                                                        |
+| `src/item-collection/`     | `partition`                                                                         |
+| `src/shared/game/`         | Playing an engine session, with the time and randomness it is given                 |
+| `src/shared/view/`         | What a user reads: every sentence (`texts.en.json`), formatting, animation, markers |
+| `src/shared/command-line/` | Reading typed options and named time limits                                         |
+| `src/shared/menu/`         | The arrow-key screens                                                               |
+| `src/shared/terminal/`     | Key and line terminals                                                              |
+| `web/`                     | The browser terminal                                                                |
 
 ## Tests
 

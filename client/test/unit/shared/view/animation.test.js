@@ -239,7 +239,7 @@ describe("the time allowance", () => {
   });
 });
 
-describe("a still animation: off, on a terminal a person reads", () => {
+describe("a still animation: off, on a terminal a user reads", () => {
   const still = stillAnimation(EMOJI_MARKERS);
   const step = {
     marker: "show",

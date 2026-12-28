@@ -84,7 +84,7 @@ describe("runFlowScreen", () => {
     ]);
   });
 
-  test("changed settings are used, and kept for the next round", async () => {
+  test("changed settings are used, and kept for the next game", async () => {
     const { flow, played, session } = setUp();
     const keys = [
       "down",
@@ -111,7 +111,7 @@ describe("runFlowScreen", () => {
     );
   });
 
-  test("after a round, the screen waits for Enter before the menu comes back", async () => {
+  test("after a game, the screen waits for Enter before the menu comes back", async () => {
     const { flow, played, session } = setUp();
     const terminal = new FakeKeyTerminal(["enter", "x", "enter", "escape"]);
     assert.equal(await runFlowScreen(terminal, flow, session), BACK);
@@ -128,7 +128,7 @@ describe("runFlowScreen", () => {
     assert.equal(await runFlowScreen(terminal, flow, session), EXIT);
   });
 
-  test("prints the command that repeats the round", async () => {
+  test("prints the command that repeats the game", async () => {
     const { flow, session } = setUp();
     const keys = [
       "down",
@@ -149,7 +149,7 @@ describe("runFlowScreen", () => {
     );
   });
 
-  test("the round and the Repeat line stand apart from the screens", async () => {
+  test("the game and the Repeat line stand apart from the screens", async () => {
     const { flow } = setUp();
     const session = {
       makeContext: (seed, terminal) => ({ terminal }),

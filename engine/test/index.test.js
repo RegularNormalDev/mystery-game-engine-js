@@ -40,6 +40,7 @@ const publicApi = [
   "runScale",
   "AlwaysHighest",
   "AlwaysLowest",
+  "validateSeed",
 ];
 
 test("the package entry exports exactly the public API", () => {

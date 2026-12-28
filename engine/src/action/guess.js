@@ -33,8 +33,8 @@ export { Hidden };
  */
 
 /**
- * Making a guess: a main action that requires the others to respond. main-turn
- * and match use it only through its four functions.
+ * Making a guess: a main action that requires the others to respond. main-turn,
+ * match and bot use it only through canEndMatch and its five functions.
  */
 export const GuessAction = Object.freeze({
   origin: ActionOrigin.Main,

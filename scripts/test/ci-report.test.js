@@ -130,6 +130,26 @@ describe("buildReport", () => {
     );
   });
 
+  test("says which cases ran as games, with their output, and which as commands", () => {
+    const match = {
+      name: "final-answer: match › F2 a correct answer ends the match",
+      status: "passed",
+    };
+    const e2e = passingInput.suites.find(({ cases }) =>
+      cases?.some(({ name }) => name.startsWith("final-answer:")),
+    );
+    const suites = passingInput.suites.map((suite) =>
+      suite === e2e ? { ...suite, cases: [...suite.cases, match] } : suite,
+    );
+    const report = buildReport({ ...passingInput, suites });
+    assert.match(report, /3 of 3 cases passed\./);
+    assert.match(
+      report,
+      /The cases of a match \(F2\) ran as `play-final-answer` games, with their output attached; the others as `judge` commands in the browser terminal, with screenshots\./,
+    );
+    assert.match(report, /\| F2 \| a correct answer ends the match \| ✅ \|/);
+  });
+
   test("item-collection has its own section with P cases listed", () => {
     const report = buildReport(passingInput);
     assert.match(report, /### ✅ Item-collection evidence \(client side\)/);
@@ -224,8 +244,8 @@ describe("shared result readers", () => {
       },
     ];
     assert.deepEqual(evidenceCases(cases, "guessing-response"), [
-      { id: "T3", title: "one match", status: "passed" },
-      { id: "GI4", title: "a case", status: "failed" },
+      { id: "T3", title: "one match", kind: "results", status: "passed" },
+      { id: "GI4", title: "a case", kind: "invalid input", status: "failed" },
     ]);
   });
 });

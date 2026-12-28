@@ -50,7 +50,7 @@
       {
         // The page sends every key to the CLI as typed and shows what the CLI
         // writes: the CLI echoes, draws its menus and edits the line. The
-        // transcript is read back from the screen, so it holds what a person
+        // transcript is read back from the screen, so it holds what a user
         // sees and no cursor codes.
         const terminal = new Terminal({ convertEol: true, cursorBlink: true });
         const transcript = document.getElementById("transcript");

@@ -14,12 +14,12 @@ import { guessSteps, printParagraph, printReport } from "./turn-report.js";
 import { formatItems } from "../view/formatting.js";
 import { text } from "../view/texts.js";
 
-/** @typedef {{ subsets: { ownerPosition: number | null, items: number[] }[], remainingItemSet: number[] }} RoundSets */
+/** @typedef {{ subsets: { ownerPosition: number | null, items: number[] }[], remainingItemSet: number[] }} GameSets */
 /** @typedef {{ skippedBy: number[], shownBy: number | null, shownItem: number | string | null }} GuessOutcome */
-/** @typedef {import("./session-round.js").SessionView} SessionView */
+/** @typedef {import("./session-game.js").SessionView} SessionView */
 
 /** The sizes a flow with a guess offers in the menu. */
-export const ROUND_SIZE_FIELDS = [
+export const GAME_SIZE_FIELDS = [
   GLOBAL_FIELD,
   PLAYERS_FIELD,
   FINAL_ANSWER_SET_FIELD,
@@ -27,11 +27,7 @@ export const ROUND_SIZE_FIELDS = [
 ];
 
 /** The menu settings of a flow with a guess. */
-export const GUESS_ROUND_FIELDS = [
-  ...ROUND_SIZE_FIELDS,
-  SEED_FIELD,
-  DEBUG_FIELD,
-];
+export const GUESS_GAME_FIELDS = [...GAME_SIZE_FIELDS, SEED_FIELD, DEBUG_FIELD];
 
 /**
  * Prints the Global Item Set and the client's own set, the only one they see.
@@ -85,7 +81,7 @@ export function formatResponses({ skippedBy, shownBy, shownItem }) {
  * @example
  * formatSets(partition); // ["Final Answer Set: 5", "Player 1 set: 3 7", ..., "Remaining Item Set: 2"]
  *
- * @param {RoundSets} partition Its first subset is the Final Answer Set.
+ * @param {GameSets} partition Its first subset is the Final Answer Set.
  * @returns {string[]}
  */
 export function formatSets(partition) {
@@ -126,14 +122,14 @@ export function formatShown(shownBy, shownItem) {
  * the main turn is finished, every response, as the client may know it.
  *
  * @example
- * await showGuessRound(view, context, () => announceOwnSet(view, terminal));
+ * await showGuessGame(view, context, () => announceOwnSet(view, terminal));
  *
  * @param {SessionView} view
  * @param {import("../../program/commands.js").CommandContext} context
  * @param {() => void} announce
  * @returns {Promise<void>}
  */
-export async function showGuessRound(view, context, announce) {
+export async function showGuessGame(view, context, announce) {
   const [turn] = view.player.playedTurns;
   if (turn === undefined) {
     announce();
@@ -149,12 +145,12 @@ export async function showGuessRound(view, context, announce) {
  * the client may know it.
  *
  * @example
- * await reportGuessRoundEnd(lastView, context);
+ * await reportGuessGameEnd(lastView, context);
  *
  * @param {SessionView} view The last one: the game is over, with its sets.
  * @param {import("../../program/commands.js").CommandContext} context
  */
-export async function reportGuessRoundEnd(view, context) {
+export async function reportGuessGameEnd(view, context) {
   const { shownBy, shownItem } = view.player.playedTurns[0].outcome;
   const shown = formatShown(shownBy, shownItem);
   await printParagraph([...formatSets(view.partition), shown], context);

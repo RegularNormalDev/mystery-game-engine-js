@@ -325,7 +325,7 @@ test.describe("menu", () => {
     await expectTranscript(page, "What do you want to do?");
   });
 
-  test("a refused round stands apart, with its Repeat line", async ({
+  test("a refused game stands apart, with its Repeat line", async ({
     page,
   }) => {
     // Play > Settings > Players 1 > Play with these settings.
@@ -346,7 +346,7 @@ test.describe("menu", () => {
     expect(lines[wait - 1].trim()).toBe("");
   });
 
-  test("after a round the menu waits for Enter", async ({ page }) => {
+  test("after a game the menu waits for Enter", async ({ page }) => {
     // Play > Settings > Players 1 > Play with these settings: refused at once.
     await pressKeys(page, "Enter", "ArrowDown", "Enter", "ArrowDown", "1");
     await pressKeys(page, "Escape", "Enter");

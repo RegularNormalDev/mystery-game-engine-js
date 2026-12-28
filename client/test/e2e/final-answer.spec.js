@@ -11,12 +11,13 @@
 //
 // Not reachable from a client: P1 (a partition with no Final Answer Set),
 // because judge always builds one; I7 (an empty answer to outcomeOfFinalAnswer),
-// because judge checks the verdict first and stops there; W3, W4 and P3
-// (the outcome for the remaining players), because the engine does not export
-// that function; and A1 to A4 and P4 (the action choice and the start of a
-// main action), because the client has no command for startMainAction and the
-// engine does not export requiredActions or activeOrPassive. The engine tests
-// cover them.
+// because judge checks the verdict first and stops there; A1 to A4 and P4
+// (the action choice and the start of a main action), because the client has
+// no command for startMainAction and the engine does not export
+// requiredActions or activeOrPassive; and A5 to A10 and I10 (the methods of
+// FinalAnswerAction, one by one), because the client plays the action
+// through a session. The engine tests cover them. The cases of a match (F2,
+// F3, F5 to F10) are games of play-final-answer, at the end of this file.
 import { expect, test } from "@playwright/test";
 
 import { countLines, runCli } from "./run-cli.js";
@@ -221,5 +222,160 @@ test.describe("final-answer: play", () => {
     );
     expect(second.stdout).toContain(`Player 1 answers ${correct}: Winner`);
     expect(second.stdout).toContain("Winner: player 1");
+  });
+});
+
+// The cases of a match (F): each one is a game of play-final-answer, with a
+// seed in which the bots before you give an incorrect Final Answer. A first
+// run reads the Final Answer Set, then the same seed is played again with the
+// answer the case needs. The output is attached as the evidence.
+const MATCH_SEED = "7";
+const GLOBAL_ITEMS = 10;
+// One answer of each size up to 3: the wrong sizes are asked again.
+const ANY_SIZE = "1\n1 2\n1 2 3\n";
+const LAST_PLAYER = /is the last player left and wins without answering/;
+
+/**
+ * @param {string[]} settings Options after the seed.
+ * @param {string} answers Typed lines, each ending with a newline.
+ * @returns {Promise<string>} What the game printed.
+ */
+async function playFinalAnswer(settings, answers) {
+  const args = ["play-final-answer", "--seed", MATCH_SEED, ...settings];
+  return (await runCli(args, answers)).stdout;
+}
+
+/**
+ * The Final Answer Set of the game these settings play, and an incorrect
+ * answer of the same size: its first item swapped for one outside it.
+ *
+ * @param {string[]} settings
+ * @returns {Promise<{ correct: string, incorrect: string }>}
+ */
+async function answersOf(settings) {
+  const set = (await playFinalAnswer(settings, ANY_SIZE))
+    .match(/^Final Answer Set: (.+)$/m)[1]
+    .split(" ");
+  const outside = [...Array(GLOBAL_ITEMS).keys()]
+    .map((index) => String(index + 1))
+    .find((item) => !set.includes(item));
+  return {
+    correct: set.join(" "),
+    incorrect: [outside, ...set.slice(1)].join(" "),
+  };
+}
+
+/**
+ * Attaches the output to the running test, named by its case ID.
+ *
+ * @param {string} stdout
+ */
+async function attachOutput(stdout) {
+  const testInfo = test.info();
+  const [id] = testInfo.title.split(" ");
+  await testInfo.attach(`${id} evidence`, {
+    body: stdout,
+    contentType: "text/plain",
+  });
+}
+
+const AT_1_OF_3 = ["--position", "1", "--players", "3"];
+const AT_2_OF_3 = ["--position", "2", "--players", "3"];
+const AT_1_OF_2 = ["--position", "1", "--players", "2"];
+const SMALLEST = [
+  ...AT_1_OF_2,
+  ...["--global", "3", "--final-answer-set", "1", "--player-set", "1"],
+];
+
+test.describe("final-answer: match", () => {
+  test("F2 a correct answer makes the only Winner and ends the match", async () => {
+    const { correct } = await answersOf(AT_1_OF_3);
+    const stdout = await playFinalAnswer(AT_1_OF_3, `${correct}\n`);
+    expect(stdout).toContain(`Player 1 answers ${correct}: Winner`);
+    expect(stdout).not.toContain("Player 2 answers");
+    expect(countLines(stdout, /^Winner: player 1$/)).toBe(1);
+    await attachOutput(stdout);
+  });
+
+  test("F3 an incorrect answer eliminates, and the match goes on", async () => {
+    const { incorrect } = await answersOf(AT_1_OF_3);
+    const stdout = await playFinalAnswer(AT_1_OF_3, `${incorrect}\n`);
+    expect(stdout).toContain(`Player 1 answers ${incorrect}: Eliminated`);
+    expect(stdout).toContain("Player 2 answers");
+    await attachOutput(stdout);
+  });
+
+  test("F5 the last Active player wins without giving a Final Answer", async () => {
+    const { incorrect } = await answersOf(AT_2_OF_3);
+    const stdout = await playFinalAnswer(AT_2_OF_3, `${incorrect}\n`);
+    expect(stdout).toMatch(/^Player 1 answers .+: Eliminated$/m);
+    expect(stdout).toContain(`Player 2 answers ${incorrect}: Eliminated`);
+    expect(stdout).toContain(
+      "Player 3 is the last player left and wins without answering.",
+    );
+    expect(stdout).not.toContain("Player 3 answers");
+    expect(countLines(stdout, /^Winner: player 3$/)).toBe(1);
+    await attachOutput(stdout);
+  });
+
+  test("F6 with 2 players, one incorrect answer makes the other win", async () => {
+    const { incorrect } = await answersOf(AT_1_OF_2);
+    const stdout = await playFinalAnswer(AT_1_OF_2, `${incorrect}\n`);
+    expect(stdout).toContain(`Player 1 answers ${incorrect}: Eliminated`);
+    expect(stdout).toContain(
+      "Player 2 is the last player left and wins without answering.",
+    );
+    expect(countLines(stdout, /^Winner: player 2$/)).toBe(1);
+    await attachOutput(stdout);
+  });
+
+  test("F7 with 2 players, a correct answer leaves exactly one Winner", async () => {
+    const { correct } = await answersOf(AT_1_OF_2);
+    const stdout = await playFinalAnswer(AT_1_OF_2, `${correct}\n`);
+    expect(stdout).toContain(`Player 1 answers ${correct}: Winner`);
+    expect(stdout).not.toMatch(LAST_PLAYER);
+    expect(countLines(stdout, /^Winner: player \d+$/)).toBe(1);
+    await attachOutput(stdout);
+  });
+
+  test("F8 after an Eliminated player, a correct answer makes only that player the Winner", async () => {
+    const { correct } = await answersOf(AT_2_OF_3);
+    const stdout = await playFinalAnswer(AT_2_OF_3, `${correct}\n`);
+    expect(stdout).toMatch(/^Player 1 answers .+: Eliminated$/m);
+    expect(stdout).toContain(`Player 2 answers ${correct}: Winner`);
+    expect(stdout).not.toMatch(LAST_PLAYER);
+    expect(countLines(stdout, /^Winner: player \d+$/)).toBe(1);
+    await attachOutput(stdout);
+  });
+
+  test("F9 in the smallest game, an incorrect answer makes the other win", async () => {
+    const { correct } = await answersOf(SMALLEST);
+    const incorrect = ["1", "2", "3"].find((item) => item !== correct);
+    const stdout = await playFinalAnswer(SMALLEST, `${incorrect}\n`);
+    expect(stdout).toContain("Global Item Set: 1 2 3");
+    expect(stdout).toContain(`Player 1 answers ${incorrect}: Eliminated`);
+    expect(stdout).toContain(
+      "Player 2 is the last player left and wins without answering.",
+    );
+    await attachOutput(stdout);
+  });
+
+  test("F10 an invalid answer changes nothing, and no turn is kept", async () => {
+    const stdout = await playFinalAnswer(
+      AT_1_OF_3,
+      "\n1 1 2\n1 2 99\n1 2\n4 5 6\n",
+    );
+    for (const reason of [
+      "empty answer",
+      "duplicate item",
+      "item is not in the global item set",
+      "size differs from the Final Answer Set",
+    ]) {
+      expect(stdout).toContain(`Invalid final answer: ${reason}. Try again.`);
+    }
+    expect(countLines(stdout, /^Player 1 answers /)).toBe(1);
+    const lastRefusal = stdout.lastIndexOf("Try again.");
+    expect(stdout.indexOf("Player 1 answers")).toBeGreaterThan(lastRefusal);
+    await attachOutput(stdout);
   });
 });

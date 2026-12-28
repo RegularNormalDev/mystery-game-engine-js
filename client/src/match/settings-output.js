@@ -9,7 +9,7 @@ import {
   validateGameSettings,
 } from "mystery-game-engine";
 
-import { matchGameOf } from "../shared/round/client-games.js";
+import { matchGameOf } from "../shared/game/client-games.js";
 import { describeTime } from "../shared/command-line/time-presets.js";
 import { text } from "../shared/view/texts.js";
 

@@ -29,6 +29,7 @@ import {
   viewOf,
 } from "../support/sessions.js";
 import { copyOf } from "../../src/shared/copy.js";
+import { invalidReason } from "../support/verdicts.js";
 
 const { Active, Eliminated, Winner } = PlayerStatus;
 const timed = { ...threePlayers, timeLimits: createTimeLimits(30, 10) };
@@ -76,6 +77,17 @@ describe("starting", () => {
     settings.playerIds[0] = "z";
     settings.finalAnswerSetSize = 5;
     assert.deepEqual(viewOf(session, "a"), before);
+  });
+
+  // Object.freeze is shallow: the lists inside frozen settings still change.
+  test("S3 frozen settings are copied too, with the lists inside them", () => {
+    const settings = Object.freeze({
+      ...threePlayers,
+      playerIds: ["a", "b", "c"],
+    });
+    const session = start(settings);
+    settings.playerIds[0] = "z";
+    assert.deepEqual(session.settings.playerIds, ["a", "b", "c"]);
   });
 
   test("S4 the position of each player, and none for a stranger", () => {
@@ -142,11 +154,14 @@ describe("moves", () => {
   });
 
   test("M3 a correct Final Answer ends the game", () => {
-    const [view] = play(start(), ["a", answer([1, 2])]);
+    const session = start();
+    const [view] = play(session, ["a", answer([1, 2])]);
     assert.equal(view.isGameOver, true);
     assert.deepEqual(statusesIn(view), [Winner, Active, Active]);
-    assert.deepEqual(view.player.finalAnswerSet, [1, 2]);
     assert.deepEqual(view.positionsToAct, []);
+    for (const id of ["a", "b", "c"]) {
+      assert.deepEqual(viewOf(session, id).player.finalAnswerSet, [1, 2], id);
+    }
   });
 
   test("M4 the last player left wins", () => {
@@ -167,6 +182,22 @@ describe("moves", () => {
     const [, , view] = play(
       start(settings),
       ["a", ask],
+      ["b", "a"],
+      ["c", "b"],
+    );
+    assert.deepEqual(lastTurn(view).outcome, ["a", "b"]);
+  });
+
+  // A client need not freeze its kind: the session keeps it as it is.
+  test("a made-up main action that is not frozen works too", () => {
+    const Open = { ...Ask, requires: { ...Ask.requires } };
+    const settings = {
+      ...threePlayers,
+      mainActions: [...threePlayers.mainActions, Open],
+    };
+    const [, , view] = play(
+      start(settings),
+      ["a", { ...ask, kind: Open }],
       ["b", "a"],
       ["c", "b"],
     );
@@ -270,9 +301,13 @@ describe("views", () => {
     play(over, ["a", answer(setsOf(over)[0])]);
     assert.equal(viewOf(over, "a").isGameOver, true);
     for (const session of [fresh, responding, over]) {
+      // The random state moves on from the seed as the game goes.
+      const state = session.match.randomState;
+      assert.notEqual(state, seed);
       for (const id of ["a", "b", "c"]) {
         const seen = JSON.stringify(viewOf(session, id));
         assert.ok(!seen.includes(String(seed)), seen);
+        assert.ok(!new RegExp(`\\b${state}\\b`).test(seen), seen);
         assert.ok(!seen.includes("randomState"), seen);
       }
     }
@@ -287,11 +322,16 @@ describe("time limits", () => {
   });
 
   test("T2 asking for a view can apply a time limit", () => {
-    const view = viewOf(start(timed), "b", 130);
-    assert.equal(lastTurn(view).position, 1);
-    assert.equal(lastTurn(view).outcome, "OutOfTime");
+    const session = start(timed);
+    const view = viewOf(session, "b", 130);
     assert.deepEqual(view.positionsToAct, [2]);
     assert.equal(view.timeEndsAt, 160);
+    // Everyone sees the lost turn, also the ones who did not ask.
+    for (const id of ["a", "b", "c"]) {
+      const seen = viewOf(session, id, 130);
+      assert.equal(lastTurn(seen).position, 1, id);
+      assert.equal(lastTurn(seen).outcome, "OutOfTime", id);
+    }
   });
 
   test("T3 a move that arrives too late is refused", () => {
@@ -358,7 +398,9 @@ describe("invalid input", () => {
     return result;
   }
   const reasonOf = (session, playerId, move) =>
-    refused(session, () => sendMove(session, playerId, move, START)).reason;
+    invalidReason(
+      refused(session, () => sendMove(session, playerId, move, START)),
+    );
 
   test("I1 invalid settings start no session: 1 player and no bots", () => {
     assert.deepEqual(startGameSession(completeGame(["a"]), START, 5), {
@@ -399,7 +441,7 @@ describe("invalid input", () => {
     const session = start();
     const reason = "this player is not in the game";
     assert.equal(reasonOf(session, "z", guess([7, 9])), reason);
-    assert.equal(viewOf(session, "z").reason, reason);
+    assert.equal(invalidReason(viewOf(session, "z")), reason);
   });
 
   test("I6 no move once the game is over", () => {

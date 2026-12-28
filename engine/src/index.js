@@ -55,3 +55,6 @@ export { buildGlobalItemSet } from "./item/item-distribution.js";
 // fixed random states, which a test can give as the seed (D116).
 export { ReportStatus, runScale } from "./scale-run/scale-run.js";
 export { AlwaysHighest, AlwaysLowest } from "./randomness/randomness.js";
+
+// The seed a client gives startGameSession, checked before the game starts.
+export { validateSeed } from "./randomness/randomness.js";

@@ -32,6 +32,8 @@ const MODULES = [
     prefix: "final-answer",
     title: "Final-answer evidence (client side)",
     command: "judge",
+    // The cases of a match are whole games of the CLI, not one command.
+    games: { kind: "match", command: "play-final-answer" },
   },
   {
     prefix: "guessing-response",
@@ -115,11 +117,37 @@ function suitesSection(suites) {
 }
 
 /**
- * @param {{ prefix: string, title: string, command: string }} module
+ * @typedef {object} EvidenceModule
+ * @property {string} prefix
+ * @property {string} title
+ * @property {string} command The command each case runs in the browser terminal.
+ * @property {{ kind: string, command: string }} [games] The group whose cases
+ *   are games of the CLI, with their output attached instead of a screenshot.
+ */
+
+/**
+ * How the cases ran: one sentence, or two ways when some cases are games.
+ *
+ * @param {EvidenceModule} module
+ * @param {{ id: string, kind: string }[]} found
+ * @returns {string}
+ */
+function howCasesRan({ command, games }, found) {
+  const played = found.filter(({ kind }) => kind === games?.kind);
+  if (played.length === 0) {
+    return `Each case ran as a \`${command}\` command in the browser terminal. Screenshots`;
+  }
+  const ids = played.map(({ id }) => id).join(", ");
+  return `The cases of a ${games?.kind} (${ids}) ran as \`${games?.command}\` games, with their output attached; the others as \`${command}\` commands in the browser terminal, with screenshots. Both`;
+}
+
+/**
+ * @param {EvidenceModule} module
  * @param {ReportInput} input
  * @returns {string} Empty when no case of the module ran.
  */
-function evidenceSection({ prefix, title, command }, { suites, runUrl }) {
+function evidenceSection(module, { suites, runUrl }) {
+  const { prefix, title } = module;
   const found = evidenceCases(
     suites.flatMap(({ cases }) => cases ?? []),
     prefix,
@@ -133,7 +161,7 @@ function evidenceSection({ prefix, title, command }, { suites, runUrl }) {
     ({ id, title: caseTitle, status }) =>
       `| ${id} | ${caseTitle} | ${statusIcon(status)} |`,
   );
-  const intro = `${passed} of ${found.length} cases passed. Each case ran as a \`${command}\` command in the browser terminal. Screenshots are in the [Playwright HTML report](${runUrl}) artifact.`;
+  const intro = `${passed} of ${found.length} cases passed. ${howCasesRan(module, found)} are in the [Playwright HTML report](${runUrl}) artifact.`;
   return [
     `### ${icon} ${title}`,
     intro,

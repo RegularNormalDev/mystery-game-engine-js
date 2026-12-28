@@ -1,5 +1,5 @@
 // Browser terminal for the CLI. Each browser session runs bin/mystery.js, so
-// Playwright MCP can drive the same client a person uses: the arrow-key menu by
+// Playwright MCP can drive the same client a user uses: the arrow-key menu by
 // default, or the typed shell with ?mode=shell. The page sends raw keys.
 // ?animation=on|off|slow|normal|fast and ?emoji=on|off set MYSTERY_ANIMATION and
 // MYSTERY_EMOJI for that session's CLI; without them,

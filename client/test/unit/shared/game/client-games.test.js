@@ -8,7 +8,7 @@ import {
   guessingResponseGame,
   matchGame,
   playBlocksOf,
-} from "../../../../src/shared/round/client-games.js";
+} from "../../../../src/shared/game/client-games.js";
 
 const sizes = {
   globalSize: 10,
@@ -47,6 +47,15 @@ describe("playBlocksOf", () => {
     const turnOnly = playBlocksOf({ "turn-time": 15 }, allowance);
     assert.equal(turnOnly.responseTime, 20);
     assert.deepEqual(playBlocksOf({}, allowance), playBlocksOf({}));
+  });
+  test("a limit the engine refuses gets no allowance, so it is still refused", () => {
+    const allowance = { turn: 23, response: 5 };
+    const options = { "turn-time": 0, "response-time": -3 };
+    assert.deepEqual(playBlocksOf(options, allowance), {
+      position: null,
+      turnTime: 0,
+      responseTime: -3,
+    });
   });
 });
 

@@ -96,14 +96,14 @@ Install it from a sibling folder:
 { "dependencies": { "mystery-game-engine": "file:../engine" } }
 ```
 
-A client provides the input, the output, the time and the randomness. The engine takes randomness as `randomInteger(low, high)`, both ends inclusive, and the time as a number in the unit of the time limits.
+A client provides the input, the output, the time and the seed. The seed is a whole number from 1 to 2147483646, and every random choice of the game follows from it, so the same seed and the same moves give the same game (`validateSeed` checks one). The time is a number in the unit of the time limits.
 
 The door is a game session (D86):
 
 1. Build the settings: `completeGame(playerIds)` is a whole match, and any block can be changed on a copy, such as `botCount`, `chosenPositions`, `mainActions`, `mainTurnLimit`, `showSetsAtEnd` or the sizes.
-2. `startGameSession(settings, now, randomInteger)` gives the session, or `Invalid` with a reason.
-3. `viewFor(session, playerId, now, randomInteger)` gives what that player may know: their view of the match, who must act and until when, and whether the game is over.
-4. `sendMove(session, playerId, move, now, randomInteger)` sends a move: `{ kind, move }` on a main turn, or one of `view.player.allowedMoves` in a sub turn. It gives the new view, or `Invalid` with a reason; nothing has changed then, so ask again.
+2. `startGameSession(settings, now, seed)` gives the session, or `Invalid` with a reason.
+3. `viewFor(session, playerId, now)` gives what that player may know: their view of the match, who must act and until when, and whether the game is over.
+4. `sendMove(session, playerId, move, now)` sends a move: `{ kind, move }` on a main turn, or one of `view.player.allowedMoves` in a sub turn. It gives the new view, or `Invalid` with a reason; nothing has changed then, so ask again.
 
 The bots act inside the engine, at once, so whenever the game is not over a player of the client must act. This one runs as it is. Your input replaces `chooseMove`:
 
@@ -117,8 +117,8 @@ import {
   viewFor,
 } from "mystery-game-engine";
 
-const randomInteger = (low, high) =>
-  low + Math.floor(Math.random() * (high - low + 1));
+// Any whole number from 1 to 2147483646; the same seed repeats the game.
+const seed = 7;
 const settings = { ...completeGame(["you"]), botCount: 2 };
 
 // Replace this with your user's input.
@@ -128,13 +128,13 @@ const chooseMove = ({ player }) =>
     move: player.globalItemSet.slice(0, player.finalAnswerSetSize),
   };
 
-const session = startGameSession(settings, 0, randomInteger);
+const session = startGameSession(settings, 0, seed);
 if (isInvalid(session)) {
   throw new Error(session.reason);
 }
-let view = viewFor(session, "you", 0, randomInteger);
+let view = viewFor(session, "you", 0);
 while (!view.isGameOver) {
-  const answer = sendMove(session, "you", chooseMove(view), 0, randomInteger);
+  const answer = sendMove(session, "you", chooseMove(view), 0);
   if (isInvalid(answer)) {
     throw new Error(answer.reason);
   }
@@ -148,7 +148,7 @@ Things to know:
 - The session is the only state, and only the engine changes it. A view is a copy: changing it changes nothing.
 - A view shows positions, never the ID of another player. `positionOfPlayer` gives a player's own position.
 - Any thrown `Error` is a bug: a broken precondition, or a mistake in the code of an action.
-- `runScale(settings, sizesToTry, clientMoveFor, randomInteger)` is for testing: it plays the same game once for each combination of sizes, and its reports hold every set.
+- `runScale(settings, sizesToTry, clientMoveFor, seed)` is for testing: it plays the same game once for each combination of sizes, and its reports hold every set.
 
 `client/` in this repository is a complete command line client.
 

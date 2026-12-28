@@ -30,7 +30,7 @@ describe("play-guess", () => {
       "Global Item Set: 1 2 3",
       "You are player 1 of 2. Your Player Set: 2",
       "",
-      "No guess: the round stopped.",
+      "No guess: the game stopped.",
     ]);
   });
 

@@ -39,7 +39,10 @@ describe("MATCH_SCREEN", () => {
   test("plays a match from the menu", async () => {
     const terminal = new FakeKeyTerminal(["enter", "escape"], []);
     await runFlowScreen(terminal, MATCH_SCREEN, { makeContext });
-    assert.ok(terminal.lines.includes("No move: the match stopped."));
+    // The menu draws the seed, so the bots may win before the user is asked.
+    const ended = (line) =>
+      line === "No move: the match stopped." || line.startsWith("Winner:");
+    assert.ok(terminal.lines.some(ended));
     assert.ok(
       terminal.lines.some((line) =>
         line.startsWith("Repeat: mystery play-match --global 10"),

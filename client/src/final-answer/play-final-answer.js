@@ -4,25 +4,25 @@
 // reports.
 import { FinalAnswerAction, PlayerStatus } from "mystery-game-engine";
 
-import { finalAnswerGameOf } from "../shared/round/client-games.js";
+import { finalAnswerGameOf } from "../shared/game/client-games.js";
 import { formatItems } from "../shared/view/formatting.js";
-import { readItems } from "../shared/round/read-items.js";
+import { readItems } from "../shared/game/read-items.js";
 import {
   askUntilRead,
   newTurnPrinter,
   outOfTimeLine,
-  playRound,
+  playGame,
   printGlobalItemSet,
   reportWinner,
-  startRound,
-} from "../shared/round/session-round.js";
-import { verdictStep } from "../shared/round/turn-report.js";
+  startGame,
+} from "../shared/game/session-game.js";
+import { verdictStep } from "../shared/game/turn-report.js";
 import { text } from "../shared/view/texts.js";
 
 /** @typedef {import("../program/commands.js").CommandContext} CommandContext */
 /** @typedef {import("../program/commands.js").Terminal} Terminal */
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
-/** @typedef {import("../shared/round/session-round.js").SessionView} SessionView */
+/** @typedef {import("../shared/game/session-game.js").SessionView} SessionView */
 
 /**
  * @example
@@ -36,11 +36,11 @@ import { text } from "../shared/view/texts.js";
 export async function playFinalAnswerMatch(options, context) {
   const { terminal } = context;
   const allowance = context.animation.allowance(options.players);
-  const session = startRound(finalAnswerGameOf(options, allowance), context);
+  const session = startGame(finalAnswerGameOf(options, allowance), context);
   if (session === null) {
     return;
   }
-  const end = await playRound(session, context, finalAnswerPlay(context));
+  const end = await playGame(session, context, finalAnswerPlay(context));
   if (end === null) {
     terminal.print(text("finalAnswer.noAnswer"));
     return;
@@ -50,7 +50,7 @@ export async function playFinalAnswerMatch(options, context) {
 
 /**
  * @param {CommandContext} context
- * @returns {import("../shared/round/session-round.js").RoundPlay}
+ * @returns {import("../shared/game/session-game.js").GamePlay}
  */
 function finalAnswerPlay(context) {
   const { terminal } = context;
@@ -106,7 +106,7 @@ function announceGame({ player }, terminal) {
  *
  * @param {SessionView["player"]["playedTurns"][number]} turn
  * @param {SessionView} view
- * @returns {import("../shared/round/turn-report.js").TurnReport}
+ * @returns {import("../shared/game/turn-report.js").TurnReport}
  */
 function reportAnswer(turn, { player }) {
   const lost = outOfTimeLine(turn);

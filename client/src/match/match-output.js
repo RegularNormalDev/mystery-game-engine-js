@@ -2,15 +2,15 @@
 import { FinalAnswerOutcome, GuessAction, Hidden } from "mystery-game-engine";
 
 import { formatItems } from "../shared/view/formatting.js";
-import { outOfTimeLine } from "../shared/round/session-round.js";
+import { outOfTimeLine } from "../shared/game/session-game.js";
 import {
   guessSteps,
   skipSteps,
   verdictStep,
-} from "../shared/round/turn-report.js";
+} from "../shared/game/turn-report.js";
 import { text } from "../shared/view/texts.js";
 
-/** @typedef {import("../shared/round/session-round.js").SessionView["player"]["playedTurns"][number]} PlayedTurn */
+/** @typedef {import("../shared/game/session-game.js").SessionView["player"]["playedTurns"][number]} PlayedTurn */
 
 /**
  * One finished turn, as the player who looks at it may know it.
@@ -44,8 +44,8 @@ export function formatTurn(turn) {
  * reportTurn(turn, view).head; // "Player 1 guesses 1 2 3"
  *
  * @param {PlayedTurn} turn
- * @param {import("../shared/round/session-round.js").SessionView} view
- * @returns {import("../shared/round/turn-report.js").TurnReport}
+ * @param {import("../shared/game/session-game.js").SessionView} view
+ * @returns {import("../shared/game/turn-report.js").TurnReport}
  */
 export function reportTurn(turn, { player }) {
   const line = formatTurn(turn);
@@ -73,8 +73,8 @@ export function reportTurn(turn, { player }) {
  * @example
  * openReport(view).head; // "Player 3 guesses 6 3 5"
  *
- * @param {import("../shared/round/session-round.js").SessionView} view
- * @returns {import("../shared/round/turn-report.js").TurnReport | null} Null
+ * @param {import("../shared/game/session-game.js").SessionView} view
+ * @returns {import("../shared/game/turn-report.js").TurnReport | null} Null
  *   on the client's own turn.
  */
 export function openReport({ player }) {
@@ -120,7 +120,7 @@ function formatResponses({ skippedBy, shownBy, shownItem }) {
  * @example
  * shownToYou(view); // ["4 by player 3", "1 by player 1"]
  *
- * @param {import("../shared/round/session-round.js").SessionView} view
+ * @param {import("../shared/game/session-game.js").SessionView} view
  * @returns {string[]}
  */
 export function shownToYou({ player }) {

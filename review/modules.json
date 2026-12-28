@@ -29,14 +29,18 @@
       "clientUnreachable": {
         "P1": "the client always builds a Global Item Set that holds the Final Answer Set",
         "I7": "judge checks the verdict first and stops on an empty answer, so outcomeOfFinalAnswer is never called with it; the engine test covers it",
-        "W3": "outcomeForRemainingPlayers is not part of the engine's public API",
-        "W4": "outcomeForRemainingPlayers is not part of the engine's public API",
-        "P3": "outcomeForRemainingPlayers is not part of the engine's public API",
         "A1": "the client has no command that calls startMainAction; the engine test covers it",
         "A2": "requiredActions is not part of the engine's public API",
         "A3": "the client judges one answer per call; this case checks all three answers of the smallest game together, so the engine test covers it",
         "A4": "activeOrPassive is not part of the engine's public API",
-        "P4": "the client has no command that calls startMainAction, and the case only checks an assert"
+        "P4": "the client has no command that calls startMainAction, and the case only checks an assert",
+        "A5": "the client plays FinalAnswerAction through a session; no command calls its methods one by one",
+        "A6": "the client plays FinalAnswerAction through a session; no command calls its methods one by one",
+        "A7": "the client plays FinalAnswerAction through a session; no command calls its methods one by one",
+        "A8": "the client plays FinalAnswerAction through a session; no command calls its methods one by one",
+        "A9": "the client plays FinalAnswerAction through a session; no command calls its methods one by one",
+        "A10": "the client plays FinalAnswerAction through a session; no command calls its methods one by one",
+        "I10": "the client plays FinalAnswerAction through a session; no command calls its methods one by one"
       }
     },
     {
@@ -54,7 +58,10 @@
         "A6": "automaticMove is not part of the engine's public API",
         "A7": "automaticMove is not part of the engine's public API",
         "A8": "requiredActions is not part of the engine's public API",
-        "P2": "the client has no command that calls startMainAction, and the case only checks an assert"
+        "P2": "the client has no command that calls startMainAction, and the case only checks an assert",
+        "A9": "GuessingResponseAction is not part of the engine's public API",
+        "A10": "GuessingResponseAction is not part of the engine's public API",
+        "I10": "GuessingResponseAction is not part of the engine's public API"
       }
     },
     {

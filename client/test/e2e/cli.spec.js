@@ -188,7 +188,7 @@ test.describe("menu", () => {
     expect(stdout).toContain("Cannot play: at least 2 players are needed");
   });
 
-  test("a menu round repeats with the printed command", async () => {
+  test("a menu game repeats with the printed command", async () => {
     const first = await runCli(
       ["menu"],
       `${DOWN}\r${DOWN}${DOWN}\r${DOWN}\r${DOWN}${DOWN}${DOWN}${DOWN}7${DOWN}\r1\r\u001b\u001b\u001b\u001b`,
@@ -274,7 +274,7 @@ test("help prints the commands and exits successfully", async () => {
   expect(stderr).toBe("");
 });
 
-test("Ctrl+C during a round opened from the menu leaves the program", async () => {
+test("Ctrl+C during a game opened from the menu leaves the program", async () => {
   const toPlayMatch = "\u001b[B\u001b[B\u001b[B\r\r";
   const { stdout, code } = await runCli(
     ["menu"],

@@ -150,7 +150,7 @@ export function startMatch(playerCount, mainActions, randomState) {
  * A match is over exactly when its one winner exists.
  *
  * @example
- * isMatchOver(startMatch(3, mainActions)); // false
+ * isMatchOver(startMatch(3, mainActions, 5)); // false
  *
  * @param {MatchState} match
  * @returns {boolean}
@@ -185,7 +185,7 @@ export function outcomeForRemainingPlayers(remainingPlayerCount) {
 
 /**
  * @example
- * playerAt(startMatch(3, mainActions), 2).status; // "Active"
+ * playerAt(startMatch(3, mainActions, 5), 2).status; // "Active"
  *
  * @param {MatchState} match
  * @param {number} position
@@ -200,7 +200,7 @@ export function playerAt(match, position) {
  * who did the main action.
  *
  * @example
- * currentPlayer(startMatch(3, mainActions)).position; // 1
+ * currentPlayer(startMatch(3, mainActions, 5)).position; // 1
  *
  * @param {MatchState} match
  * @returns {Player}
@@ -254,7 +254,7 @@ export function matchWithPlayedTurn(match, action, move, outcome) {
  * change the match through it.
  *
  * @example
- * matchSeenBy(startMatch(3, mainActions), partition, 1).finalAnswerSet; // "Hidden"
+ * matchSeenBy(startMatch(3, mainActions, 5), partition, 1).finalAnswerSet; // "Hidden"
  *
  * @param {MatchState} match
  * @param {Partition} partition
@@ -287,7 +287,7 @@ export function matchSeenBy(match, partition, viewerPosition) {
  * condition can leave one out, and the main turn stays the same (D70).
  *
  * @example
- * availableMainActions(startMatch(3, [GuessAction])); // [GuessAction]
+ * availableMainActions(startMatch(3, [GuessAction], 5)); // [GuessAction]
  *
  * @param {MatchState} match
  * @returns {ActionKind[]}

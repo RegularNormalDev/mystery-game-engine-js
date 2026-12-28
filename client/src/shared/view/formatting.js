@@ -13,21 +13,21 @@ export function formatItems(items) {
 }
 
 /**
- * The lines of a result: its status, then the reason when it is invalid, or
- * the lines of a completed one.
+ * The lines of a game report: its status, then the reason when it is
+ * invalid, or the lines of a completed one.
  *
  * @example
- * formatResult({ status: "Invalid", reason: "empty answer" }, () => []);
+ * formatGameReport({ status: "Invalid", reason: "empty answer" }, () => []);
  * // ["Status: Invalid", "Reason: empty answer"]
  *
- * @param {{ status: string, reason: string | null }} result
- * @param {() => string[]} completedLines Asked for only when the result has no reason.
+ * @param {{ status: string, reason: string | null }} report
+ * @param {() => string[]} completedLines Asked for only when the report has no reason.
  * @returns {string[]}
  */
-export function formatResult(result, completedLines) {
-  const status = text("result.status", { status: result.status });
-  if (result.reason !== null) {
-    return [status, text("result.reason", { reason: result.reason })];
+export function formatGameReport(report, completedLines) {
+  const status = text("result.status", { status: report.status });
+  if (report.reason !== null) {
+    return [status, text("result.reason", { reason: report.reason })];
   }
   return [status, ...completedLines()];
 }

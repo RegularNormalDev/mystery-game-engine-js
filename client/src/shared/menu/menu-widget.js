@@ -121,7 +121,7 @@ export async function runMenu(terminal, menu) {
 }
 
 /**
- * Holds the screen until the person has read it: Enter or Esc goes back to
+ * Holds the screen until the user has read it: Enter or Esc goes back to
  * the menu, Ctrl+C leaves the program.
  *
  * @example

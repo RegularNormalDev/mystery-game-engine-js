@@ -1,4 +1,4 @@
-// The menu a person sees first: what this client is, then the complete game,
+// The menu a user sees first: what this client is, then the complete game,
 // How to play (one practice per action), Settings (the animation speed) and
 // the command line. Everything it plays is a command that also runs on its own.
 import { runDisplaySettings } from "./display-settings.js";

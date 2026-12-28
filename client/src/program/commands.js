@@ -37,11 +37,11 @@ import { text } from "../shared/view/texts.js";
  * @typedef {object} CommandContext
  * @property {Terminal} terminal
  * @property {number} seed The engine's seed: every random choice of the
- *   round follows from it, so the same seed repeats the round.
+ *   game follows from it, so the same seed repeats the game.
  * @property {DebugLog} debugLog
  * @property {() => number} now The time in seconds, for the time limits.
  * @property {import("../shared/view/animation.js").Animation} animation How the
- *   output of a round is paced.
+ *   output of a game is paced.
  */
 
 /** @type {Record<string, (options: CommandOptions, context: CommandContext) => Promise<number | void> | number | void>} */

@@ -84,6 +84,7 @@ describe("results", () => {
     assert.equal(reports.length, 6);
     for (const report of reports) {
       assert.equal(report.status, Completed);
+      assert.equal(report.playedTurns.length, 1);
       const [turn] = report.playedTurns;
       assert.equal(turn.position, 1);
       assert.equal(turn.move.length, 2);
@@ -93,7 +94,9 @@ describe("results", () => {
   });
 
   test("R3 the client gives the Final Answer Set and is the only Winner", () => {
-    for (const report of run(onlyAnswers, Six, givesTheAnswer)) {
+    const reports = run(onlyAnswers, Six, givesTheAnswer);
+    assert.deepEqual(statusesOf(reports), Array(6).fill(Completed));
+    for (const report of reports) {
       assert.equal(report.playedTurns.length, 1);
       assert.deepEqual(report.players[0].status, Winner);
       assert.equal(winnersOf(report).length, 1);
@@ -108,15 +111,18 @@ describe("results", () => {
       );
       return answer([outside, kept]);
     });
-    for (const report of run(onlyAnswers, Six, missesOne)) {
+    const reports = run(onlyAnswers, Six, missesOne);
+    assert.deepEqual(statusesOf(reports), Array(6).fill(Completed));
+    for (const report of reports) {
       assert.equal(report.players[0].status, Eliminated);
       assert.equal(winnersOf(report).length, 1);
     }
   });
 
   test("R5 a whole match against bots has exactly one Winner", () => {
-    for (const report of run(completeGame(["a"]), Six, guessesTheAnswer)) {
-      assert.equal(report.status, Completed);
+    const reports = run(completeGame(["a"]), Six, guessesTheAnswer);
+    assert.deepEqual(statusesOf(reports), Array(6).fill(Completed));
+    for (const report of reports) {
       assert.equal(winnersOf(report).length, 1);
     }
   });
@@ -274,6 +280,13 @@ describe("invalid input", () => {
   test("I2 too few and too many players", () => {
     const sizes = sizesToTry({ playerCounts: [0, 1, 2, 8, 9] });
     const reports = run(Guess, sizes, guessesTheAnswer);
+    assert.deepEqual(statusesOf(reports), [
+      Invalid,
+      Invalid,
+      Completed,
+      Completed,
+      Invalid,
+    ]);
     assert.deepEqual(
       reports.map((report) => report.reason),
       [
@@ -297,7 +310,10 @@ describe("invalid input", () => {
       ...Array(3).fill(Invalid),
       ...Array(3).fill(Completed),
     ]);
-    assert.equal(reports[0].reason, "guess must not be empty");
+    assert.deepEqual(
+      reports.slice(0, 3).map((report) => report.reason),
+      Array(3).fill("guess must not be empty"),
+    );
   });
 
   test("I4 a game that could never end is Invalid", () => {
@@ -312,6 +328,6 @@ describe("invalid input", () => {
         "without a limit of main turns, some main action must be able to end the match",
       ],
     );
-    assert.equal(reports.length, 6);
+    assert.deepEqual(statusesOf(reports), Array(6).fill(Invalid));
   });
 });

@@ -244,7 +244,7 @@ describe("play-guessing-response", () => {
     assert.ok(lines.includes("Shown: a hidden item by player 3"));
   });
 
-  test("the sets are revealed only when the round ends", async () => {
+  test("the sets are revealed only when the game ends", async () => {
     const { lines } = await play(
       threePlayers,
       ["skip"],
@@ -259,7 +259,7 @@ describe("play-guessing-response", () => {
     assert.ok(lines.includes("Shown: nothing, every player skipped"));
   });
 
-  test("invalid settings stop before the round", async () => {
+  test("invalid settings stop before the game", async () => {
     const { lines, prompts } = await play({ "player-set": 6 }, []);
     assert.ok(lines.includes("Cannot play: not enough items for every set"));
     assert.equal(prompts.length, 0);
@@ -267,7 +267,7 @@ describe("play-guessing-response", () => {
 
   test("the end of input stops the game", async () => {
     const { lines } = await playOne([]);
-    assert.ok(lines.includes("No response: the round stopped."));
+    assert.ok(lines.includes("No response: the game stopped."));
   });
 });
 

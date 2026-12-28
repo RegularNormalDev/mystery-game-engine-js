@@ -12,7 +12,7 @@ import {
   SCENARIO_BLOCKS,
   finalAnswerGame,
   sizesToTryOf,
-} from "../shared/round/client-games.js";
+} from "../shared/game/client-games.js";
 import {
   formatScaleReport,
   formatScenarioReport,

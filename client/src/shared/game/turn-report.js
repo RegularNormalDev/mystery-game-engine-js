@@ -1,5 +1,5 @@
 // How a finished turn is printed. On a pipe, as one line, the format scripts
-// and tests read. On a terminal a person reads, as a head and a list of
+// and tests read. On a terminal a user reads, as a head and a list of
 // marked lines: animated, each player who responds thinks behind a spinner,
 // then answers, one after the other; with the animation off, all at once.
 import { Hidden } from "mystery-game-engine";
@@ -30,7 +30,7 @@ export const NOTHING_ON_SCREEN = Object.freeze({ head: false, steps: 0 });
 
 /**
  * A blank line, then the lines: with animation, after a pause and typed
- * out, so a person can follow the turns of the bots one by one.
+ * out, so a user can follow the turns of the bots one by one.
  *
  * @example
  * await printParagraph(["Final Answer Set: 2 7 9"], context);

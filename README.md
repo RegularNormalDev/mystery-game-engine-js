@@ -2,7 +2,7 @@
 
 JavaScript implementation of the [Engine Game Prototype](https://github.com/RegularNormalDev/engine-game-vibe-pseudocoding), which describes the game as language-agnostic pseudocode.
 
-The game lives in `engine/` and is built one prototype interaction at a time. It covers deliveries 1 and 2 and all of delivery 3: `final-answer`, `randomness`, `turn` (`turn-flow`, `sub-turn`), `config` (`isolated-config`, `connected-config`, `item-distribution`), `item-collection`, `guessing-response`, `action` and `guess`.
+The game lives in `engine/` and is built one prototype interaction at a time. It covers deliveries 1 to 3 and delivery 4 up to interaction 5: `action` (`action`, `final-answer`, `guess`, `guessing-response`), `item` (`item-collection`, `item-distribution`), `turn` (`turn`, `main-turn`, `sequential-main-turn`, `sub-turn`), `match`, `game` (`game-settings`, `game-session`), `randomness`, `bot` and `scale-run`. The configs of earlier deliveries (`isolated-config`, `connected-config`) and `turn-flow` were replaced by `game-session` and the match.
 
 There are three flows, and whole matches that join them:
 

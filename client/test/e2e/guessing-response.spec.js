@@ -10,7 +10,8 @@
 // show a value after the call. The engine tests cover it. A1 to A8 and P2 are
 // not reachable either: the engine does not export activeOrPassive,
 // automaticMove or requiredActions, and the client has no command for
-// startMainAction. The responder is
+// startMainAction. A9, A10 and I10 call GuessingResponseAction, which the
+// engine does not export either. The responder is
 // player 1 unless --responder says otherwise, so T11 and P1 use it.
 import { expect, test } from "@playwright/test";
 
@@ -145,7 +146,7 @@ test.describe("guessing-response: scenario", () => {
   const guessing = (...args) =>
     scenario("--flow", "guessing-response", ...args);
 
-  test("a valid response completes the round", async () => {
+  test("a valid response completes the game", async () => {
     const { stdout, code } = await guessing();
     expect(code).toBe(0);
     expect(stdout).toContain("Status: Completed");

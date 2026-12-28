@@ -162,6 +162,15 @@ describe("play-match", () => {
     assert.equal(prompts.length, 0);
   });
 
+  test("a seed the engine rejects gets no welcome either", async () => {
+    const terminal = new FakeTerminal([]);
+    const options = { ...defaultOptions(false), ...smallest };
+    await playMatch(options, makeContext(0, terminal));
+    assert.deepEqual(terminal.lines, [
+      "Cannot play: the seed must be a whole number from 1 to 2147483646",
+    ]);
+  });
+
   test("debug gets the sets the match is played with", async () => {
     const { events } = await play([`answer ${answer}`]);
     const [start, end] = events;

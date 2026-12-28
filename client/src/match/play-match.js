@@ -5,18 +5,19 @@ import {
   isInvalid,
   setSizesOf,
   validateGameSettings,
+  validateSeed,
 } from "mystery-game-engine";
 
-import { matchGameOf } from "../shared/round/client-games.js";
+import { matchGameOf } from "../shared/game/client-games.js";
 import { formatItems } from "../shared/view/formatting.js";
 import {
   askUntilRead,
   newTurnPrinter,
-  playRound,
+  playGame,
   printGlobalItemSet,
   reportWinner,
-  startRound,
-} from "../shared/round/session-round.js";
+  startGame,
+} from "../shared/game/session-game.js";
 import { text } from "../shared/view/texts.js";
 import { MOVE_INPUTS } from "./moves.js";
 import { openReport, reportTurn, shownToYou } from "./match-output.js";
@@ -24,7 +25,7 @@ import { openReport, reportTurn, shownToYou } from "./match-output.js";
 /** @typedef {import("../program/commands.js").CommandContext} CommandContext */
 /** @typedef {import("../program/commands.js").Terminal} Terminal */
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
-/** @typedef {import("../shared/round/session-round.js").SessionView} SessionView */
+/** @typedef {import("../shared/game/session-game.js").SessionView} SessionView */
 
 /**
  * @example
@@ -42,11 +43,11 @@ export async function playMatch(options, context) {
   if (!(await introduce(settings, context))) {
     return;
   }
-  const session = startRound(settings, context);
+  const session = startGame(settings, context);
   if (session === null) {
     return;
   }
-  const end = await playRound(session, context, matchPlay(context));
+  const end = await playGame(session, context, matchPlay(context));
   if (end === null) {
     terminal.print(text("match.noMove"));
     return;
@@ -56,7 +57,7 @@ export async function playMatch(options, context) {
 
 /**
  * @param {CommandContext} context
- * @returns {import("../shared/round/session-round.js").RoundPlay}
+ * @returns {import("../shared/game/session-game.js").GamePlay}
  */
 function matchPlay(context) {
   const { terminal } = context;
@@ -76,15 +77,16 @@ function matchPlay(context) {
 
 /**
  * The welcome, then the wait for Enter, before the game starts: the clock of
- * the first turn starts with it. Settings the engine refuses get neither;
- * startRound says why.
+ * the first turn starts with it. Settings or a seed the engine refuses get
+ * neither; startGame says why.
  *
  * @param {object} settings
  * @param {CommandContext} context
- * @returns {Promise<boolean>} False when the person left instead of starting.
+ * @returns {Promise<boolean>} False when the user left instead of starting.
  */
 async function introduce(settings, context) {
-  if (isInvalid(validateGameSettings(settings))) {
+  const checks = [validateGameSettings(settings), validateSeed(context.seed)];
+  if (checks.some(isInvalid)) {
     return true;
   }
   await typeWelcome(setSizesOf(settings), context);
@@ -92,7 +94,7 @@ async function introduce(settings, context) {
 }
 
 /**
- * Where a person reads, waits for Enter, so the welcome can be read; a pipe
+ * Where a user reads, waits for Enter, so the welcome can be read; a pipe
  * never waits.
  *
  * @param {CommandContext} context

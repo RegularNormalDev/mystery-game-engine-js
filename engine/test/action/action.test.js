@@ -15,6 +15,7 @@ import {
 } from "../../src/action/action.js";
 import * as complete from "../support/made-up-actions.js";
 import { AlwaysHighest, AlwaysLowest } from "../support/random-states.js";
+import { invalidReason } from "../support/verdicts.js";
 
 // Made-up kinds, so no case depends on a real action.
 const Reply = { origin: ActionOrigin.Chained, requires: null };
@@ -48,6 +49,14 @@ describe("who acts", () => {
 
   test("T5 the chain ends at the chained action", () => {
     assert.deepEqual(requiredActions(replyBy(1), positions), []);
+  });
+
+  // validateMainAction accepts a kind that leaves out requires (none).
+  test("an action whose kind leaves out requires names nobody", () => {
+    const { requires, ...declare } = Declare;
+    assert.equal(requires, null);
+    const action = startMainAction(declare, 2, false);
+    assert.deepEqual(requiredActions(action, positions), []);
   });
 });
 
@@ -111,7 +120,14 @@ describe("a kind that a client wrote", () => {
     assert.equal(isValid({ ...complete.Declare, canEndMatch: false }), true);
   });
 
-  const reasonFor = (kind) => validateMainAction(kind).reason;
+  // A client may leave out requires instead of writing null: both are "none".
+  test("a kind that leaves out requires requires nothing", () => {
+    assert.equal(isValid(without(complete.Declare, "requires")), true);
+    const reply = without(complete.Reply, "requires");
+    assert.equal(isValid({ ...complete.Ask, requires: reply }), true);
+  });
+
+  const reasonFor = (kind) => invalidReason(validateMainAction(kind));
 
   test("I1 a chained action cannot be picked", () => {
     assert.equal(reasonFor(complete.Reply), "only a main action can be picked");

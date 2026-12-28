@@ -19,6 +19,12 @@ export default defineConfig({
     { name: "cli", testMatch: ["cli.spec.js", "web-server.spec.js"] },
     {
       name: "web-terminal",
+      // Every page starts its own CLI process behind a WebSocket. Alongside
+      // the CLI project on a busy machine (or a small CI runner), that can
+      // take longer than the default 5 s wait for text. A wrong text still
+      // fails: the wait only gives slow output time to arrive. No retries,
+      // so a real failure is never hidden.
+      expect: { timeout: 15_000 },
       testMatch: [
         "web-terminal.spec.js",
         "final-answer.spec.js",

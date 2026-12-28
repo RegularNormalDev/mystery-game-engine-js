@@ -239,7 +239,7 @@
     ],
     "title": "Play guessing response",
     "scenario": "Scenario: guessing-response, {vocabulary.globalItemSet} {globalSize}, {vocabulary.finalAnswerSet} {finalAnswerSetSize}, players {playerCount}, {vocabulary.playerSet} {playerSetSize}, response {response}",
-    "noResponse": "No response: the round stopped.",
+    "noResponse": "No response: the game stopped.",
     "prompt": "Your response (an item to show, or skip): ",
     "notAnItem": "Enter one item number, or skip.",
     "invalid": "Invalid response: {reason}. Try again.",
@@ -278,7 +278,7 @@
       "Then every set is shown, so you can check what you learned."
     ],
     "title": "Play guess",
-    "noGuess": "No guess: the round stopped.",
+    "noGuess": "No guess: the game stopped.",
     "prompt": "Your guess (numbers separated by spaces): ",
     "invalid": "Invalid guess: {reason}. Try again."
   },

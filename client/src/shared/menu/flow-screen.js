@@ -9,7 +9,7 @@ import {
   runMenu,
   runSettings,
 } from "./menu-widget.js";
-import { randomSeed } from "../round/seed.js";
+import { randomSeed } from "../game/seed.js";
 import { TIME_PRESETS, describeTime } from "../command-line/time-presets.js";
 import { text } from "../view/texts.js";
 
@@ -170,7 +170,7 @@ async function editSettings(terminal, flow, values) {
 }
 
 /**
- * The command line that repeats a match or a round, for a bug report or an
+ * The command line that repeats a game, for a bug report or an
  * automated test. An empty option is left out: the command leaves it empty too.
  *
  * @example
@@ -254,8 +254,8 @@ function settingsScreen(flow, values) {
 }
 
 /**
- * Plays one match or round. With no seed set, one is drawn so it can be
- * repeated. Then it waits, so the person can read the end, before the menu
+ * Plays one game. With no seed set, one is drawn so it can be
+ * repeated. Then it waits, so the user can read the end, before the menu
  * comes back.
  *
  * @param {KeyTerminal} terminal

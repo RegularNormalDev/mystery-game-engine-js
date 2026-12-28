@@ -9,8 +9,8 @@ import { createDebugLog } from "./debug-log.js";
 import { runMenuSession } from "../menus/home-menu.js";
 import { createKeyTerminal } from "../shared/terminal/key-terminal.js";
 import { createLineTerminal } from "../shared/terminal/line-terminal.js";
-import { seedOf } from "../shared/round/seed.js";
-import { secondsNow } from "../shared/round/clock.js";
+import { seedOf } from "../shared/game/seed.js";
+import { secondsNow } from "../shared/game/clock.js";
 import {
   NO_ANIMATION,
   createAnimationSetting,
@@ -19,7 +19,7 @@ import {
 import { text } from "../shared/view/texts.js";
 
 /**
- * A terminal may carry the animation setting of the rounds played on it.
+ * A terminal may carry the animation setting of the games played on it.
  *
  * @typedef {import("./commands.js").Terminal & { animation?: AnimationSetting }} Terminal
  */
@@ -146,7 +146,7 @@ function commandContext(terminal, { seed, debug }, writeDebugLine) {
 }
 
 /**
- * Runs the program as started: the arrow-key menu for a person at a terminal,
+ * Runs the program as started: the arrow-key menu for a user at a terminal,
  * the typed shell on a pipe, or one command. See client/CLAUDE.md, "Entry".
  *
  * @example

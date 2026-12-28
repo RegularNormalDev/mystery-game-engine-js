@@ -1,6 +1,10 @@
-// Plain-text formatting of the reports of guessing response games.
-import { formatSets, formatShown } from "../shared/round/guess-round.js";
-import { formatItems, formatResult, table } from "../shared/view/formatting.js";
+// Plain-text formatting of the reports of guessing response rounds.
+import { formatSets, formatShown } from "../shared/game/guess-game.js";
+import {
+  formatItems,
+  formatGameReport,
+  table,
+} from "../shared/view/formatting.js";
 import { text } from "../shared/view/texts.js";
 
 /**
@@ -11,7 +15,7 @@ import { text } from "../shared/view/texts.js";
  * @property {{ globalSize: number, finalAnswerSetSize: number, playerCount: number, playerSetSize: number }} sizes
  * @property {"Completed" | "Invalid"} status
  * @property {string | null} reason
- * @property {import("../shared/round/guess-round.js").RoundSets | null} partition
+ * @property {import("../shared/game/guess-game.js").GameSets | null} partition
  * @property {{ move: number[], outcome: { shownBy: number | null, shownItem: number | null } }[] | null} playedTurns
  */
 
@@ -30,13 +34,13 @@ const GUESSING_RESPONSE_COLUMNS = [
  * The lines of the report of one game.
  *
  * @example
- * formatGuessingResponseResult({ status: "Invalid", reason: "guess must not be empty" });
+ * formatGuessingScenarioReport({ status: "Invalid", reason: "guess must not be empty" });
  *
  * @param {GuessingResponseReport} report
  * @returns {string[]}
  */
-export function formatGuessingResponseResult(report) {
-  return formatResult(report, () => {
+export function formatGuessingScenarioReport(report) {
+  return formatGameReport(report, () => {
     const [{ move, outcome }] = report.playedTurns;
     return [
       ...formatSets(report.partition),

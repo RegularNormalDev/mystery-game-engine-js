@@ -1,7 +1,7 @@
 // Plain-text formatting of the reports of final answer games for the terminal.
 import { PlayerStatus } from "mystery-game-engine";
 
-import { formatResult, table } from "../shared/view/formatting.js";
+import { formatGameReport, table } from "../shared/view/formatting.js";
 import { text } from "../shared/view/texts.js";
 
 /**
@@ -37,7 +37,7 @@ const SCALE_COLUMNS = [
  * @returns {string[]}
  */
 export function formatScenarioReport(report) {
-  return formatResult(report, () => [
+  return formatGameReport(report, () => [
     text("finalAnswer.client", { clientStatus: clientStatusIn(report) }),
     text("finalAnswer.winner", { position: winnerIn(report) }),
   ]);

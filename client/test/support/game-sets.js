@@ -1,4 +1,4 @@
-// The sets of a two player round, as the output tests print them.
+// The sets of a two player game, as the output tests print them.
 export const partition = {
   subsets: [
     { ownerPosition: null, items: [7] },

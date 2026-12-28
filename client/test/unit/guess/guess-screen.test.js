@@ -14,7 +14,7 @@ describe("GUESS_SCREEN", () => {
     );
   });
 
-  test("plays a round from the menu", async () => {
+  test("plays a game from the menu", async () => {
     const terminal = new FakeKeyTerminal(["enter", "escape"], ["1 2 3"]);
     await runFlowScreen(terminal, GUESS_SCREEN, { makeContext });
     assert.ok(terminal.lines.some((line) => line.startsWith("Shown: ")));

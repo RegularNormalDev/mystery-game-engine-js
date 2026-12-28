@@ -2,24 +2,24 @@
 // the client is player 2, the first to respond. It is the engine's tutorial
 // of the guessing response: one main turn, and every set is shown at the
 // end. The engine judges every response and says what the client may see.
-import { guessingResponseGame, sizesOf } from "../shared/round/client-games.js";
+import { guessingResponseGame, sizesOf } from "../shared/game/client-games.js";
 import { formatItems } from "../shared/view/formatting.js";
 import {
   announceOwnSet,
-  reportGuessRoundEnd,
-  showGuessRound,
-} from "../shared/round/guess-round.js";
-import { readResponse } from "../shared/round/read-items.js";
+  reportGuessGameEnd,
+  showGuessGame,
+} from "../shared/game/guess-game.js";
+import { readResponse } from "../shared/game/read-items.js";
 import {
   askUntilRead,
-  playRound,
-  startRound,
-} from "../shared/round/session-round.js";
+  playGame,
+  startGame,
+} from "../shared/game/session-game.js";
 import { text } from "../shared/view/texts.js";
 
 /** @typedef {import("../program/commands.js").CommandContext} CommandContext */
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
-/** @typedef {import("../shared/round/session-round.js").SessionView} SessionView */
+/** @typedef {import("../shared/game/session-game.js").SessionView} SessionView */
 
 /**
  * @example
@@ -33,21 +33,21 @@ import { text } from "../shared/view/texts.js";
 export async function playGuessingResponse(options, context) {
   const { terminal } = context;
   const settings = guessingResponseGame(sizesOf(options));
-  const session = startRound(settings, context);
+  const session = startGame(settings, context);
   if (session === null) {
     return;
   }
-  const end = await playRound(session, context, {
+  const end = await playGame(session, context, {
     askMove: () => askForResponse(terminal),
     showView: (view) =>
-      showGuessRound(view, context, () => announceGuess(view, terminal)),
+      showGuessGame(view, context, () => announceGuess(view, terminal)),
     invalidKey: "guessingResponse.invalid",
   });
   if (end === null) {
     terminal.print(text("guessingResponse.noResponse"));
     return;
   }
-  await reportGuessRoundEnd(end, context);
+  await reportGuessGameEnd(end, context);
 }
 
 /**

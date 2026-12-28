@@ -122,12 +122,13 @@ export function duplicationCounts(json) {
  * Playwright names a module's evidence tests "<module>: <kind> › T1 <title>".
  *
  * @example
- * evidenceCases([{ name: "final-answer: results › T1 a win", status: "passed" }], "final-answer"); // [{ id: "T1", title: "a win", status: "passed" }]
+ * evidenceCases([{ name: "final-answer: results › T1 a win", status: "passed" }], "final-answer"); // [{ id: "T1", title: "a win", kind: "results", status: "passed" }]
  *
  * @param {TestCaseResult[]} cases
  * @param {string} module The module's prefix, such as guessing-response.
- * @returns {{ id: string, title: string, status: TestStatus }[]} The module's
- *   evidence cases, in order. Other tests of the same file are not included.
+ * @returns {{ id: string, title: string, kind: string, status: TestStatus }[]}
+ *   The module's evidence cases, in order, with the kind of their group.
+ *   Other tests of the same file are not included.
  */
 export function evidenceCases(cases, module) {
   const prefix = `${module}: `;
@@ -137,12 +138,13 @@ export function evidenceCases(cases, module) {
       parts: name.slice(prefix.length).split(" › "),
       status,
     }))
-    .map(({ parts, status }) => ({ label: parts.at(-1) ?? "", status }))
-    .map(({ label, status }) => {
+    .map(({ parts, status }) => {
+      const label = parts.at(-1) ?? "";
       const space = label.indexOf(" ");
       return {
         id: label.slice(0, space),
         title: label.slice(space + 1),
+        kind: parts[0],
         status,
       };
     })

@@ -15,7 +15,7 @@ import {
   printReport,
   skipSteps,
   verdictStep,
-} from "../../../../src/shared/round/turn-report.js";
+} from "../../../../src/shared/game/turn-report.js";
 import { FakeTerminal } from "../../../support/fake-terminal.js";
 
 const report = {
@@ -83,7 +83,7 @@ describe("printReport", () => {
     assert.deepEqual(terminal.lines, ["", report.line]);
   });
 
-  test("still, on a terminal a person reads, the list comes at once", async () => {
+  test("still, on a terminal a user reads, the list comes at once", async () => {
     const terminal = new FakeTerminal();
     const animation = stillAnimation(PLAIN_MARKERS);
     await printReport(report, { terminal, animation });

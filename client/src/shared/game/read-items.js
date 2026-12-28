@@ -1,4 +1,4 @@
-// Reads the items and responses a person types.
+// Reads the items and responses a user types.
 import { ResponseType } from "mystery-game-engine";
 
 import { splitLine } from "../command-line/arguments.js";

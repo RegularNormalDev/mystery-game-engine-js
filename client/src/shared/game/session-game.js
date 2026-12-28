@@ -3,6 +3,7 @@
 // whenever the game is not over, the client must act. The engine judges
 // every move; this file only asks and passes the views on.
 import {
+  FinalAnswerAction,
   PlayerStatus,
   isInvalid,
   sendMove,
@@ -27,7 +28,7 @@ import { text } from "../view/texts.js";
 /** @typedef {ReturnType<typeof startGameSession>} GameSession */
 /** @typedef {ReturnType<typeof viewFor>} SessionView */
 /**
- * @typedef {object} RoundPlay
+ * @typedef {object} GamePlay
  * @property {(view: SessionView, timer?: Timer) => Promise<unknown | null>} askMove
  *   The client's next move, null when input ended, or TIME_UP when the
  *   countdown of the timer ran out first.
@@ -43,13 +44,13 @@ import { text } from "../view/texts.js";
  * Starts the game, or prints why the engine cannot play it.
  *
  * @example
- * const session = startRound(guessGame(sizes), context);
+ * const session = startGame(guessGame(sizes), context);
  *
  * @param {object} settings
  * @param {CommandContext} context
  * @returns {GameSession | null}
  */
-export function startRound(settings, context) {
+export function startGame(settings, context) {
   const { terminal, seed, debugLog } = context;
   const session = startGameSession(settings, context.now(), seed);
   if (isInvalid(session)) {
@@ -68,17 +69,17 @@ export function startRound(settings, context) {
  * with the reminder of the play. A move the engine refuses changes
  * nothing, so it is asked again at once, without the reminder. A move typed after the time ended is not
  * sent: the engine has already played that turn (D91). With animation, the
- * time left counts down on the prompt, and at 0 the round goes on by itself.
+ * time left counts down on the prompt, and at 0 the game goes on by itself.
  *
  * @example
- * const view = await playRound(session, context, roundPlay); // null when input ended
+ * const view = await playGame(session, context, gamePlay); // null when input ended
  *
  * @param {GameSession} session
  * @param {CommandContext} context
- * @param {RoundPlay} play
+ * @param {GamePlay} play
  * @returns {Promise<SessionView | null>} The last view, or null when input ended.
  */
-export async function playRound(session, context, play) {
+export async function playGame(session, context, play) {
   let view = viewFor(session, CLIENT_ID, context.now());
   await play.showView(view);
   let changed = true;
@@ -105,7 +106,7 @@ export async function playRound(session, context, play) {
  *
  * @param {SessionView} view
  * @param {CommandContext} context
- * @param {RoundPlay} play
+ * @param {GamePlay} play
  */
 async function printPromptBlock(view, { terminal }, play) {
   terminal.print("");
@@ -144,7 +145,7 @@ function timeLeft({ timeEndsAt }, { terminal, now, animation }) {
  * @param {SessionView} view The one the move was asked from.
  * @param {unknown} move
  * @param {CommandContext} context
- * @param {RoundPlay} play
+ * @param {GamePlay} play
  * @returns {Promise<SessionView>} The view to go on from.
  */
 async function answerToMove(session, view, move, context, play) {
@@ -165,7 +166,7 @@ async function answerToMove(session, view, move, context, play) {
  * @param {number} now
  * @param {string} key Why no move was sent.
  * @param {CommandContext} context
- * @param {RoundPlay} play
+ * @param {GamePlay} play
  * @returns {Promise<SessionView>}
  */
 async function lateView(session, now, key, context, play) {
@@ -180,7 +181,7 @@ async function lateView(session, now, key, context, play) {
  * @param {unknown} move
  * @param {number} now
  * @param {CommandContext} context
- * @param {RoundPlay} play
+ * @param {GamePlay} play
  * @returns {Promise<SessionView | null>} The new view, or null after printing
  *   why the engine refused the move.
  */
@@ -299,7 +300,8 @@ export async function reportWinner({ player }, context) {
   );
   const { position } = winner;
   const answered = player.playedTurns.some(
-    (turn) => turn.position === position,
+    ({ action }) =>
+      action?.kind === FinalAnswerAction && action.actorPosition === position,
   );
   const items = formatItems(player.finalAnswerSet);
   await printParagraph(

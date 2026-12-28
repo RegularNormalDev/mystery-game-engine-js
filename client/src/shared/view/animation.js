@@ -1,4 +1,4 @@
-// Paces the output of a round, so a person can follow it: a pause before
+// Paces the output of a game, so a user can follow it: a pause before
 // each paragraph of turns, and lines typed out. Its speed is a setting of the
 // home menu; it is off on pipes and in most tests. See client/CLAUDE.md, "Entry".
 import { EMOJI_MARKERS, PLAIN_MARKERS, SPINNER_FRAMES } from "./markers.js";
@@ -33,7 +33,7 @@ const NO_ALLOWANCE = Object.freeze({ turn: 0, response: 0 });
  * @typedef {object} Animation
  * @property {boolean} enabled Things move and wait: pauses, typing, spinners.
  * @property {boolean} lists A turn is a head and a list of marked lines, for
- *   a person to read; false for the one line scripts read.
+ *   a user to read; false for the one line scripts read.
  * @property {import("./markers.js").Markers} markers
  * @property {() => Promise<void>} pause Waits before a paragraph.
  * @property {(terminal: import("../../program/commands.js").Terminal, line: string) => Promise<void>} typeLine
@@ -50,7 +50,7 @@ const NO_ALLOWANCE = Object.freeze({ turn: 0, response: 0 });
  */
 
 /**
- * The animation a person reads at the chosen speed: still when it is off.
+ * The animation a user reads at the chosen speed: still when it is off.
  *
  * @param {{ speed: number, emoji: boolean }} chosen
  * @param {(ms: number) => Promise<void>} sleep
@@ -97,7 +97,7 @@ const realSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const NO_ANIMATION = stillOutput(PLAIN_MARKERS, false);
 
 /**
- * Animation off on a terminal a person reads: the turns are listed with
+ * Animation off on a terminal a user reads: the turns are listed with
  * their markers, as when animated, but at once, without spinners or pauses.
  *
  * @example
@@ -270,7 +270,7 @@ async function spin(terminal, { indent, line, frames }, pace) {
 }
 
 /**
- * The speed the person chose for this run: the one place it changes.
+ * The speed the user chose for this run: the one place it changes.
  *
  * @example
  * const setting = createAnimationSetting(DEFAULT_SPEED, { emoji: true });

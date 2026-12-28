@@ -1,4 +1,4 @@
-// Drives the browser terminal the way a person does: click, type, Enter.
+// Drives the browser terminal the way a user does: click, type, Enter.
 // The typed shell is at /?mode=shell; plain / is the arrow-key menu.
 import { expect } from "@playwright/test";
 
@@ -7,7 +7,7 @@ import { expect } from "@playwright/test";
  *
  * @param {import("@playwright/test").Page} page
  * @param {{ animation?: string, emoji?: boolean }} [options] animation: a
- *   speed (fast, normal, slow) to pace the rounds as a person sees them;
+ *   speed (fast, normal, slow) to pace the games as a user sees them;
  *   emoji: the emoji markers. Both off by default, so the tests stay fast.
  */
 export async function openTerminal(page, { animation, emoji } = {}) {

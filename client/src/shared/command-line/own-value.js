@@ -1,4 +1,4 @@
-// Looks up names a person typed. A plain record also answers to the names
+// Looks up names a user typed. A plain record also answers to the names
 // every object inherits, such as "constructor", which nobody defined.
 
 /**

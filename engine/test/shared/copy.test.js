@@ -17,8 +17,21 @@ test("a copy shares no record or list with the original", () => {
   });
 });
 
-test("a frozen value, such as a kind with functions, is kept as it is", () => {
+test("a kind, which holds functions, is kept as it is", () => {
   assert.equal(copyOf({ kind: Kind }).kind, Kind);
+});
+
+test("a frozen record without functions is copied, as freezing is shallow", () => {
+  const original = Object.freeze({ list: [1, 2] });
+  const copy = copyOf(original);
+  copy.list.push(3);
+  assert.deepEqual(original.list, [1, 2]);
+});
+
+test("a kind a client did not freeze is kept as it is too", () => {
+  const Open = { origin: "Main", outcomeOf: () => "Won" };
+  const copy = copyOf({ kind: Open, move: [1] });
+  assert.equal(copy.kind, Open);
 });
 
 test("plain values are returned as they are", () => {

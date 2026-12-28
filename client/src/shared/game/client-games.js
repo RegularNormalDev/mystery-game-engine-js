@@ -12,7 +12,7 @@ import {
 export const CLIENT_ID = "client";
 
 /**
- * @typedef {object} RoundSizes
+ * @typedef {object} GameSizes
  * @property {number} globalSize
  * @property {number} finalAnswerSetSize
  * @property {number} playerCount The client and the bots together.
@@ -65,12 +65,15 @@ export function playBlocksOf(options, allowance = { turn: 0, response: 0 }) {
 }
 
 /**
+ * Only a limit the engine accepts gets the allowance: 0 or less stays as it
+ * is, so the engine still refuses it (settings are never silently fixed).
+ *
  * @param {number | null} seconds Null for no limit.
  * @param {number} allowance
  * @returns {number | null}
  */
 function plusAllowance(seconds, allowance) {
-  return seconds === null ? null : seconds + allowance;
+  return seconds === null || seconds <= 0 ? seconds : seconds + allowance;
 }
 
 /**
@@ -93,7 +96,7 @@ function withBlocks(game, { position, turnTime, responseTime }) {
  * sizesOf({ global: 10, "final-answer-set": 3, players: 4, "player-set": 1 });
  *
  * @param {import("../command-line/arguments.js").CommandOptions} options
- * @returns {RoundSizes}
+ * @returns {GameSizes}
  */
 export function sizesOf(options) {
   return {
@@ -108,7 +111,7 @@ export function sizesOf(options) {
  * The blocks of a game for these sizes: the other players are bots. A scale
  * run sets the sizes of each of its games, so it passes none.
  *
- * @param {RoundSizes | null} sizes
+ * @param {GameSizes | null} sizes
  * @returns {object}
  */
 function sizedGame(sizes) {
@@ -131,7 +134,7 @@ function sizedGame(sizes) {
  * @example
  * matchGame({ globalSize: 10, finalAnswerSetSize: 2, playerCount: 3, playerSetSize: 2 }, playBlocksOf({}));
  *
- * @param {RoundSizes | null} sizes Null for a scale run.
+ * @param {GameSizes | null} sizes Null for a scale run.
  * @param {PlayBlocks} blocks
  * @returns {object} The settings.
  */
@@ -145,7 +148,7 @@ export function matchGame(sizes, blocks) {
  * @example
  * finalAnswerGame(sizes, SCENARIO_BLOCKS).mainActions; // [FinalAnswerAction]
  *
- * @param {RoundSizes | null} sizes Null for a scale run.
+ * @param {GameSizes | null} sizes Null for a scale run.
  * @param {PlayBlocks} blocks
  * @returns {object} The settings.
  */
@@ -188,7 +191,7 @@ export function finalAnswerGameOf(options, allowance) {
  * @example
  * guessGame(sizes).mainTurnLimit; // 1
  *
- * @param {RoundSizes | null} sizes Null for a scale run.
+ * @param {GameSizes | null} sizes Null for a scale run.
  * @returns {object} The settings.
  */
 export function guessGame(sizes) {
@@ -202,7 +205,7 @@ export function guessGame(sizes) {
  * @example
  * guessingResponseGame(sizes).chosenPositions; // [2]
  *
- * @param {RoundSizes | null} sizes Null for a scale run.
+ * @param {GameSizes | null} sizes Null for a scale run.
  * @returns {object} The settings.
  */
 export function guessingResponseGame(sizes) {
@@ -212,7 +215,7 @@ export function guessingResponseGame(sizes) {
 /**
  * One main turn, and every set is shown at the end.
  *
- * @param {RoundSizes | null} sizes
+ * @param {GameSizes | null} sizes
  * @param {number} position The client's.
  * @returns {object}
  */

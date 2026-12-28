@@ -5,7 +5,7 @@ import {
   SEED_FIELD,
   TIME_FIELDS,
 } from "../shared/menu/flow-screen.js";
-import { ROUND_SIZE_FIELDS } from "../shared/round/guess-round.js";
+import { GAME_SIZE_FIELDS } from "../shared/game/guess-game.js";
 import { text } from "../shared/view/texts.js";
 import { playMatch } from "./play-match.js";
 
@@ -15,7 +15,7 @@ export const MATCH_SCREEN = {
   title: text("match.title"),
   about: text("match.about").split("\n"),
   fields: [
-    ...ROUND_SIZE_FIELDS,
+    ...GAME_SIZE_FIELDS,
     POSITION_FIELD,
     ...TIME_FIELDS,
     SEED_FIELD,

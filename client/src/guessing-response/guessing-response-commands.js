@@ -6,10 +6,10 @@ import { runScale } from "mystery-game-engine";
 import {
   guessingResponseGame,
   sizesToTryOf,
-} from "../shared/round/client-games.js";
+} from "../shared/game/client-games.js";
 import {
   formatGuessingResponseReport,
-  formatGuessingResponseResult,
+  formatGuessingScenarioReport,
 } from "./guessing-response-output.js";
 import { clientResponseFor } from "./responses.js";
 import { text } from "../shared/view/texts.js";
@@ -37,7 +37,7 @@ export function guessingResponseScenario(options, context) {
         playerSetSize: options["player-set"],
         response: options.response,
       }),
-      ...formatGuessingResponseResult(report),
+      ...formatGuessingScenarioReport(report),
     ].join("\n"),
   );
 }
@@ -67,8 +67,7 @@ export function guessingResponseScale(options, context) {
  */
 function runGuessingResponseGames(options, context) {
   const responseFor = clientResponseFor(options.response);
-  const clientMoveFor = ({ player }) =>
-    responseFor(player.playerSet, player.subTurn.mainMove);
+  const clientMoveFor = ({ player }) => responseFor(player);
   return runScale(
     guessingResponseGame(null),
     sizesToTryOf(options),

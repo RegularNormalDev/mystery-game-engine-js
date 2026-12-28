@@ -17,8 +17,8 @@ import {
 /** @typedef {import("../randomness/randomness.js").RandomState} RandomState */
 
 /**
- * Giving a Final Answer: a main action that requires nothing next. main-turn
- * and match use it only through its four functions.
+ * Giving a Final Answer: a main action that requires nothing next. main-turn,
+ * match and bot use it only through canEndMatch and its five functions.
  */
 export const FinalAnswerAction = Object.freeze({
   origin: ActionOrigin.Main,

@@ -36,7 +36,7 @@ describe("the debug setting", () => {
     }
   });
 
-  test("off, the round runs and repeats without debug", async () => {
+  test("off, the game runs and repeats without debug", async () => {
     for (const screen of screens) {
       const { asked, repeat, frames } = await playWithDebug(screen);
       assert.deepEqual(asked, [false]);

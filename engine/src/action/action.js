@@ -142,10 +142,10 @@ export function startMainAction(kind, actorPosition, actorIsEliminated) {
  * @throws {Error} When the required kind is not chained.
  */
 export function requiredActions(action, positions) {
-  const kind = action.kind.requires;
-  if (kind === null) {
+  if (requiresNothing(action.kind)) {
     return [];
   }
+  const kind = action.kind.requires;
   assertOrigin(kind, ActionOrigin.Chained);
   return positions
     .filter((position) => position !== action.actorPosition)
@@ -246,7 +246,7 @@ export function validateMainAction(kind) {
   if (lacksAnyOf(kind, mainKindProperties)) {
     return invalid("the main action is incomplete");
   }
-  if (kind.requires === null) {
+  if (requiresNothing(kind)) {
     return VALID;
   }
   return validateChainedAction(kind.requires);
@@ -263,10 +263,20 @@ function validateChainedAction(kind) {
   if (lacksAnyOf(kind, chainedKindProperties)) {
     return invalid("the chained action is incomplete");
   }
-  if (kind.requires !== null) {
+  if (!requiresNothing(kind)) {
     return invalid("a chained action cannot require another one yet");
   }
   return VALID;
+}
+
+/**
+ * "requires: none": a client may write null or leave the property out.
+ *
+ * @param {ActionKind} kind
+ * @returns {boolean}
+ */
+function requiresNothing(kind) {
+  return kind.requires === null || kind.requires === undefined;
 }
 
 /**

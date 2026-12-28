@@ -1,4 +1,4 @@
-// The time limits a person picks by name: the menu offers only these, and the
+// The time limits a user picks by name: the menu offers only these, and the
 // command line takes their names as well as plain seconds.
 import { text } from "../view/texts.js";
 

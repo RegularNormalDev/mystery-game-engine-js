@@ -13,7 +13,7 @@ import { loseMainTurn, playMainAction } from "./main-turn.js";
 
 /**
  * "I go, you go". In this turn type no move ever waits, so its last two
- * functions do not use the partition or the random numbers they receive.
+ * functions do not use the partition they receive.
  *
  * @type {import("./turn.js").TurnType}
  */
@@ -28,7 +28,7 @@ export const SequentialMainTurn = Object.freeze({
  * Only the player at the current position must act.
  *
  * @example
- * positionsToActInSequentialMainTurn(startMatch(3, mainActions)); // [1]
+ * positionsToActInSequentialMainTurn(startMatch(3, mainActions, 5)); // [1]
  *
  * @param {MatchState} match
  * @returns {number[]}
@@ -90,7 +90,7 @@ export function nextTurnInSequentialMainTurn(match) {
  * Moves the turn to the next active player, going around (D5).
  *
  * @example
- * advanceTurn(startMatch(3, mainActions)).currentPosition; // 2
+ * advanceTurn(startMatch(3, mainActions, 5)).currentPosition; // 2
  *
  * @param {MatchState} match Not changed. It is not over.
  * @returns {MatchState} A new match.
@@ -138,7 +138,7 @@ function assertPositionOfPlayer(position, playerCount) {
   }
   if (position < 1 || position > playerCount) {
     throw new Error(
-      `the position must be in the round: expected 1 to ${playerCount}, got ${position}`,
+      `the position must be in the match: expected 1 to ${playerCount}, got ${position}`,
     );
   }
 }

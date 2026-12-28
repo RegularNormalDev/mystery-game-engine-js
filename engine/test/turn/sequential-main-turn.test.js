@@ -313,6 +313,6 @@ describe("precondition failures", () => {
   });
 
   test("P8 the position is one of the players", () => {
-    assert.throws(() => positionsAfter(5, 4), /position must be in the round/);
+    assert.throws(() => positionsAfter(5, 4), /position must be in the match/);
   });
 });

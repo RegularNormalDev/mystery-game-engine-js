@@ -4,23 +4,23 @@
 // response and says what the client may see.
 import { GuessAction } from "mystery-game-engine";
 
-import { guessGame, sizesOf } from "../shared/round/client-games.js";
+import { guessGame, sizesOf } from "../shared/game/client-games.js";
 import {
   announceOwnSet,
-  reportGuessRoundEnd,
-  showGuessRound,
-} from "../shared/round/guess-round.js";
-import { readItems } from "../shared/round/read-items.js";
+  reportGuessGameEnd,
+  showGuessGame,
+} from "../shared/game/guess-game.js";
+import { readItems } from "../shared/game/read-items.js";
 import {
   askUntilRead,
-  playRound,
-  startRound,
-} from "../shared/round/session-round.js";
+  playGame,
+  startGame,
+} from "../shared/game/session-game.js";
 import { text } from "../shared/view/texts.js";
 
 /** @typedef {import("../program/commands.js").CommandContext} CommandContext */
 /** @typedef {import("../shared/command-line/arguments.js").CommandOptions} CommandOptions */
-/** @typedef {import("../shared/round/session-round.js").SessionView} SessionView */
+/** @typedef {import("../shared/game/session-game.js").SessionView} SessionView */
 
 /**
  * @example
@@ -33,21 +33,21 @@ import { text } from "../shared/view/texts.js";
  */
 export async function playGuess(options, context) {
   const { terminal } = context;
-  const session = startRound(guessGame(sizesOf(options)), context);
+  const session = startGame(guessGame(sizesOf(options)), context);
   if (session === null) {
     return;
   }
-  const end = await playRound(session, context, {
+  const end = await playGame(session, context, {
     askMove: () => askForGuess(terminal),
     showView: (view) =>
-      showGuessRound(view, context, () => announceOwnSet(view, terminal)),
+      showGuessGame(view, context, () => announceOwnSet(view, terminal)),
     invalidKey: "guess.invalid",
   });
   if (end === null) {
     terminal.print(text("guess.noGuess"));
     return;
   }
-  await reportGuessRoundEnd(end, context);
+  await reportGuessGameEnd(end, context);
 }
 
 /**

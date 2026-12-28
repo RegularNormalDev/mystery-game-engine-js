@@ -7,10 +7,10 @@ import {
   formatResponses,
   formatSets,
   formatShown,
-} from "../../../../src/shared/round/guess-round.js";
-import { partition } from "../../../support/round-sets.js";
+} from "../../../../src/shared/game/guess-game.js";
+import { partition } from "../../../support/game-sets.js";
 
-describe("results of a round with a guess", () => {
+describe("results of a game with a guess", () => {
   test("the sets are listed, then the Remaining Item Set", () => {
     assert.deepEqual(formatSets(partition), [
       "Final Answer Set: 7",
