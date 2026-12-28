@@ -76,22 +76,9 @@ When the user asks to commit, to open a pull request, or to approve one, run `np
 
 ## Git flow
 
-- `main` holds releases. `develop` integrates finished work.
-- Each feature has its own branch from `develop`. Delivery 1 used one branch per interaction; deliveries 2 to 4 are each built whole on one branch, with a commit per interaction.
-
-| Delivery 1    | Branch                      |
-| ------------- | --------------------------- |
-| 1             | `feature/final-answer`      |
-| 2             | `feature/randomness`        |
-| 3             | `feature/turn-flow`         |
-| 4             | `feature/config`            |
-| 5 (bug fixes) | `bugfix/single-winner`      |
-| Client        | `feature/client`            |
-| Delivery 2    | `feature/guessing-response` |
-| Delivery 3    | `feature/delivery3`         |
-| Delivery 4    | `feature/delivery4`         |
-| Quality tools | `feature/quality-gates`     |
-| CI            | `feature/ci-report`         |
-
-- Push the branch and open a pull request into `develop`. The user merges it; never merge it yourself.
-- Before creating a feature branch, merge `origin/main` into `develop`: the `update-prototype` workflow commits to `main` daily.
+- `main` holds releases. `develop` integrates finished work. Never commit directly to either.
+- Before creating a branch, merge `origin/main` into `develop`: the `update-prototype` workflow commits to `main`.
+- Branch from `develop`: `feature/<name>` for new work, `bugfix/<name>` for fixes. A delivery is one branch, `feature/deliveryN`, with one commit per interaction.
+- Push the branch and open a pull request into `develop`. The user merges it; never merge it yourself unless the user asks for that pull request.
+- Release, only when the user asks: pull request from `develop` into `main`; after it is merged, tag the merge commit `v0.0.N` and create the GitHub release.
+- After a merge, offer to delete the branch, local and remote. Never delete `main`, `develop` or an unmerged branch.
