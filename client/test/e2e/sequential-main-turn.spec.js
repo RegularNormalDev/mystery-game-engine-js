@@ -5,7 +5,8 @@
 // their IDs, with the output attached. P is the spec's partition: 10 items, a
 // Final Answer Set of 2 and 2 items each; P4 has a fourth player.
 //
-// Not reachable from a client, and covered by the engine tests: M12, M13,
+// Not reachable from a client, and covered by the engine tests: N1 and N2
+// (positionsAfter: the order of the responses leaves out the guesser), M12, M13,
 // L2 to L4, R4 and R7 (they need the bots to move at a given moment), M15 and
 // R6 (300 turns), R2 and R5 (the fixed random states, two matches), U1
 // (advanceTurn), I1, I2, I5 and I6 (the client only sends a move when it is
@@ -13,30 +14,30 @@
 // so the engine never refuses it), and P1, P3 and P8 (asserts).
 import { expect, test } from "@playwright/test";
 
-import { dealOf, playGames, playOnTheClock, specMatch } from "./games.js";
+import {
+  dealOf,
+  playGames,
+  playOnTheClock,
+  specMatch,
+  thirdShowsYourGuess,
+} from "./games.js";
 
 const match = (seed, players, position) => specMatch(seed, position, players);
 const ELIMINATED = "answer 1 2\n";
 
 test.describe("sequential-main-turn: play", () => {
-  test("N1 N2 M4 S1 S2 S3 S4 S5 S8 the turns go around, and responses follow the guesser", async () => {
+  test("M4 S1 S2 S3 S4 S5 S8 the turns go around, and responses follow the guesser", async () => {
+    const { game, shown } = await thirdShowsYourGuess();
     // Seed 7: you guess 1 2 and both skip; then players 2 and 3 guess.
-    const [three, four, two] = await playGames([
+    const [three, four, afterShow] = await playGames([
       { args: match("7", 3, "1"), input: "guess 1 2\nskip\nskip\n" },
       { args: match("26", 4, "1"), input: ELIMINATED },
-      {
-        args: [
-          "play-match",
-          "--seed",
-          "4",
-          "--players",
-          "2",
-          "--position",
-          "1",
-        ],
-        input: "guess 1 2 3\n",
-      },
+      game,
     ]);
+    // A new match: you, at position 1, act before any turn is played.
+    expect(three.indexOf("Your turn")).toBeLessThan(
+      three.search(/^Player \d/m),
+    );
     expect(three).toMatch(
       /^Player 1 guesses 1 2: player 2 skips, player 3 skips$/m,
     );
@@ -52,7 +53,12 @@ test.describe("sequential-main-turn: play", () => {
     expect(four).toMatch(
       /^Player 4 guesses [\d ]+: player 1 skips, player 2 /m,
     );
-    expect(two).toMatch(/^Player 1 guesses 1 2 3: player 2 shows \d+$/m);
+    // After the show the sub turn is over, and player 2 has the main turn.
+    const show = `: player 2 skips, player 3 shows ${shown}\n`;
+    const next = afterShow.slice(afterShow.indexOf(show) + show.length);
+    expect(afterShow).toContain(show);
+    expect(next).toMatch(/^Player 2 /m);
+    expect(next.match(/^Player \d/m)[0]).toBe("Player 2");
   });
 
   test("F4 M10 M11 M19 S6 an eliminated player's turns are skipped", async () => {

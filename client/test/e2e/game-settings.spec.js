@@ -5,7 +5,8 @@
 //
 // Not reachable from a client, and covered by the engine tests: C1 to C3 and
 // C6 (the client always gives a Global Item Set size, so the engine never
-// works it out), I3 (the client is one player ID), V3, V4, V7 and I5 to I8
+// works it out), C5 (the client always fills the other seats with bots), I3
+// and V1 (the client is one player ID; V9, with bots, is shown), V3, V4, V7 and I5 to I8
 // (made-up main actions), V8, V10, I11, I13 and I14 (positions chosen for
 // several players of the client), V11 and I16 (no option for a limit of main
 // turns) and I10 (no option for the turn type).
@@ -17,28 +18,17 @@ const settings = (...args) => ({ args: ["settings", ...args] });
 const VALID = "Settings: valid";
 
 test.describe("game-settings: settings", () => {
-  test("C5 V5 the blocks of the complete game, and its time limits", async () => {
-    const [blocks, limits] = await playGames([
-      settings(),
+  test("V5 time limits of 30 seconds for a main turn and 10 for a response are valid", async () => {
+    const [limits] = await playGames([
       settings("--turn-time", "30", "--response-time", "10"),
     ]);
-    for (const line of [
-      "Your position: random",
-      "Main actions: guess, final answer",
-      "Time limits: none",
-      "Main turns: no limit",
-      "Sets shown at the end: no",
-      VALID,
-    ]) {
-      expect(blocks).toContain(line);
-    }
     expect(limits).toContain(
       "Time limits: main turn fast · 30 seconds, response 10 seconds",
     );
     expect(limits).toContain(VALID);
   });
 
-  test("C4 C7 V1 V9 V12 the sizes and the numbers of players the engine accepts", async () => {
+  test("C4 C7 V9 V12 the sizes, and you with 1 to 7 bots, are accepted", async () => {
     const players = [2, 3, 4, 5, 6, 7, 8].map((count) =>
       settings("--players", String(count), "--global", "20"),
     );
@@ -47,10 +37,19 @@ test.describe("game-settings: settings", () => {
       settings(...smallest()),
       settings(...everyItemDealt()),
       {
+        args: ["play-match", "--seed", "7", "--position", "1", ...smallest()],
+      },
+      {
         args: ["play-match", "--seed", "7", "--position", "1", ...withSpare()],
       },
     ]);
+    // The welcome of play-match gives the sizes the engine works out.
     const welcome = outputs.pop();
+    const smallestWelcome = outputs.pop();
+    expect(smallestWelcome).toContain(
+      "A mystery hides in the Global Item Set of 3 items: 1 of them form",
+    );
+    expect(smallestWelcome).toContain("2 players each hold");
     for (const stdout of outputs) {
       expect(stdout).toContain(VALID);
     }

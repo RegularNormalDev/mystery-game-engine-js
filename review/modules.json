@@ -117,7 +117,9 @@
         "P15": "asserts that a correct game never breaks",
         "P16": "asserts that a correct game never breaks",
         "P17": "asserts that a correct game never breaks",
-        "V16": "the client does not print the allowed moves; a response is only accepted or refused"
+        "V16": "the client does not print the allowed moves; a response is only accepted or refused",
+        "V15": "the client does not print the allowed moves; a response is only accepted or refused",
+        "V17": "the client does not print the allowed moves; a response is only accepted or refused"
       }
     },
     {
@@ -140,7 +142,13 @@
         "I2": "the client only sends a move when it is its own player's turn",
         "I4": "the client only sends a move when it is its own player's turn",
         "I5": "the client only sends a move when it is its own player's turn",
-        "P1": "an assert that a correct game never breaks"
+        "P1": "an assert that a correct game never breaks",
+        "T6": "the turn spec uses a made-up turn type (Together); the sequential-main-turn evidence shows the real one",
+        "T7": "the turn spec uses a made-up turn type (Together); the sequential-main-turn evidence shows the real one",
+        "T8": "the turn spec uses a made-up turn type (Together); the sequential-main-turn evidence shows the real one",
+        "T10": "the turn spec uses a made-up turn type (Together); the sequential-main-turn evidence shows the real one",
+        "I3": "the turn spec uses a made-up turn type (Together); the sequential-main-turn evidence shows the real one",
+        "L1": "the client always passes both limits to createTimeLimits"
       }
     },
     {
@@ -208,7 +216,9 @@
         "P1": "asserts that a correct game never breaks",
         "P3": "asserts that a correct game never breaks",
         "P8": "asserts that a correct game never breaks",
-        "I4": "the client does not send a move typed after the time ended (it prints Time is up), so the engine never refuses it; the lost turn is shown"
+        "I4": "the client does not send a move typed after the time ended (it prints Time is up), so the engine never refuses it; the lost turn is shown",
+        "N1": "positionsAfter is internal: the order of the responses leaves out the guesser",
+        "N2": "positionsAfter is internal: the order of the responses leaves out the guesser"
       }
     },
     {
@@ -269,7 +279,9 @@
         "I14": "positions chosen for several players of the client: the client is one player",
         "V11": "the client has no option for a limit of main turns",
         "I16": "the client has no option for a limit of main turns",
-        "I10": "the client has no option for the turn type"
+        "I10": "the client has no option for the turn type",
+        "C5": "the client always fills the other seats with bots, and this case has none",
+        "V1": "the client is one player ID; V9, the client with bots, is shown"
       }
     },
     {
@@ -316,7 +328,10 @@
         "I2": "the client only sends a move when it is its own player's turn",
         "I5": "the client only sends a move when it is its own player's turn",
         "I6": "the client never sends a move after the game is over: it stops asking",
-        "T3": "the client does not send a move typed after the time ended (it prints Time is up), so the engine never refuses it; the lost turn is shown"
+        "T3": "the client does not send a move typed after the time ended (it prints Time is up), so the engine never refuses it; the lost turn is shown",
+        "M1": "bots answer the client's guess at once, so it never sees its own sub turn open",
+        "V1": "the client does not print the allowed moves; a response is only accepted or refused",
+        "G4": "the client does not print the allowed moves; a response is only accepted or refused"
       }
     },
     {

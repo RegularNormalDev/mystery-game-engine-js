@@ -8,9 +8,9 @@
 // (positions under the fixed random states, and their statistics), F9 to F11,
 // W3, W4, U8 and U9 (internal functions), V6 (two deals that differ in one
 // Player Set), V7 and V18 (copies), V9 and V14 (made-up actions), V12 (only
-// the animated terminal shows who acted before you), V16 (the client does
-// not print the allowed moves), V19 (the random state)
-// and P1 to P17 (asserts that a correct game never breaks).
+// the animated terminal shows who acted before you), V15 to V17 (the client
+// does not print the allowed moves), V19 (the random state) and P1 to P17
+// (asserts that a correct game never breaks).
 import { expect, test } from "@playwright/test";
 
 import {
@@ -19,13 +19,14 @@ import {
   playOnTheClock,
   specMatch,
   specSizes,
+  thirdShowsYourGuess,
 } from "./games.js";
 
 const P = specSizes();
 const match = (seed, position) => specMatch(seed, position);
 
 test.describe("match: views", () => {
-  test("F1 F12 V1 V10 V17 a new match: your seat, your set, and the main actions", async () => {
+  test("F1 F12 V1 V10 a new match: your seat, your set, and the main actions", async () => {
     const [complete, finalAnswers] = await playGames([
       { args: match("7", "1") },
       {
@@ -39,20 +40,20 @@ test.describe("match: views", () => {
     expect(finalAnswers).not.toContain("guess <items>");
   });
 
-  test("V2 V11 V13 V15 a guess, seen while it is answered and after", async () => {
+  test("V2 V11 V13 a guess, seen by the guesser, the one who skipped and the one who showed", async () => {
+    const { game, shown } = await thirdShowsYourGuess();
     // Seed 1: player 1 guesses 2 4; player 2 holds neither, player 3 holds 4.
-    const [skipOnly, mayShow] = await playGames([
-      { args: match("1", "2"), input: "3\nskip\n" },
+    const [skipped, showed, guessed] = await playGames([
+      { args: match("1", "2"), input: "skip\n" },
       { args: match("1", "3"), input: "4\n" },
+      game,
     ]);
-    expect(skipOnly).toContain("Player 1 guesses 2 4. You have to respond.");
-    expect(skipOnly).toContain(
-      "Invalid move: no matching item: the response must be Skip. Try again.",
-    );
-    expect(skipOnly).toMatch(
+    expect(skipped).toContain("Player 1 guesses 2 4. You have to respond.");
+    expect(skipped).toMatch(
       /^Player 1 guesses 2 4: player 2 skips, player 3 shows an item$/m,
     );
-    expect(mayShow).toMatch(/^Player 1 guesses 2 4: .*player 3 shows 4$/m);
+    expect(showed).toMatch(/^Player 1 guesses 2 4: .*player 3 shows 4$/m);
+    expect(guessed).toContain(`: player 2 skips, player 3 shows ${shown}`);
   });
 
   test("V3 V4 V5 a Final Answer, seen by every player", async () => {

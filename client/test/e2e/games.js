@@ -110,3 +110,17 @@ export function specMatch(seed, position, players = 3) {
     ...["--position", position],
   ];
 }
+
+/**
+ * The game where you, at position 1 of the spec's P, guess an item player 3
+ * holds and one of the Remaining Item Set: player 2 skips, and player 3
+ * shows the item to you alone.
+ *
+ * @returns {Promise<{ game: { args: string[], input: string }, shown: number }>}
+ */
+export async function thirdShowsYourGuess() {
+  const args = specMatch("7", "1");
+  const { held, remaining } = await dealOf(args);
+  const shown = held[3][0];
+  return { game: { args, input: `guess ${shown} ${remaining[0]}\n` }, shown };
+}
