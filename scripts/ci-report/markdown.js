@@ -20,14 +20,10 @@ import { evidenceCases, summarize } from "./results.js";
 // Lets the workflow find its own comment and edit it instead of adding one.
 export const REPORT_MARKER = "<!-- ci-report -->";
 // The modules with client evidence get a section each, ahead of the generic
-// tables. Their Playwright cases are named "<prefix>: <kind> › T1 <title>",
+// tables: the actions first, Final Answer at the top, then the other modules.
+// Their Playwright cases are named "<prefix>: <kind> › T1 <title>",
 // such as "final-answer: game results › T1 a correct answer is Correct".
 const MODULES = [
-  {
-    prefix: "item-collection",
-    title: "Item-collection evidence (client side)",
-    command: "partition",
-  },
   {
     prefix: "final-answer",
     title: "Final-answer evidence (client side)",
@@ -39,6 +35,11 @@ const MODULES = [
     prefix: "guessing-response",
     title: "Guessing-response evidence (client side)",
     command: "respond",
+  },
+  {
+    prefix: "item-collection",
+    title: "Item-collection evidence (client side)",
+    command: "partition",
   },
 ];
 

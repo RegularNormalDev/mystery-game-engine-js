@@ -109,6 +109,18 @@ describe("buildReport", () => {
     assert.ok(report.includes("(https://github.com/o/r/actions/runs/1)"));
   });
 
+  test("puts the actions first, Final Answer at the top, then item-collection", () => {
+    const report = buildReport(passingInput);
+    const sections = [...report.matchAll(/^### ✅ (\S+) evidence/gm)].map(
+      ([, name]) => name,
+    );
+    assert.deepEqual(sections, [
+      "Final-answer",
+      "Guessing-response",
+      "Item-collection",
+    ]);
+  });
+
   test("gives each module its own section, ahead of the generic tables", () => {
     const report = buildReport(passingInput);
     const finalAnswer = report.indexOf(

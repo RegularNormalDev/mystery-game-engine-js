@@ -131,7 +131,7 @@ The browser terminal passes `?animation=on|off|slow|normal|fast` and `?emoji=on|
 
 Before the first end-to-end run: `npx playwright install chromium`.
 
-Each of the three modules that have client evidence has its own Playwright file, and the PR report shows a section per module, ahead of the generic tables: `item-collection.spec.js` (T1 to P2 as `partition` commands), `final-answer.spec.js` (as `judge` commands, and the cases of a match, F2 to F10, as games of `play-final-answer` with their output attached) and `guessing-response.spec.js` (as `respond` commands). `evidence.js` holds what these files share. `cli.spec.js` and `web-terminal.spec.js` hold only what is shared by both modules.
+Each of the three modules that have client evidence has its own Playwright file, and the PR report shows a section per module, ahead of the generic tables, the actions first: `final-answer.spec.js` (as `judge` commands, and the cases of a match, F2 to F10, as games of `play-final-answer` with their output attached), `guessing-response.spec.js` (as `respond` commands) and `item-collection.spec.js` (T1 to P2 as `partition` commands). The order is `MODULES` in `scripts/ci-report/markdown.js`. `evidence.js` holds what these files share. `cli.spec.js` and `web-terminal.spec.js` hold only what is shared by both modules.
 
 The browser tests wait up to 15 s for a text (`expect.timeout` of the `web-terminal` project), not Playwright's 5 s: each page starts its own CLI process, which a busy machine or a small CI runner can slow down. There are no retries, so a real failure always shows.
 
