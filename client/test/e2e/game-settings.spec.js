@@ -80,14 +80,20 @@ test.describe("game-settings: settings", () => {
 });
 
 test.describe("game-settings: tutorials", () => {
-  test("V2 V6 a game of only Final Answers, and the guess tutorial, are valid", async () => {
-    const [finalAnswers, guess] = await playGames([
+  test("V2 V6 a game of only Final Answers, and the guess tutorial at position 1 and 2, are valid", async () => {
+    const [finalAnswers, guess, atTwo] = await playGames([
       { args: ["play-final-answer", "--seed", "7"], input: "4 5 6\n" },
       { args: ["play-guess", "--seed", "7"], input: "1 2 3\n" },
+      { args: ["play-guessing-response", "--seed", "7"], input: "skip\n" },
     ]);
     expect(finalAnswers).toMatch(/^Winner: player \d$/m);
     expect(guess).toMatch(/^Shown: /m);
-    expect(guess).not.toContain("Cannot play");
+    expect(atTwo).toContain("You are player 2 of");
+    for (const stdout of [guess, atTwo]) {
+      expect(stdout).not.toContain("Cannot play");
+      expect(stdout).toContain("Final Answer Set: ");
+      expect(stdout).not.toMatch(/^Winner/m);
+    }
   });
 });
 

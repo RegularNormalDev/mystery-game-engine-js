@@ -232,10 +232,16 @@ test.describe("guess: results", () => {
 
   test("T19 in the smallest game, any one item is a guess", async () => {
     const { finalAnswerSet, held } = await dealOf(S);
-    for (const guess of [finalAnswerSet, held[1], held[2]]) {
+    // Only the guess of player 2's own item is shown; the other two skip.
+    const expected = [
+      [finalAnswerSet, "Player 2 skips"],
+      [held[1], "Player 2 skips"],
+      [held[2], `Player 2 shows ${held[2][0]}`],
+    ];
+    for (const [guess, response] of expected) {
       const stdout = await guessAndAttach("play-guess", S, guess);
       expect(stdout).not.toContain("Invalid guess");
-      expect(stdout).toMatch(/^Player 2 (skips|shows \d+)$/m);
+      expect(stdout).toMatch(new RegExp(`^${response}$`, "m"));
     }
   });
 

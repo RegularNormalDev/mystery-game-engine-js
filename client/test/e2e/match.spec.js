@@ -76,11 +76,17 @@ test.describe("match: views", () => {
   });
 
   test("V8 a lost turn is seen by every player", async () => {
+    // Seed 1: after your lost turn player 2 guesses, and player 3 shows an
+    // item, which you, player 1, see as hidden.
     const stdout = await playOnTheClock(
-      [...match("7", "1"), "--turn-time", "1"],
+      [...match("1", "1"), "--turn-time", "1"],
       [{ after: "You have 1 seconds.", wait: 2000, line: "guess 1 2" }],
     );
-    expect(stdout).toContain("Player 1 ran out of time and lost the turn.");
-    expect(stdout).toMatch(/^Player 2 (guesses|answers) /m);
+    const lost = "Player 1 ran out of time and lost the turn.\n";
+    expect(stdout).toContain(lost);
+    const next = stdout.slice(stdout.indexOf(lost) + lost.length);
+    expect(next.match(/^Player \d.*$/m)[0]).toBe(
+      "Player 2 guesses 2 4: player 3 shows an item",
+    );
   });
 });

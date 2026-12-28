@@ -79,8 +79,13 @@ test.describe("sequential-main-turn: play", () => {
     ]);
     const lost = "Player 1 answers 1 2: Lost";
     const after = skipped.slice(skipped.indexOf(lost) + lost.length);
-    expect(after).toMatch(/^Player 2 guesses /m);
-    expect(after).not.toMatch(/^Player 1 (guesses|answers) /m);
+    // Seed 26: the turns go 2, 3, 4 and around again past position 1; once
+    // player 2 is out too, only 3 and 4 play.
+    const actors = [...after.matchAll(/^Player (\d) (?:guesses|answers) /gm)];
+    expect(actors.map(([, position]) => Number(position))).toEqual([
+      2, 3, 4, 2, 3, 4, 2, 3, 4, 3, 4, 3,
+    ]);
+    expect(after).toMatch(/^Player 2 answers [\d ]+: Lost$/m);
     expect(lastLeft).toMatch(/^Player 1 answers [\d ]+: Eliminated$/m);
     expect(lastLeft).toMatch(/^Player 3 is the last player left/m);
     expect(lastLeft.indexOf("Your final answer")).toBeGreaterThan(

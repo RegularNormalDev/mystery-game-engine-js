@@ -165,10 +165,11 @@ describe("as an action", () => {
     const { allowedMoves } = GuessingResponseAction;
     assert.deepEqual(allowedMoves(P, 1, [1, 7]), [skip]);
     assert.deepEqual(allowedMoves(P, 1, [1, 4]), [show(4)]);
-    assert.deepEqual(
-      sorted(allowedMoves(P, 1, [3, 4]).map((r) => r.item)),
-      [3, 4],
-    );
+    const byItem = (a, b) => a.item - b.item;
+    assert.deepEqual([...allowedMoves(P, 1, [3, 4])].sort(byItem), [
+      show(3),
+      show(4),
+    ]);
   });
 
   test("A10 only a Show ends the sub turn", () => {
