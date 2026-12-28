@@ -64,6 +64,21 @@ describe("findCaseReferences", () => {
     ]);
   });
 
+  test("a story test names every ID it starts with", () => {
+    const source = `
+      test("S1 M1 V2 a guess, seen by each player", () => {});
+      test("T6, T7 and T8 a guess waits for its responses", () => {});
+    `;
+    assert.deepEqual([...findCaseReferences(source)].sort(), [
+      "M1",
+      "S1",
+      "T6",
+      "T7",
+      "T8",
+      "V2",
+    ]);
+  });
+
   test("ignores IDs in comments, in the middle of text and inside longer words", () => {
     const source = `
       // T1 is in a comment

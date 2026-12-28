@@ -4,7 +4,8 @@
 //
 // Usage: node scripts/ci-report.js <results folder>
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { buildReport } from "./ci-report/markdown.js";
 import {
@@ -77,6 +78,26 @@ async function readDuplication(folder) {
   return duplicationCounts(text);
 }
 
+const MODULES_FILE = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../review/modules.json",
+);
+
+/**
+ * The case IDs of each spec that no client can reach, for the report.
+ *
+ * @returns {Promise<Record<string, string[]>>}
+ */
+async function readUnreachable() {
+  const { modules } = JSON.parse(await readFile(MODULES_FILE, "utf8"));
+  return Object.fromEntries(
+    modules.map(({ name, clientUnreachable = {} }) => [
+      name,
+      Object.keys(clientUnreachable),
+    ]),
+  );
+}
+
 const folder = process.argv[2] ?? "results";
 const report = buildReport({
   checks: CHECKS.map(([name, variable]) => ({
@@ -87,5 +108,6 @@ const report = buildReport({
   eslint: await readEslint(folder),
   duplication: await readDuplication(folder),
   runUrl: process.env.RUN_URL ?? "",
+  unreachable: await readUnreachable(),
 });
 process.stdout.write(`${report}\n`);

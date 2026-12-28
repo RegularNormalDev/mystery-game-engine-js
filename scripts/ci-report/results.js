@@ -118,8 +118,12 @@ export function duplicationCounts(json) {
   return { clones, percentage };
 }
 
+const CASE_ID = /^[A-Z]{1,2}\d+$/;
+
 /**
  * Playwright names a module's evidence tests "<module>: <kind> › T1 <title>".
+ * A story test, one game that shows several cases, starts with all their IDs:
+ * "<module>: <kind> › S1 M1 V2 <title>".
  *
  * @example
  * evidenceCases([{ name: "final-answer: results › T1 a win", status: "passed" }], "final-answer"); // [{ id: "T1", title: "a win", kind: "results", status: "passed" }]
@@ -127,26 +131,25 @@ export function duplicationCounts(json) {
  * @param {TestCaseResult[]} cases
  * @param {string} module The module's prefix, such as guessing-response.
  * @returns {{ id: string, title: string, kind: string, status: TestStatus }[]}
- *   The module's evidence cases, in order, with the kind of their group.
- *   Other tests of the same file are not included.
+ *   The module's evidence cases, in order, with the kind of their group. The
+ *   id of a story lists its IDs, joined by commas. Other tests of the same
+ *   file are not included.
  */
 export function evidenceCases(cases, module) {
   const prefix = `${module}: `;
   return cases
     .filter(({ name }) => name.startsWith(prefix))
-    .map(({ name, status }) => ({
-      parts: name.slice(prefix.length).split(" › "),
-      status,
-    }))
-    .map(({ parts, status }) => {
-      const label = parts.at(-1) ?? "";
-      const space = label.indexOf(" ");
+    .map(({ name, status }) => {
+      const parts = name.slice(prefix.length).split(" › ");
+      const words = (parts.at(-1) ?? "").split(" ");
+      const count = words.findIndex((word) => !CASE_ID.test(word));
+      const ids = words.slice(0, count === -1 ? words.length : count);
       return {
-        id: label.slice(0, space),
-        title: label.slice(space + 1),
+        id: ids.join(", "),
+        title: words.slice(ids.length).join(" "),
         kind: parts[0],
         status,
       };
     })
-    .filter(({ id }) => /^[A-Z]{1,2}\d+$/.test(id));
+    .filter(({ id }) => id !== "");
 }

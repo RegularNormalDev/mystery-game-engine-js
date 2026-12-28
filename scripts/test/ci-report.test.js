@@ -36,6 +36,11 @@ const PLAYWRIGHT_JUNIT = `<testsuites tests="2" failures="0">
     <testcase name="guessing-response: scenario › a valid response completes the round" classname="guessing-response.spec.js" time="0.5"></testcase>
     <testcase name="guess: results › T1 a guess of items both other players hold is accepted" classname="guess.spec.js" time="0.5"></testcase>
     <testcase name="guess: match › M1 a guess starts a sub turn" classname="guess.spec.js" time="0.5"></testcase>
+    <testcase name="game-settings: settings › C5 V5 the blocks and the time limits" classname="game-settings.spec.js" time="0.5"></testcase>
+    <testcase name="game-session: play › S1 S6 a session starts from the seed" classname="game-session.spec.js" time="0.5"></testcase>
+    <testcase name="match: play › F1 V10 a new match" classname="match.spec.js" time="0.5"></testcase>
+    <testcase name="turn: play › T6 T8 the main turn waits for the responses" classname="turn.spec.js" time="0.5"></testcase>
+    <testcase name="sequential-main-turn: play › M4 S1 the turns go around" classname="sequential-main-turn.spec.js" time="0.5"></testcase>
   </testsuite>
 </testsuites>`;
 
@@ -98,7 +103,7 @@ describe("buildReport", () => {
     const report = buildReport(passingInput);
     assert.match(report, /## ✅ CI passed/);
     assert.match(report, /\| Engine unit \| ✅ \| 1 \| 0 \| 0 \| 98\.5% \|/);
-    assert.match(report, /\| End to end \| ✅ \| 10 \| 0 \| 0 \| - \|/);
+    assert.match(report, /\| End to end \| ✅ \| 15 \| 0 \| 0 \| - \|/);
     assert.match(report, /ESLint: 0 errors, 0 warnings/);
     assert.match(report, /jscpd: 0 clones \(0%\)/);
   });
@@ -121,6 +126,10 @@ describe("buildReport", () => {
       "Guessing-response",
       "Guess",
       "Item-collection",
+      "Game-settings",
+      "Game-session",
+      "Match",
+      "Turn",
     ]);
   });
 
@@ -172,6 +181,49 @@ describe("buildReport", () => {
       /2 of 2 cases passed\. Each case ran as a `play-guess` or `play-match` game, with its output attached\. The outputs are in the \[Playwright HTML report\]/,
     );
     assert.match(report, /\| M1 \| a guess starts a sub turn \| ✅ \|/);
+  });
+
+  test("a story row lists every case it shows", () => {
+    const report = buildReport(passingInput);
+    assert.match(
+      report,
+      /\| S1, S6 \| a session starts from the seed \| ✅ \|/,
+    );
+    assert.match(
+      report,
+      /\| C5, V5 \| the blocks and the time limits \| ✅ \|/,
+    );
+  });
+
+  test("the turn section gathers its spec files, each case named by its file", () => {
+    const report = buildReport(passingInput);
+    assert.match(
+      report,
+      /### ✅ Turn evidence \(client side\)\n2 of 2 cases passed\./,
+    );
+    assert.match(
+      report,
+      /\| turn T6, T8 \| the main turn waits for the responses \| ✅ \|/,
+    );
+    assert.match(
+      report,
+      /\| sequential-main-turn M4, S1 \| the turns go around \| ✅ \|/,
+    );
+  });
+
+  test("each section ends with the cases a client cannot reach", () => {
+    const report = buildReport({
+      ...passingInput,
+      unreachable: { "final-answer": ["P1", "I7"], "sub-turn": ["G1"] },
+    });
+    assert.match(
+      report,
+      /\| I3 \| an empty answer is invalid \| ✅ \|\n\nNot reachable from a client, so the engine tests cover them \(reasons in `review\/decisions\.md`\): P1, I7\./,
+    );
+    assert.match(
+      report,
+      /cover them \(reasons in `review\/decisions\.md`\): sub-turn G1\./,
+    );
   });
 
   test("item-collection has its own section with P cases listed", () => {
@@ -270,6 +322,15 @@ describe("shared result readers", () => {
     assert.deepEqual(evidenceCases(cases, "guessing-response"), [
       { id: "T3", title: "one match", kind: "results", status: "passed" },
       { id: "GI4", title: "a case", kind: "invalid input", status: "failed" },
+    ]);
+  });
+
+  test("evidenceCases reads every ID a story test starts with", () => {
+    const cases = [
+      { name: "game-session: play › S1 M1 V2 a guess", status: "passed" },
+    ];
+    assert.deepEqual(evidenceCases(cases, "game-session"), [
+      { id: "S1, M1, V2", title: "a guess", kind: "play", status: "passed" },
     ]);
   });
 });
