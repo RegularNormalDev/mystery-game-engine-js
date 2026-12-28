@@ -36,6 +36,12 @@ test.describe("match: views", () => {
     expect(complete).toContain("You are player 1 of 3.");
     expect(complete).toContain("Your Player Set: ");
     expect(complete).toContain("Your turn (guess <items>, or answer <items>)");
+    // Before your first move: no turn is finished, and the Final Answer Set
+    // has 2 items but stays hidden (the game stops with no move typed).
+    const start = complete.slice(0, complete.indexOf("Your turn"));
+    expect(start).toContain("2 of them form the Final Answer Set");
+    expect(start).not.toMatch(/^Player \d/m);
+    expect(complete).not.toContain("Final Answer Set: ");
     expect(finalAnswers).toContain("Your final answer");
     expect(finalAnswers).not.toContain("guess <items>");
   });

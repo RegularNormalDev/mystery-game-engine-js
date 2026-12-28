@@ -119,7 +119,13 @@ test.describe("game-session: tutorials", () => {
     ]);
     expect(shown).toContain("You are player 1 of 2.");
     expect(shown).toContain(`Player 2 shows ${held[2][0]}`);
-    expect(shown).toContain(`Player 2 set: ${held[2][0]}`);
+    // The sets are hidden while you guess, and shown once the game is over.
+    expect(shown.indexOf(`Player 2 set: ${held[2][0]}`)).toBeGreaterThan(
+      shown.indexOf("Your guess"),
+    );
+    expect(shown.slice(0, shown.indexOf("Your guess"))).not.toContain(
+      "Player 2 set:",
+    );
     expect(skipped).toContain("Shown: nothing, every player skipped");
     expect(skipped).not.toContain("Winner");
   });
