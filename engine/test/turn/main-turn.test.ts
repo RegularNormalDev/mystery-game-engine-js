@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import { unchangedBy } from "../support/matches.ts";
+import { lastTurnIn } from "../support/outcomes.ts";
 import { InvalidMove as GenericInvalidMove } from "../../src/action/action.ts";
 
 import { requiredActions, startMainAction } from "../../src/action/action.ts";
@@ -11,15 +13,15 @@ import {
   isMatchOver,
   matchWithStatus,
   startMatch,
-} from "../../src/match/match.js";
+} from "../../src/match/match.ts";
 import {
   InvalidMainAction,
   continueMainTurn,
   loseMainTurn,
   playMainAction,
   playSubTurnMove,
-} from "../../src/turn/main-turn.js";
-import { currentActor, startSubTurn } from "../../src/turn/sub-turn.js";
+} from "../../src/turn/main-turn.ts";
+import { currentActor, startSubTurn } from "../../src/turn/sub-turn.ts";
 import {
   Ask,
   Dare,
@@ -29,44 +31,50 @@ import {
 } from "../support/made-up-actions.ts";
 import { threePlayerPartition } from "../support/partitions.ts";
 import { AlwaysLowest } from "../support/random-states.ts";
-import { copyOf } from "../../src/shared/copy.ts";
+import type { MainActionKind } from "../../src/action/action.ts";
+import type { MatchState, Player } from "../../src/match/match.ts";
 
 const { Active, Eliminated, Winner } = PlayerStatus;
 const P = threePlayerPartition;
 const madeUp = [Declare, Ask, Dare];
 
 /** A match with the three made-up main actions; these positions are eliminated. */
-function newMatch(playerCount = 3, ...eliminated) {
-  return eliminated.reduce(
+function newMatch(playerCount = 3, ...eliminated: readonly number[]) {
+  return eliminated.reduce<MatchState>(
     (match, position) => matchWithStatus(match, position, Eliminated),
     startMatch(playerCount, madeUp, AlwaysLowest),
   );
 }
 
-const statusesOf = (match) => match.players.map((player) => player.status);
+const statusesOf = (match: MatchState) =>
+  match.players.map((player: Player) => player.status);
 
 /** The current player does this main action; the others act in this order. */
-function act(match, kind, move, positions = [2, 3, 1]) {
+function act(
+  match: MatchState,
+  kind: MainActionKind,
+  move: unknown,
+  positions = [2, 3, 1],
+) {
   return playMainAction(match, P, { kind, move }, positions);
 }
 
 /** Each move is played on the match that the one before returned. */
-function submit(match, ...moves) {
-  return moves.reduce(
+function submit(match: MatchState, ...moves: readonly unknown[]) {
+  return moves.reduce<MatchState>(
     (current, move) => playSubTurnMove(current, P, move),
     match,
   );
 }
 
-/** Calls `change` on `match`, checks that `match` did not change, and returns the result. */
-function unchangedBy(match, change) {
-  const before = copyOf(match);
-  const after = change(match);
-  assert.deepEqual(match, before);
-  return after;
-}
+const outcomeOfLastTurn = (match: MatchState) =>
+  lastTurnIn(match.playedTurns).outcome;
 
-const outcomeOfLastTurn = (match) => match.playedTurns.at(-1).outcome;
+/** Who must act in the open sub turn; the case fails when there is none. */
+function actorIn({ subTurn }: MatchState): number {
+  assert.ok(subTurn !== null);
+  return currentActor(subTurn);
+}
 
 describe("without a sub turn", () => {
   test("M1 the turn is finished at once, and kept", () => {
@@ -115,7 +123,7 @@ describe("with a sub turn", () => {
 
   test("M6 a sub turn starts, and no turn is finished yet", () => {
     const match = asked();
-    assert.equal(currentActor(match.subTurn), 2);
+    assert.equal(actorIn(match), 2);
     assert.deepEqual(match.playedTurns, []);
   });
 
@@ -134,13 +142,13 @@ describe("with a sub turn", () => {
 
   test("M9 the order is the one received", () => {
     const match = act(newMatch(), Ask, "m", [3, 2, 1]);
-    assert.equal(currentActor(match.subTurn), 3);
+    assert.equal(actorIn(match), 3);
   });
 
   test("M10 the engine acts for an eliminated player", () => {
     const match = act(newMatch(3, 2), Ask, "m");
-    assert.deepEqual(match.subTurn.moves, [{ position: 2, move: "a" }]);
-    assert.equal(currentActor(match.subTurn), 3);
+    assert.deepEqual(match.subTurn?.moves, [{ position: 2, move: "a" }]);
+    assert.equal(actorIn(match), 3);
   });
 
   test("M11 the engine acts after a player's own move", () => {
@@ -165,7 +173,7 @@ describe("with a sub turn", () => {
     const given = { ...newMatch(3, 2), randomState: 5 };
     const [first, second] = [given, given].map((match) => act(match, Ask, "m"));
     assert.deepEqual(second, first);
-    assert.notEqual(first.randomState, 5);
+    assert.notEqual(first?.randomState, 5);
     assert.equal(given.randomState, 5);
   });
 
@@ -191,7 +199,7 @@ describe("the match passed in stays as it was", () => {
   test("U1 an action without a sub turn gives a new match", () => {
     const match = newMatch();
     const after = unchangedBy(match, (given) => act(given, Declare, "lose"));
-    assert.equal(after.players[0].status, Eliminated);
+    assert.equal(after.players[0]?.status, Eliminated);
     assert.equal(after.playedTurns.length, 1);
   });
 
@@ -203,8 +211,8 @@ describe("the match passed in stays as it was", () => {
   test("U3 a move in the sub turn gives a new match", () => {
     const match = act(newMatch(), Ask, "m");
     const after = unchangedBy(match, (given) => submit(given, "a"));
-    assert.equal(currentActor(after.subTurn), 3);
-    assert.equal(currentActor(match.subTurn), 2);
+    assert.equal(actorIn(after), 3);
+    assert.equal(actorIn(match), 2);
   });
 
   test("U4 continueMainTurn gives a new match", () => {
@@ -215,16 +223,16 @@ describe("the match passed in stays as it was", () => {
       subTurn: startSubTurn(ask, "m", required),
     };
     const after = unchangedBy(match, (given) => continueMainTurn(given, P));
-    assert.equal(currentActor(after.subTurn), 3);
-    assert.deepEqual(match.subTurn.moves, []);
+    assert.equal(actorIn(after), 3);
+    assert.deepEqual(match.subTurn?.moves, []);
   });
 
   test("U5 a move can be tried without spoiling the match", () => {
     const match = newMatch();
     const asked = unchangedBy(match, (given) => act(given, Ask, "m"));
     const won = unchangedBy(match, (given) => act(given, Declare, "win"));
-    assert.equal(currentActor(asked.subTurn), 2);
-    assert.equal(won.players[0].status, Winner);
+    assert.equal(actorIn(asked), 2);
+    assert.equal(won.players[0]?.status, Winner);
   });
 
   test("U6 loseMainTurn gives a new match", () => {
@@ -250,14 +258,15 @@ describe("invalid input", () => {
   test("I3 a refused move in the sub turn leaves the same player to act", () => {
     const match = act(newMatch(), Ask, "m");
     assert.throws(() => submit(match, "c"), InvalidMove);
-    assert.equal(currentActor(match.subTurn), 2);
+    assert.equal(actorIn(match), 2);
   });
 
-  const notAvailable = (error) =>
+  const notAvailable = (error: unknown) =>
     error instanceof InvalidMainAction &&
     error.reason === "this main action is not available";
 
   test("I4 a chained action cannot be picked", () => {
+    // @ts-expect-error -- the types refuse it too, but a client may not have a compiler
     assert.throws(() => act(newMatch(), Reply, "a"), notAvailable);
   });
 

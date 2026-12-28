@@ -2,11 +2,17 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import type {
+  TogetherMatch,
+  WaitingMatch,
+} from "../support/made-up-turn-types.ts";
+import { guessOutcomeOf } from "../support/outcomes.ts";
+import { entryAt } from "../../src/shared/entry-at.ts";
 import { FinalAnswerAction } from "../../src/action/final-answer.ts";
 import { GuessAction } from "../../src/action/guess.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
-import { matchWithStatus, startMatch } from "../../src/match/match.js";
-import { playMainAction } from "../../src/turn/main-turn.js";
+import { matchWithStatus, startMatch } from "../../src/match/match.ts";
+import { playMainAction } from "../../src/turn/main-turn.ts";
 import {
   InvalidActor,
   createTimeLimits,
@@ -14,36 +20,54 @@ import {
   positionsToAct,
   runOutOfTime,
   submitMove,
-} from "../../src/turn/turn.js";
+} from "../../src/turn/turn.ts";
 import { InvalidMove } from "../support/made-up-actions.ts";
-import { Together, Waiting } from "../support/made-up-turn-types.js";
+import { Together, Waiting } from "../support/made-up-turn-types.ts";
 import { threePlayerPartition } from "../support/partitions.ts";
 import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
 import { show, skip } from "../support/player-sets.ts";
 import { copyOf } from "../../src/shared/copy.ts";
+import type { Item } from "../../src/item/item-collection.ts";
+import type { MatchState } from "../../src/match/match.ts";
+import type { TurnType } from "../../src/turn/turn.ts";
 
 const P = threePlayerPartition;
 const mainActions = [GuessAction, FinalAnswerAction];
 
 /** The match of `Together`: 3 players, all on `waiting`, and no moves. */
-function together(waiting = [1, 2, 3]) {
+function together(waiting = [1, 2, 3]): TogetherMatch {
   return { ...startMatch(3, mainActions, AlwaysLowest), waiting, moves: [] };
 }
 
+type Move = readonly [position: number, move: unknown];
+
 /** Each move is a [position, move] pair, played on the match the one before returned. */
-function submit(turnType, match, ...moves) {
-  return moves.reduce(
+function submit(
+  turnType: TurnType,
+  match: MatchState,
+  ...moves: readonly Move[]
+) {
+  return moves.reduce<MatchState>(
     (current, [position, move]) =>
       submitMove(turnType, current, P, position, move),
     match,
   );
 }
 
-const mustAct = (match, turnType = Together) => positionsToAct(turnType, match);
-const keptMoves = (match) => match.moves.map(({ position }) => position);
+const mustAct = (match: MatchState, turnType = Together) =>
+  positionsToAct(turnType, match);
+/** What `Together` keeps in its match; the case fails when it is not there. */
+function keptIn(match: MatchState): TogetherMatch {
+  assert.ok("waiting" in match && "moves" in match);
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- only Together gives these two fields
+  return match as TogetherMatch;
+}
+
+const keptMoves = (match: MatchState) =>
+  keptIn(match).moves.map(({ position }) => position);
 
 /** Position 1 guessed, and 2 and then 3 must respond. */
-function withGuess(guess, match = together()) {
+function withGuess(guess: readonly Item[], match: MatchState = together()) {
   const chosen = { kind: GuessAction, move: guess };
   return playMainAction(match, P, chosen, [2, 3, 1]);
 }
@@ -52,7 +76,7 @@ describe("who must act, and what comes next", () => {
   test("T1 a move takes the player off the list and is kept", () => {
     const match = submit(Together, together(), [2, "a"]);
     assert.deepEqual(mustAct(match), [1, 3]);
-    assert.deepEqual(match.moves, [{ position: 2, move: "a" }]);
+    assert.deepEqual(keptIn(match).moves, [{ position: 2, move: "a" }]);
   });
 
   test("T2 when the list is empty the next turn starts", () => {
@@ -94,7 +118,7 @@ describe("while a sub turn is open", () => {
   test("T8 when the sub turn is over the turn type says what comes next", () => {
     const match = submit(Together, withGuess([5, 6]), [2, show(5)]);
     assert.equal(match.subTurn, null);
-    assert.equal(match.playedTurns[0].outcome.shownItem, 5);
+    assert.equal(guessOutcomeOf(entryAt(match.playedTurns, 0)).shownItem, 5);
     assert.deepEqual(mustAct(match), [1, 2, 3]);
   });
 
@@ -102,24 +126,23 @@ describe("while a sub turn is open", () => {
     const shown = [AlwaysLowest, AlwaysHighest].map((randomState) => {
       const given = { ...withGuess([5, 6]), randomState };
       const match = runOutOfTime(Together, given, P);
-      assert.deepEqual(match.waiting, [1, 2, 3]);
-      return match.playedTurns[0].outcome.shownItem;
+      assert.deepEqual(keptIn(match).waiting, [1, 2, 3]);
+      return guessOutcomeOf(entryAt(match.playedTurns, 0)).shownItem;
     });
     assert.deepEqual(shown, [5, 6]);
   });
 
   test("T10 the engine skips only when the player has no guessed item", () => {
     const match = runOutOfTime(Together, withGuess([7, 9]), P);
-    assert.deepEqual(match.subTurn.moves, [{ position: 2, move: skip }]);
+    assert.deepEqual(match.subTurn?.moves, [{ position: 2, move: skip }]);
     assert.deepEqual(mustAct(match), [3]);
   });
 
   test("T13 the same match gives the same response, and the same next random state", () => {
     const given = { ...withGuess([5, 6]), randomState: 5 };
-    const [first, second] = [given, given].map((match) =>
-      runOutOfTime(Together, match, P),
-    );
-    assert.equal(first.playedTurns[0].outcome.shownItem, 6);
+    const first = runOutOfTime(Together, given, P);
+    const second = runOutOfTime(Together, given, P);
+    assert.equal(guessOutcomeOf(entryAt(first.playedTurns, 0)).shownItem, 6);
     assert.deepEqual(second, first);
     assert.notEqual(first.randomState, 5);
     assert.equal(given.randomState, 5);
@@ -127,7 +150,7 @@ describe("while a sub turn is open", () => {
 });
 
 describe("when a main action was waiting", () => {
-  const waiting = () => ({
+  const waiting = (): WaitingMatch => ({
     ...startMatch(3, mainActions, AlwaysLowest),
     waitingGuess: [7, 9],
   });
@@ -135,13 +158,13 @@ describe("when a main action was waiting", () => {
   test("T11 after the sub turn, the waiting guess is played at once", () => {
     const match = submit(Waiting, withGuess([5, 6], waiting()), [2, show(5)]);
     assert.equal(match.playedTurns.length, 1);
-    assert.deepEqual(match.subTurn.mainMove, [7, 9]);
+    assert.deepEqual(match.subTurn?.mainMove, [7, 9]);
     assert.deepEqual(mustAct(match, Waiting), [3]);
   });
 
   test("T12 when the time runs out, the waiting guess is played", () => {
     const match = runOutOfTime(Waiting, waiting(), P);
-    assert.deepEqual(match.subTurn.mainMove, [7, 9]);
+    assert.deepEqual(match.subTurn?.mainMove, [7, 9]);
     assert.deepEqual(mustAct(match, Waiting), [3]);
   });
 });
@@ -171,14 +194,14 @@ describe("time limits", () => {
 });
 
 describe("invalid input", () => {
-  const notToAct = (error) =>
+  const notToAct = (error: unknown) =>
     error instanceof InvalidActor &&
     error.reason === "this player does not have to act now";
 
   test("I1 a player cannot act twice", () => {
     const match = submit(Together, together(), [2, "a"]);
     assert.throws(() => submit(Together, match, [2, "b"]), notToAct);
-    assert.deepEqual(match.moves, [{ position: 2, move: "a" }]);
+    assert.deepEqual(keptIn(match).moves, [{ position: 2, move: "a" }]);
   });
 
   test("I2 a player who is not in the match cannot act", () => {

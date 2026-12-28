@@ -2,19 +2,31 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import { guessOutcomeOf } from "../support/outcomes.ts";
+import { entryAt } from "../../src/shared/entry-at.ts";
+import { changeable } from "../support/changeable.ts";
 import { FinalAnswerAction } from "../../src/action/final-answer.ts";
 import { GuessAction } from "../../src/action/guess.ts";
-import { completeGame } from "../../src/game/game-settings.js";
-import { SubsetKind, findSubset } from "../../src/item/item-collection.ts";
+import { completeGame } from "../../src/game/game-settings.ts";
+import { finalAnswerSetOf } from "../../src/item/item-collection.ts";
 import {
   ReportStatus,
   runGame,
   runScale,
-} from "../../src/scale-run/scale-run.js";
+} from "../../src/scale-run/scale-run.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
 import { Ask } from "../support/made-up-actions.ts";
 import { AlwaysLowest } from "../support/random-states.ts";
-import { answer, ask, guess } from "../support/sessions.js";
+import { answer, ask, guess } from "../support/sessions.ts";
+import type { MainActionKind } from "../../src/action/action.ts";
+import type { GameSettings } from "../../src/game/game-settings.ts";
+import type { Item, Partition } from "../../src/item/item-collection.ts";
+import type {
+  ClientMoveFor,
+  CompletedReport,
+  GameReport,
+  SizesToTry,
+} from "../../src/scale-run/scale-run.ts";
 
 const { Completed, Invalid } = ReportStatus;
 const { Active, Eliminated, Winner } = PlayerStatus;
@@ -30,7 +42,7 @@ const onlyAnswers = {
   mainActions: [FinalAnswerAction],
   chosenPositions: [1],
 };
-const sizesToTry = (changes = {}) => ({
+const sizesToTry = (changes: Partial<SizesToTry> = {}): SizesToTry => ({
   globalSizes: [null],
   finalAnswerSetSizes: [2],
   playerCounts: [3],
@@ -39,37 +51,49 @@ const sizesToTry = (changes = {}) => ({
 });
 const Six = sizesToTry({ globalSizes: [10, 20], playerCounts: [2, 3, 4] });
 
-const finalAnswerSetOf = (partition) =>
-  findSubset(partition, SubsetKind.FinalAnswerSet).items;
+const answerIn = (partition: Partition): readonly Item[] =>
+  finalAnswerSetOf(partition).items;
 
 /** The client's move: on a main turn, `mainMoveOf`; when responding, the first allowed move. */
-const playing = (mainMoveOf) => (view, partition) =>
-  view.player.allowedMoves?.[0] ?? mainMoveOf(partition, view);
+const playing =
+  (mainMoveOf: (partition: Partition) => unknown): ClientMoveFor =>
+  (view, partition) =>
+    view.player.allowedMoves?.[0] ?? mainMoveOf(partition);
 
-const guessesTheAnswer = playing((partition) =>
-  guess(finalAnswerSetOf(partition)),
+const guessesTheAnswer = playing((partition: Partition) =>
+  guess(answerIn(partition)),
 );
-const givesTheAnswer = playing((partition) =>
-  answer(finalAnswerSetOf(partition)),
+const givesTheAnswer = playing((partition: Partition) =>
+  answer(answerIn(partition)),
 );
 
 /** A run with the seed 5, unless a case names another: any seed gives what these cases say. */
-function run(settings, sizes, clientMoveFor, seed = 5) {
+function run(
+  settings: GameSettings,
+  sizes: SizesToTry,
+  clientMoveFor: ClientMoveFor,
+  seed = 5,
+) {
   return runScale(settings, sizes, clientMoveFor, seed);
 }
 
-const statusesOf = (reports) => reports.map((report) => report.status);
-const winnersOf = (report) =>
-  report.players.filter((player) => player.status === Winner);
+const statusesOf = (reports: readonly GameReport[]) =>
+  reports.map((report) => report.status);
+/** The case fails when the game was not played to its end. */
+function completed(report: GameReport): CompletedReport {
+  assert.ok(report.status === Completed);
+  return report;
+}
+const winnersOf = (report: GameReport) =>
+  completed(report).players.filter((player) => player.status === Winner);
 
 describe("results", () => {
   test("R1 the client guesses: everyone skips and nobody wins", () => {
     const reports = run(Guess, Six, guessesTheAnswer);
     assert.equal(reports.length, 6);
-    for (const report of reports) {
-      assert.equal(report.status, Completed);
+    for (const report of reports.map(completed)) {
       assert.equal(report.playedTurns.length, 1);
-      const { skippedBy } = report.playedTurns[0].outcome;
+      const { skippedBy } = guessOutcomeOf(entryAt(report.playedTurns, 0));
       assert.equal(skippedBy.length, report.sizes.playerCount - 1);
       assert.deepEqual(winnersOf(report), []);
     }
@@ -82,13 +106,14 @@ describe("results", () => {
       guessesTheAnswer,
     );
     assert.equal(reports.length, 6);
-    for (const report of reports) {
-      assert.equal(report.status, Completed);
+    for (const report of reports.map(completed)) {
       assert.equal(report.playedTurns.length, 1);
-      const [turn] = report.playedTurns;
+      const turn = entryAt(report.playedTurns, 0);
       assert.equal(turn.position, 1);
+      assert.ok(Array.isArray(turn.move));
       assert.equal(turn.move.length, 2);
-      const firstResponder = turn.outcome.skippedBy[0] ?? turn.outcome.shownBy;
+      const firstResponder =
+        guessOutcomeOf(turn).skippedBy[0] ?? guessOutcomeOf(turn).shownBy;
       assert.equal(firstResponder, 2);
     }
   });
@@ -96,25 +121,25 @@ describe("results", () => {
   test("R3 the client gives the Final Answer Set and is the only Winner", () => {
     const reports = run(onlyAnswers, Six, givesTheAnswer);
     assert.deepEqual(statusesOf(reports), Array(6).fill(Completed));
-    for (const report of reports) {
+    for (const report of reports.map(completed)) {
       assert.equal(report.playedTurns.length, 1);
-      assert.deepEqual(report.players[0].status, Winner);
+      assert.deepEqual(report.players[0]?.status, Winner);
       assert.equal(winnersOf(report).length, 1);
     }
   });
 
   test("R4 a Final Answer that misses an item: another position wins", () => {
-    const missesOne = playing((partition) => {
-      const [, kept] = finalAnswerSetOf(partition);
+    const missesOne = playing((partition: Partition) => {
+      const [, kept] = answerIn(partition);
       const outside = partition.globalItemSet.find(
-        (item) => !finalAnswerSetOf(partition).includes(item),
+        (item: Item) => !answerIn(partition).includes(item),
       );
       return answer([outside, kept]);
     });
     const reports = run(onlyAnswers, Six, missesOne);
     assert.deepEqual(statusesOf(reports), Array(6).fill(Completed));
-    for (const report of reports) {
-      assert.equal(report.players[0].status, Eliminated);
+    for (const report of reports.map(completed)) {
+      assert.equal(report.players[0]?.status, Eliminated);
       assert.equal(winnersOf(report).length, 1);
     }
   });
@@ -133,7 +158,11 @@ describe("results", () => {
     for (const settings of [onlyAsk, { ...onlyAsk, chosenPositions: [2] }]) {
       const reports = run(settings, Six, asking);
       assert.deepEqual(statusesOf(reports), Array(6).fill(Completed));
-      assert.ok(reports.every((report) => report.playedTurns.length === 1));
+      assert.ok(
+        reports
+          .map(completed)
+          .every((report) => report.playedTurns.length === 1),
+      );
     }
   });
 
@@ -141,7 +170,9 @@ describe("results", () => {
     const sizes = sizesToTry({ globalSizes: [null, 8, 11] });
     const reports = run(Guess, sizes, guessesTheAnswer);
     assert.deepEqual(
-      reports.map((report) => report.partition.remainingItemSet.length),
+      reports
+        .map(completed)
+        .map((report) => report.partition.remainingItemSet.length),
       [0, 0, 3],
     );
   });
@@ -153,8 +184,8 @@ describe("results", () => {
       playerCounts: [2],
       playerSetSizes: [1],
     });
-    const [report] = run(onlyAnswers, sizes, givesTheAnswer);
-    assert.equal(report.status, Completed);
+    const reports = run(onlyAnswers, sizes, givesTheAnswer);
+    const report = completed(entryAt(reports, 0));
     assert.deepEqual(
       report.players.map((player) => player.status),
       [Winner, Active],
@@ -171,7 +202,9 @@ describe("results", () => {
     const sizes = sizesToTry({ playerCounts: [2, 3] });
     const reports = run(settings, sizes, guessesTheAnswer);
     assert.deepEqual(
-      reports.map((report) => [report.players.length, report.views.length]),
+      reports
+        .map(completed)
+        .map((report) => [report.players.length, report.views.length]),
       [
         [2, 2],
         [3, 2],
@@ -187,7 +220,8 @@ describe("results", () => {
   });
 
   test("R13 a game of a run can be repeated on its own", () => {
-    const [first] = run(completeGame(["a"]), Six, guessesTheAnswer, 5);
+    const reports = run(completeGame(["a"]), Six, guessesTheAnswer, 5);
+    const first = entryAt(reports, 0);
     const sized = {
       ...completeGame(["a"]),
       globalSize: 10,
@@ -200,7 +234,8 @@ describe("results", () => {
   });
 
   test("R11 a report has the sizes, every set, every full outcome and the views", () => {
-    const [report] = run(Guess, sizesToTry(), guessesTheAnswer);
+    const reports = run(Guess, sizesToTry(), guessesTheAnswer);
+    const report = completed(entryAt(reports, 0));
     assert.deepEqual(report.sizes, {
       globalSize: 8,
       finalAnswerSetSize: 2,
@@ -208,34 +243,38 @@ describe("results", () => {
       playerSetSize: 2,
     });
     assert.equal(report.partition.subsets.length, 4);
-    assert.equal(report.playedTurns[0].action.kind, GuessAction);
-    assert.ok(Array.isArray(report.playedTurns[0].outcome.skippedBy));
+    assert.equal(report.playedTurns[0]?.action?.kind, GuessAction);
+    assert.ok(
+      Array.isArray(guessOutcomeOf(entryAt(report.playedTurns, 0)).skippedBy),
+    );
     assert.deepEqual(
       report.views.map((view) => view.player.position),
       [1],
     );
-    assert.equal(report.views[0].isGameOver, true);
+    assert.equal(report.views[0]?.isGameOver, true);
   });
 
   describe("R12 a client can find an action that is not pure", () => {
     const sizes = sizesToTry();
-    const withOnly = (kind) => ({ ...Guess, mainActions: [kind] });
-    const twiceWith = (kind) =>
-      [1, 2].map(() =>
-        runScale(
-          withOnly(kind),
-          sizes,
-          playing(() => ({ kind, move: "m" })),
-          AlwaysLowest,
-        ),
+    const withOnly = (kind: MainActionKind) => ({
+      ...Guess,
+      mainActions: [kind],
+    });
+    const runWith = (kind: MainActionKind) =>
+      runScale(
+        withOnly(kind),
+        sizes,
+        playing(() => ({ kind, move: "m" })),
+        AlwaysLowest,
       );
 
     test("R12 a pure action gives identical reports, with the sets as distributed", () => {
-      const [first, second] = twiceWith(Ask);
+      const [first, second] = [runWith(Ask), runWith(Ask)];
       assert.deepEqual(first, second);
-      const [subsetOfFinalAnswer, ofPosition1] = first[0].partition.subsets;
-      assert.deepEqual(subsetOfFinalAnswer.items, [1, 2]);
-      assert.deepEqual(ofPosition1.items, [3, 4]);
+      const [subsetOfFinalAnswer, ofPosition1] = completed(entryAt(first, 0))
+        .partition.subsets;
+      assert.deepEqual(subsetOfFinalAnswer?.items, [1, 2]);
+      assert.deepEqual(ofPosition1?.items, [3, 4]);
     });
 
     test("R12 an action that counts how often it was played", () => {
@@ -247,20 +286,20 @@ describe("results", () => {
           return played;
         },
       });
-      const [first, second] = twiceWith(Counting);
+      const [first, second] = [runWith(Counting), runWith(Counting)];
       assert.notDeepEqual(first, second);
     });
 
     test("R12 an action that changes a set", () => {
-      const Changing = Object.freeze({
+      const Changing: MainActionKind = Object.freeze({
         ...Ask,
-        acceptMainMove: (partition, move) => {
-          partition.subsets[0].items.reverse();
+        acceptMainMove: (partition: Partition, move: unknown) => {
+          changeable(entryAt(partition.subsets, 0).items).reverse();
           return move;
         },
       });
-      const [report] = twiceWith(Changing)[0];
-      assert.notDeepEqual(report.partition.subsets[0].items, [1, 2]);
+      const report = completed(entryAt(runWith(Changing), 0));
+      assert.notDeepEqual(report.partition.subsets[0]?.items, [1, 2]);
     });
   });
 });
@@ -273,8 +312,8 @@ describe("invalid input", () => {
       guessesTheAnswer,
     );
     assert.deepEqual(statusesOf(reports), [Invalid, Completed]);
-    assert.equal(reports[0].reason, "not enough items for every set");
-    assert.equal(reports[0].partition, null);
+    assert.equal(reports[0]?.reason, "not enough items for every set");
+    assert.equal(reports[0]?.partition, null);
   });
 
   test("I2 too few and too many players", () => {
@@ -300,10 +339,10 @@ describe("invalid input", () => {
   });
 
   test("I3 an invalid move of the client stops only that game", () => {
-    const emptyWithTen = playing((partition) =>
+    const emptyWithTen = playing((partition: Partition) =>
       partition.globalItemSet.length === 10
         ? guess([])
-        : guess(finalAnswerSetOf(partition)),
+        : guess(answerIn(partition)),
     );
     const reports = run(Guess, Six, emptyWithTen);
     assert.deepEqual(statusesOf(reports), [

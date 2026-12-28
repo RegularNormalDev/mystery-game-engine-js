@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { GuessAction } from "../../src/action/guess.ts";
 import { entryAt } from "../../src/shared/entry-at.ts";
 import type { GuessOutcome } from "../../src/action/guess.ts";
-import type { PlayedTurn } from "../../src/match/match.js";
+import type { PlayedTurn } from "../../src/match/match.ts";
 
 /** The last finished turn; the test fails when there is none. */
 export function lastTurnIn(turns: readonly PlayedTurn[]): PlayedTurn {

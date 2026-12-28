@@ -2,10 +2,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import { changeable, changeableRecord } from "../support/changeable.ts";
+import type { MainActionKind } from "../../src/action/action.ts";
+import { guessOutcomeOf } from "../support/outcomes.ts";
+import { entryAt } from "../../src/shared/entry-at.ts";
 import { FinalAnswerAction } from "../../src/action/final-answer.ts";
 import { GuessAction, Hidden } from "../../src/action/guess.ts";
 import { GuessingResponseAction } from "../../src/action/guessing-response.ts";
-import { ActionOrigin, startMainAction } from "../../src/action/action.ts";
+import { startMainAction } from "../../src/action/action.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
 import {
   OutOfTime,
@@ -18,7 +22,7 @@ import {
   matchWithStatus,
   outcomeForRemainingPlayers,
   startMatch,
-} from "../../src/match/match.js";
+} from "../../src/match/match.ts";
 import {
   partitionOf,
   tenItems,
@@ -35,12 +39,14 @@ import {
   guessOf,
   submitAll,
   withRandomState,
+  unchangedBy,
 } from "../support/matches.ts";
 import { show, skip } from "../support/player-sets.ts";
-import { runOutOfTime } from "../../src/turn/turn.js";
-import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.js";
-import { playMainAction, playSubTurnMove } from "../../src/turn/main-turn.js";
+import { runOutOfTime } from "../../src/turn/turn.ts";
+import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.ts";
+import { playMainAction, playSubTurnMove } from "../../src/turn/main-turn.ts";
 import { Ask } from "../support/made-up-actions.ts";
+import type { MatchState, Player } from "../../src/match/match.ts";
 
 const { Active, Eliminated, Winner } = PlayerStatus;
 const P = threePlayerPartition;
@@ -48,15 +54,8 @@ const mainActions = [GuessAction, FinalAnswerAction];
 
 const newMatch = (playerCount = 3) =>
   startMatch(playerCount, mainActions, AlwaysLowest);
-const statusesOf = (match) => match.players.map((player) => player.status);
-
-/** Calls `change` on `match`, checks that `match` did not change, and returns the result. */
-function unchangedBy(match, change) {
-  const before = copyOf(match);
-  const after = change(match);
-  assert.deepEqual(match, before);
-  return after;
-}
+const statusesOf = (match: MatchState) =>
+  match.players.map((player: Player) => player.status);
 
 describe("positions", () => {
   test("O1 AlwaysLowest keeps the order in which the players joined", () => {
@@ -73,10 +72,10 @@ describe("positions", () => {
 
   test("O4 nobody is more likely to play first", () => {
     const { chosen } = manyCalls(3000, (state) => drawPositions(3, state));
-    const firsts = [0, 0, 0];
-    for (const positions of chosen) {
-      firsts[positions.indexOf(1)] += 1;
-    }
+    const firsts = [0, 1, 2].map(
+      (player) =>
+        chosen.filter((positions) => positions.indexOf(1) === player).length,
+    );
     assert.ok(
       firsts.every((times) => times >= 800),
       String(firsts),
@@ -159,30 +158,31 @@ describe("who knows what", () => {
     });
   });
 
-  const views = (match, partition = P) =>
+  const views = (match: MatchState, partition = P) =>
     [1, 2, 3].map((viewer) => matchSeenBy(match, partition, viewer));
-  const played = (...moves) => submitAll(newMatch(), P, ...moves);
+  const played = (...moves: readonly unknown[]) =>
+    submitAll(newMatch(), P, ...moves);
 
   test("V2 the shown item is hidden from the others", () => {
     const match = played(guessOf([7, 9]), skip, show(7));
-    const turns = views(match).map((view) => view.playedTurns[0]);
+    const turns = views(match).map((view) => entryAt(view.playedTurns, 0));
     assert.deepEqual(
-      turns.map((turn) => turn.outcome.shownItem),
+      turns.map((turn) => guessOutcomeOf(turn).shownItem),
       [7, Hidden, 7],
     );
     for (const turn of turns) {
       assert.equal(turn.position, 1);
       assert.deepEqual(turn.move, [7, 9]);
-      assert.deepEqual(turn.outcome.skippedBy, [2]);
-      assert.equal(turn.outcome.shownBy, 3);
+      assert.deepEqual(guessOutcomeOf(turn).skippedBy, [2]);
+      assert.equal(guessOutcomeOf(turn).shownBy, 3);
     }
   });
 
   test("V3 everyone sees a lost answer, not the Final Answer Set", () => {
     for (const view of views(played(answerOf([1, 3])))) {
-      assert.deepEqual(view.playedTurns[0].move, [1, 3]);
-      assert.equal(view.playedTurns[0].outcome, "Lost");
-      assert.equal(view.players[0].status, Eliminated);
+      assert.deepEqual(view.playedTurns[0]?.move, [1, 3]);
+      assert.equal(view.playedTurns[0]?.outcome, "Lost");
+      assert.equal(view.players[0]?.status, Eliminated);
       assert.equal(view.finalAnswerSet, Hidden);
     }
   });
@@ -195,7 +195,7 @@ describe("who knows what", () => {
 
   test("V5 the last player winning reveals it too", () => {
     const match = played(answerOf([1, 3]), answerOf([1, 4]));
-    assert.equal(match.players[2].status, Winner);
+    assert.equal(match.players[2]?.status, Winner);
     for (const view of views(match)) {
       assert.deepEqual(view.finalAnswerSet, [1, 2]);
     }
@@ -214,12 +214,15 @@ describe("who knows what", () => {
     const match = played(guessOf([5, 7]), show(5));
     const before = copyOf(match);
     const view = matchSeenBy(match, P, 1);
-    view.players[0].status = Winner;
-    view.playedTurns[0].move.push(1);
-    view.playedTurns[0].action.actorPosition = 3;
-    view.playedTurns[0].outcome.skippedBy.push(9);
-    view.playerSet.push(1);
-    view.globalItemSet.push(11);
+    const turn = entryAt(view.playedTurns, 0);
+    assert.ok(Array.isArray(turn.move));
+    assert.ok(turn.action !== null);
+    changeableRecord(entryAt(view.players, 0)).status = Winner;
+    turn.move.push(1);
+    changeableRecord(turn.action).actorPosition = 3;
+    changeable(guessOutcomeOf(turn).skippedBy).push(9);
+    changeable(view.playerSet).push(1);
+    changeable(view.globalItemSet).push(11);
     assert.deepEqual(match, before);
     assert.deepEqual(matchSeenBy(match, P, 1).playerSet, [3, 4]);
   });
@@ -237,28 +240,31 @@ describe("who knows what", () => {
       });
     }
     assert.deepEqual(
-      seen.map((view) => view.playedTurns[1].outcome.shownItem),
+      seen.map(
+        (view) => guessOutcomeOf(entryAt(view.playedTurns, 1)).shownItem,
+      ),
       [Hidden, 7, 7],
     );
   });
 
   test("V9 the kind of a made-up action decides what each player sees", () => {
-    const Secret = Object.freeze({
-      origin: ActionOrigin.Main,
+    const Secret: MainActionKind = Object.freeze({
+      ...Ask,
       requires: null,
-      outcomeSeenBy: (outcome, viewer) => (viewer === 1 ? outcome : Hidden),
+      outcomeSeenBy: (outcome: unknown, viewer: number) =>
+        viewer === 1 ? outcome : Hidden,
     });
     const action = { kind: Secret, actorPosition: 1 };
     const match = matchWithPlayedTurn(newMatch(), action, "x", "secret");
     const seen = [1, 2, 3].map(
-      (viewer) => matchSeenBy(match, P, viewer).playedTurns[0].outcome,
+      (viewer) => matchSeenBy(match, P, viewer).playedTurns[0]?.outcome,
     );
     assert.deepEqual(seen, ["secret", Hidden, Hidden]);
   });
 });
 
 describe("while the others respond", () => {
-  const views = (match) =>
+  const views = (match: MatchState) =>
     [1, 2, 3].map((viewer) => matchSeenBy(match, P, viewer));
   const guessed = () => submitAll(newMatch(), P, guessOf([7, 9]));
 
@@ -283,8 +289,8 @@ describe("while the others respond", () => {
   test("V12 who has acted is seen, but not what they responded", () => {
     const match = submitAll(guessed(), P, skip);
     for (const view of views(match)) {
-      assert.deepEqual(view.subTurn.actedPositions, [2]);
-      assert.equal(view.subTurn.currentActor, 3);
+      assert.deepEqual(view.subTurn?.actedPositions, [2]);
+      assert.equal(view.subTurn?.currentActor, 3);
       assert.equal(JSON.stringify(view).includes('"Skip"'), false);
     }
   });
@@ -293,7 +299,7 @@ describe("while the others respond", () => {
     const match = submitAll(guessed(), P, skip, show(7));
     for (const view of views(match)) {
       assert.equal(view.subTurn, null);
-      assert.equal(view.playedTurns[0].outcome.shownBy, 3);
+      assert.equal(guessOutcomeOf(entryAt(view.playedTurns, 0)).shownBy, 3);
     }
   });
 
@@ -306,7 +312,7 @@ describe("while the others respond", () => {
     );
     const match = playSubTurnMove(asked, P, "b");
     for (const view of views(match)) {
-      assert.deepEqual(view.subTurn.actedPositions, [2]);
+      assert.deepEqual(view.subTurn?.actedPositions, [2]);
       // 3 must act, so `b` is among their allowed moves: only the moves made are checked.
       const { allowedMoves, ...seen } = view;
       assert.equal(JSON.stringify(seen).includes('"b"'), false);
@@ -314,7 +320,8 @@ describe("while the others respond", () => {
     }
   });
 
-  const allowedOf = (match) => views(match).map((view) => view.allowedMoves);
+  const allowedOf = (match: MatchState) =>
+    views(match).map((view) => view.allowedMoves);
 
   test("V15 only the player who must act sees their allowed moves", () => {
     assert.deepEqual(allowedOf(guessed()), [null, [skip], null]);
@@ -336,9 +343,11 @@ describe("while the others respond", () => {
     const match = guessed();
     const before = copyOf(match);
     const view = matchSeenBy(match, P, 2);
-    view.subTurn.mainAction.actorPosition = 9;
+    assert.ok(view.subTurn !== null && view.allowedMoves !== null);
+    assert.ok(Array.isArray(view.subTurn.mainMove));
+    changeableRecord(view.subTurn.mainAction).actorPosition = 9;
     view.subTurn.mainMove.push(1);
-    view.allowedMoves.push(show(1));
+    changeable(view.allowedMoves).push(show(1));
     assert.deepEqual(match, before);
   });
 
@@ -414,6 +423,7 @@ describe("precondition failures", () => {
 
   test("P17 a chained action is not a main action", () => {
     assert.throws(
+      // @ts-expect-error -- the types refuse it too, but a client may not have a compiler
       () => startMatch(3, [GuessingResponseAction], AlwaysLowest),
       /every main action must have origin Main/,
     );

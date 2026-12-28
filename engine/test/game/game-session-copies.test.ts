@@ -4,16 +4,19 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import type { Invalid } from "../../src/shared/verdict.ts";
 import {
   isGameOver,
   positionOfPlayer,
   sendMove,
   viewFor,
-} from "../../src/game/game-session.js";
-import { completeGame } from "../../src/game/game-settings.js";
+} from "../../src/game/game-session.ts";
+import { completeGame } from "../../src/game/game-settings.ts";
 import { copyOf } from "../../src/shared/copy.ts";
-import { createTimeLimits } from "../../src/turn/turn.js";
-import { START, answer, guess, start } from "../support/sessions.js";
+import { createTimeLimits } from "../../src/turn/turn.ts";
+import { START, answer, guess, start, viewOf } from "../support/sessions.ts";
+import type { GameSession, SessionView } from "../../src/game/game-session.ts";
+import type { MatchState } from "../../src/match/match.ts";
 
 const settings = {
   ...completeGame(["a", "b"]),
@@ -26,29 +29,34 @@ const CALLS_BEFORE_COPY = 3;
 /** Far more than a game needs: a game that never ends fails the case. */
 const MOST_CALLS = 500;
 
+type Call = {
+  readonly playerId: string;
+  readonly now: number;
+  /** Left out: the client only asks for a view. */
+  readonly move?: unknown;
+};
+
 /**
  * The next call of the client, chosen from what the original shows. Every
  * fourth call comes late, so the time runs out; a player of the client must
  * act at every other one: they send an allowed move, a guess of the first
  * items, or now and then a Final Answer of them.
- *
- * @returns {{ playerId: string, now: number, move?: unknown }}
  */
-function nextCall(session, step, now) {
+function nextCall(session: GameSession, step: number, now: number): Call {
   if (step % 4 === 3) {
     return { playerId: "a", now: now + 40 };
   }
-  const view = viewFor(session, "a", now);
+  const view = viewOf(session, "a", now);
   const [acting] = view.positionsToAct;
   const playerId = positionOfPlayer(session, "a") === acting ? "a" : "b";
-  const { player } = viewFor(session, playerId, now);
+  const { player } = viewOf(session, playerId, now);
   const firstItems = player.globalItemSet.slice(0, player.finalAnswerSetSize);
   const mainMove = step % 7 === 6 ? answer(firstItems) : guess(firstItems);
   return { playerId, now: now + 1, move: player.allowedMoves?.[0] ?? mainMove };
 }
 
 /** A view when the call has no move, or the answer to the move. */
-function apply(session, call) {
+function apply(session: GameSession, call: Call): SessionView | Invalid {
   if (call.move === undefined) {
     return viewFor(session, call.playerId, call.now);
   }
@@ -60,14 +68,19 @@ function apply(session, call) {
  * each one is also sent to the copy. The copy is made after a few calls, or
  * at the end when the bots finish the game sooner.
  *
- * @param {number} seed
- * @param {(copy: object) => object} [changeCopy] What to change in the copy.
+ * @param changeCopy What to change in the copy.
  */
-function playWithCopy(seed, changeCopy = (copy) => copy) {
+function playWithCopy(
+  seed: number,
+  changeCopy: (copy: GameSession) => GameSession = (copy) => copy,
+) {
   const original = start(settings, seed);
-  let copy = null;
+  let copy: GameSession | null = null;
   let now = START;
-  const answers = { original: [], copy: [] };
+  const answers: Record<"original" | "copy", (SessionView | Invalid)[]> = {
+    original: [],
+    copy: [],
+  };
   for (let step = 0; step < MOST_CALLS && !isGameOver(original); step += 1) {
     if (step === CALLS_BEFORE_COPY) {
       copy = changeCopy(copyOf(original));
@@ -129,7 +142,8 @@ describe("going on from a copy", () => {
         match: { ...made.match, randomState: seed + 1000 },
       }));
       // Without the random state itself, which differs from the start.
-      const played = (match) => JSON.stringify({ ...match, randomState: null });
+      const played = (match: MatchState) =>
+        JSON.stringify({ ...match, randomState: null });
       different += played(copy.match) === played(original.match) ? 0 : 1;
     }
     assert.ok(different > GAMES / 2, `${different} of ${GAMES}`);

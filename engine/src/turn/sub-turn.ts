@@ -8,23 +8,25 @@ import {
   automaticMove,
   moveSubmitter,
 } from "../action/action.ts";
+import { entryAt } from "../shared/entry-at.ts";
+import type {
+  ChainedAction,
+  MainAction,
+  PlayerMove,
+} from "../action/action.ts";
+import type { Partition } from "../item/item-collection.ts";
+import type { RandomChoice, RandomState } from "../randomness/randomness.ts";
 
-/** @typedef {import("../action/action.ts").Action} Action */
-/** @typedef {import("../action/action.ts").PlayerMove} PlayerMove */
-/** @typedef {import("../item/item-collection.ts").Partition} Partition */
-/** @typedef {import("../randomness/randomness.ts").RandomState} RandomState */
-/**
- * @template T
- * @typedef {import("../randomness/randomness.ts").RandomChoice<T>} RandomChoice
- */
-/**
- * @typedef {object} SubTurn
- * @property {Action} mainAction The action that requires the others.
- * @property {unknown} mainMove Its move, such as the items of a guess.
- * @property {Action[]} required A chained action for each player who may have
- *   to act, in order.
- * @property {PlayerMove[]} moves One for each player who has acted, in order.
- */
+export type SubTurn = {
+  /** The action that requires the others. */
+  readonly mainAction: MainAction;
+  /** Its move, such as the items of a guess. */
+  readonly mainMove: unknown;
+  /** A chained action for each player who may have to act, in order. */
+  readonly required: readonly ChainedAction[];
+  /** One for each player who has acted, in order. */
+  readonly moves: readonly PlayerMove[];
+};
 
 /**
  * Starts the sub turn of a main action.
@@ -32,13 +34,15 @@ import {
  * @example
  * startSubTurn(guessAction, [5, 7], requiredActions(guessAction, [2, 3, 1]));
  *
- * @param {Action} mainAction
- * @param {unknown} mainMove Copied.
- * @param {Action[]} required From requiredActions; at least one.
- * @returns {SubTurn}
+ * @param mainMove Copied.
+ * @param required From requiredActions; at least one.
  * @throws {Error} When nobody has to act.
  */
-export function startSubTurn(mainAction, mainMove, required) {
+export function startSubTurn(
+  mainAction: MainAction,
+  mainMove: unknown,
+  required: readonly ChainedAction[],
+): SubTurn {
   if (required.length === 0) {
     throw new Error(
       "a sub turn needs somebody to act: expected at least one required action, got none",
@@ -53,18 +57,15 @@ export function startSubTurn(mainAction, mainMove, required) {
  *
  * @example
  * isSubTurnOver(startSubTurn(guessAction, [5, 7], required)); // false
- *
- * @param {SubTurn} subTurn
- * @returns {boolean}
  */
-export function isSubTurnOver(subTurn) {
+export function isSubTurnOver(subTurn: SubTurn): boolean {
   const last = subTurn.moves.at(-1);
   if (last === undefined) {
     return false;
   }
-  const chainedKind = subTurn.mainAction.kind.requires;
+  const { kind } = entryAt(subTurn.required, 0);
   return (
-    chainedKind.endsSubTurn(last.move) ||
+    kind.endsSubTurn(last.move) ||
     subTurn.moves.length === subTurn.required.length
   );
 }
@@ -75,13 +76,12 @@ export function isSubTurnOver(subTurn) {
  * @example
  * currentAction(subTurn).actorPosition; // 2
  *
- * @param {SubTurn} subTurn Not over.
- * @returns {Action}
+ * @param subTurn Not over.
  * @throws {Error} When the sub turn is over.
  */
-export function currentAction(subTurn) {
+export function currentAction(subTurn: SubTurn): ChainedAction {
   assertNotOver(subTurn);
-  return subTurn.required[subTurn.moves.length];
+  return entryAt(subTurn.required, subTurn.moves.length);
 }
 
 /**
@@ -90,11 +90,10 @@ export function currentAction(subTurn) {
  * @example
  * currentActor(subTurn); // 2 when position 1 has just guessed
  *
- * @param {SubTurn} subTurn Not over.
- * @returns {number}
+ * @param subTurn Not over.
  * @throws {Error} When the sub turn is over.
  */
-export function currentActor(subTurn) {
+export function currentActor(subTurn: SubTurn): number {
   return currentAction(subTurn).actorPosition;
 }
 
@@ -105,15 +104,17 @@ export function currentActor(subTurn) {
  * @example
  * subTurn = playChainedAction(subTurn, partition, { type: "Skip" });
  *
- * @param {SubTurn} subTurn Not changed.
- * @param {Partition} partition
- * @param {unknown} move
- * @returns {SubTurn} A new sub turn.
+ * @param subTurn Not changed.
+ * @returns A new sub turn.
  * @throws {Error} When the sub turn is over.
  * @throws {Error} The error of the chained action for a move it does not
  *   allow, such as InvalidResponse. Then there is no new sub turn.
  */
-export function playChainedAction(subTurn, partition, move) {
+export function playChainedAction(
+  subTurn: SubTurn,
+  partition: Partition,
+  move: unknown,
+): SubTurn {
   const { kind, actorPosition } = currentAction(subTurn);
   const { mainMove } = subTurn;
   const accepted = kind.acceptChainedMove(
@@ -133,12 +134,13 @@ export function playChainedAction(subTurn, partition, move) {
  * @example
  * allowedChainedMoves(subTurn, partition); // ["Skip"] when 2 holds nothing guessed
  *
- * @param {SubTurn} subTurn Not over.
- * @param {Partition} partition
- * @returns {unknown[]}
+ * @param subTurn Not over.
  * @throws {Error} When the sub turn is over: nobody has to act.
  */
-export function allowedChainedMoves(subTurn, partition) {
+export function allowedChainedMoves(
+  subTurn: SubTurn,
+  partition: Partition,
+): readonly unknown[] {
   const { kind, actorPosition } = currentAction(subTurn);
   return kind.allowedMoves(partition, actorPosition, subTurn.mainMove);
 }
@@ -151,13 +153,14 @@ export function allowedChainedMoves(subTurn, partition) {
  * @example
  * randomChainedMove(subTurn, partition, AlwaysLowest).chosen;
  *
- * @param {SubTurn} subTurn
- * @param {Partition} partition
- * @param {RandomState} randomState
- * @returns {RandomChoice<unknown>} The move, and the next random state.
+ * @returns The move, and the next random state.
  * @throws {Error} When the sub turn is over.
  */
-export function randomChainedMove(subTurn, partition, randomState) {
+export function randomChainedMove(
+  subTurn: SubTurn,
+  partition: Partition,
+  randomState: RandomState,
+): RandomChoice<unknown> {
   return automaticMove(allowedChainedMoves(subTurn, partition), randomState);
 }
 
@@ -170,15 +173,18 @@ export function randomChainedMove(subTurn, partition, randomState) {
  * @example
  * playForEliminated(subTurn, partition, [2], match.randomState).chosen;
  *
- * @param {SubTurn} subTurn Not changed.
- * @param {Partition} partition
- * @param {number[]} eliminated The positions of those players.
- * @param {RandomState} randomState
- * @returns {RandomChoice<SubTurn>} The same sub turn and random state when
+ * @param subTurn Not changed.
+ * @param eliminated The positions of those players.
+ * @returns The same sub turn and random state when
  *   the engine chose nothing, or new ones.
  */
-export function playForEliminated(subTurn, partition, eliminated, randomState) {
-  let current = { chosen: subTurn, randomState };
+export function playForEliminated(
+  subTurn: SubTurn,
+  partition: Partition,
+  eliminated: readonly number[],
+  randomState: RandomState,
+): RandomChoice<SubTurn> {
+  let current: RandomChoice<SubTurn> = { chosen: subTurn, randomState };
   while (!isSubTurnOver(current.chosen)) {
     const isEliminated = eliminated.includes(currentActor(current.chosen));
     if (moveSubmitter(isEliminated) === MoveSubmitter.Actor) {
@@ -189,14 +195,11 @@ export function playForEliminated(subTurn, partition, eliminated, randomState) {
   return current;
 }
 
-/**
- * The engine picks the move of the current actor, and plays it.
- *
- * @param {RandomChoice<SubTurn>} current
- * @param {Partition} partition
- * @returns {RandomChoice<SubTurn>}
- */
-function playRandomChainedMove(current, partition) {
+/** The engine picks the move of the current actor, and plays it. */
+function playRandomChainedMove(
+  current: RandomChoice<SubTurn>,
+  partition: Partition,
+): RandomChoice<SubTurn> {
   const move = randomChainedMove(
     current.chosen,
     partition,
@@ -206,8 +209,7 @@ function playRandomChainedMove(current, partition) {
   return { chosen: nextSubTurn, randomState: move.randomState };
 }
 
-/** @param {SubTurn} subTurn */
-function assertNotOver(subTurn) {
+function assertNotOver(subTurn: SubTurn): void {
   if (!isSubTurnOver(subTurn)) {
     return;
   }

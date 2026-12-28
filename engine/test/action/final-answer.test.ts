@@ -24,11 +24,11 @@ import {
   validateMainAction,
 } from "../../src/action/action.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
-import { isMatchOver } from "../../src/match/match.js";
+import { isMatchOver } from "../../src/match/match.ts";
 import { neverInvalid } from "../../src/shared/verdict.ts";
 import type { Correctness } from "../../src/action/final-answer.ts";
 import type { Item, Partition } from "../../src/item/item-collection.ts";
-import type { MatchState } from "../../src/match/match.js";
+import type { MatchState } from "../../src/match/match.ts";
 import type { Status } from "../../src/shared/player-status.ts";
 import type { Cases } from "../support/cases.ts";
 import { pickRandomItems } from "../../src/randomness/randomness.ts";

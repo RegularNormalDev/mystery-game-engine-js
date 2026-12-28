@@ -4,98 +4,104 @@
 // others may see (D82), and main-turn decides what a move does.
 import { ActionOrigin } from "../action/action.ts";
 import { Hidden } from "../shared/hidden.ts";
-import { SubsetKind, findSubset } from "../item/item-collection.ts";
+import {
+  SubsetKind,
+  finalAnswerSetOf,
+  findSubset,
+} from "../item/item-collection.ts";
 import { PlayerStatus } from "../shared/player-status.ts";
 import { randomOrderOf } from "../randomness/randomness.ts";
-import { allowedChainedMoves, currentActor } from "../turn/sub-turn.js";
+import { allowedChainedMoves, currentActor } from "../turn/sub-turn.ts";
 import { copyOf } from "../shared/copy.ts";
+import { entryAt } from "../shared/entry-at.ts";
+import type { MainAction, MainActionKind } from "../action/action.ts";
+import type { Item, Partition } from "../item/item-collection.ts";
+import type { RandomChoice, RandomState } from "../randomness/randomness.ts";
+import type { Status } from "../shared/player-status.ts";
+import type { SubTurn } from "../turn/sub-turn.ts";
 
-/** @typedef {import("../action/action.ts").Action} Action */
-/** @typedef {import("../action/action.ts").ActionKind} ActionKind */
-/** @typedef {import("../item/item-collection.ts").Item} Item */
-/** @typedef {import("../item/item-collection.ts").Partition} Partition */
-/** @typedef {import("../randomness/randomness.ts").RandomState} RandomState */
-/** @typedef {import("../shared/player-status.ts").Status} Status */
-/** @typedef {import("../turn/sub-turn.js").SubTurn} SubTurn */
-/** @typedef {{ position: number, status: Status }} Player */
-/**
- * Only the player who must act in the open sub turn sees what they can
- * submit: the list can tell what they hold.
- *
- * @param {MatchState} match
- * @param {Partition} partition
- * @param {number} viewerPosition
- * @returns {unknown[] | null}
- */
-function allowedMovesSeenBy(match, partition, viewerPosition) {
-  if (
-    match.subTurn === null ||
-    currentActor(match.subTurn) !== viewerPosition
-  ) {
-    return null;
-  }
-  return copyOf(allowedChainedMoves(match.subTurn, partition));
-}
+export type Player = { readonly position: number; readonly status: Status };
 
-/**
- * @typedef {object} PlayedTurn
- * @property {number} position Whose main turn it was.
- * @property {Action | null} action Null when the time ran out.
- * @property {unknown} move Null when the time ran out.
- * @property {unknown} outcome What the kind of the action gives, or OutOfTime.
- */
+export type PlayedTurn = {
+  /** Whose main turn it was. */
+  readonly position: number;
+  /** Null when the time ran out. */
+  readonly action: MainAction | null;
+  /** Null when the time ran out. */
+  readonly move: unknown;
+  /** What the kind of the action gives, or OutOfTime. */
+  readonly outcome: unknown;
+};
+
 /**
  * A match at one moment: its players, whose turn it is, the open sub turn,
  * the finished turns and the random state. It never changes: a move gives the
  * next one, and that is what "returns a new match" means in every module. The
  * record is MatchState, not Match, because a match is all of it, from the
  * start to the winner (D120); the functions and the value keep the name match.
- *
- * @typedef {object} MatchState
- * @property {ActionKind[]} mainActions The main kinds of this match.
- * @property {Player[]} players In position order, from 1 to N.
- * @property {number} currentPosition Whose main turn is played now.
- * @property {SubTurn | null} subTurn The open sub turn.
- * @property {PlayedTurn[]} playedTurns Every finished main turn, in order.
- * @property {RandomState} randomState Where the next random choice comes
- *   from. A rule that makes one returns a new match with the next random
- *   state (D112). No view has it, not even when the match is over: with it, a
- *   player could work out every set, and what a bot will do next.
  */
-/**
- * @typedef {object} PlayerView
- * @property {number} position
- * @property {Item[]} playerSet
- * @property {Item[]} globalItemSet
- * @property {number} finalAnswerSetSize
- * @property {Player[]} players
- * @property {number} currentPosition
- * @property {ActionKind[]} mainActions The available ones.
- * @property {SubTurnView | null} subTurn The open sub turn, as everyone sees it.
- * @property {unknown[] | null} allowedMoves What this player can submit in the
- *   open sub turn, or null when they do not have to act in it (D105).
- * @property {PlayedTurn[]} playedTurns
- * @property {Item[] | "Hidden"} finalAnswerSet Hidden until there is a winner.
- */
+export type MatchState = {
+  /** The main kinds of this match. */
+  readonly mainActions: readonly MainActionKind[];
+  /** In position order, from 1 to N. */
+  readonly players: readonly Player[];
+  /** Whose main turn is played now. */
+  readonly currentPosition: number;
+  /** The open sub turn. */
+  readonly subTurn: SubTurn | null;
+  /** Every finished main turn, in order. */
+  readonly playedTurns: readonly PlayedTurn[];
+  /**
+   * Where the next random choice comes from. A rule that makes one returns a
+   * new match with the next random state (D112). No view has it, not even when
+   * the match is over: with it, a player could work out every set, and what a
+   * bot will do next.
+   */
+  readonly randomState: RandomState;
+};
+
+export type PlayerView = {
+  readonly position: number;
+  readonly playerSet: readonly Item[];
+  readonly globalItemSet: readonly Item[];
+  readonly finalAnswerSetSize: number;
+  readonly players: readonly Player[];
+  readonly currentPosition: number;
+  /** The available ones. */
+  readonly mainActions: readonly MainActionKind[];
+  /** The open sub turn, as everyone sees it. */
+  readonly subTurn: SubTurnView | null;
+  /**
+   * What this player can submit in the open sub turn, or null when they do not
+   * have to act in it (D105).
+   */
+  readonly allowedMoves: readonly unknown[] | null;
+  readonly playedTurns: readonly PlayedTurn[];
+  /** Hidden until there is a winner. */
+  readonly finalAnswerSet: readonly Item[] | typeof Hidden;
+};
+
 /**
  * What everyone may know of an open sub turn (D94). What the players
  * submitted is not here: the outcome says it, once the main turn is finished.
- *
- * @typedef {object} SubTurnView
- * @property {Action} mainAction
- * @property {unknown} mainMove
- * @property {number[]} actedPositions Who has acted, in order.
- * @property {number} currentActor Who must act now.
  */
+export type SubTurnView = {
+  readonly mainAction: MainAction;
+  readonly mainMove: unknown;
+  /** Who has acted, in order. */
+  readonly actedPositions: readonly number[];
+  /** Who must act now. */
+  readonly currentActor: number;
+};
 
 /** The outcome of a main turn that was lost because the time ran out. */
-export const OutOfTime = "OutOfTime";
+export const OutOfTime = "OutOfTime" as const;
 
 /** Whether the players left after an elimination decide the match. */
 export const RemainingPlayersOutcome = Object.freeze({
   Won: "Won",
   Undecided: "Undecided",
-});
+} as const);
 
 /**
  * A random position for each player, in the order in which they joined, so
@@ -104,12 +110,13 @@ export const RemainingPlayersOutcome = Object.freeze({
  * @example
  * drawPositions(3, AlwaysHighest).chosen; // [3, 1, 2]
  *
- * @param {number} playerCount At least 2.
- * @param {RandomState} randomState
- * @returns {import("../randomness/randomness.ts").RandomChoice<number[]>}
+ * @param playerCount At least 2.
  * @throws {Error} With fewer than 2 players.
  */
-export function drawPositions(playerCount, randomState) {
+export function drawPositions(
+  playerCount: number,
+  randomState: RandomState,
+): RandomChoice<readonly number[]> {
   assertPlayerCount(playerCount);
   const positions = Array.from({ length: playerCount }, (_, i) => i + 1);
   return randomOrderOf(positions, randomState);
@@ -123,13 +130,15 @@ export function drawPositions(playerCount, randomState) {
  * @example
  * startMatch(3, [GuessAction, FinalAnswerAction], 5).currentPosition; // 1
  *
- * @param {number} playerCount At least 2.
- * @param {ActionKind[]} mainActions At least one, each of origin Main.
- * @param {RandomState} randomState
- * @returns {MatchState}
+ * @param playerCount At least 2.
+ * @param mainActions At least one, each of origin Main.
  * @throws {Error} With fewer than 2 players, or without main actions.
  */
-export function startMatch(playerCount, mainActions, randomState) {
+export function startMatch(
+  playerCount: number,
+  mainActions: readonly MainActionKind[],
+  randomState: RandomState,
+): MatchState {
   assertPlayerCount(playerCount);
   assertMainActions(mainActions);
   const players = Array.from({ length: playerCount }, (_, index) => ({
@@ -151,11 +160,8 @@ export function startMatch(playerCount, mainActions, randomState) {
  *
  * @example
  * isMatchOver(startMatch(3, mainActions, 5)); // false
- *
- * @param {MatchState} match
- * @returns {boolean}
  */
-export function isMatchOver(match) {
+export function isMatchOver(match: MatchState): boolean {
   return match.players.some((player) => player.status === PlayerStatus.Winner);
 }
 
@@ -167,11 +173,12 @@ export function isMatchOver(match) {
  * @example
  * outcomeForRemainingPlayers(1); // "Won"
  *
- * @param {number} remainingPlayerCount At least 1.
- * @returns {"Won" | "Undecided"}
+ * @param remainingPlayerCount At least 1.
  * @throws {Error} With no player remaining, which a match never reaches.
  */
-export function outcomeForRemainingPlayers(remainingPlayerCount) {
+export function outcomeForRemainingPlayers(
+  remainingPlayerCount: number,
+): (typeof RemainingPlayersOutcome)[keyof typeof RemainingPlayersOutcome] {
   if (remainingPlayerCount < 1) {
     throw new Error(
       `the remaining count must be at least 1: expected 1 or more players, got ${remainingPlayerCount}`,
@@ -186,13 +193,9 @@ export function outcomeForRemainingPlayers(remainingPlayerCount) {
 /**
  * @example
  * playerAt(startMatch(3, mainActions, 5), 2).status; // "Active"
- *
- * @param {MatchState} match
- * @param {number} position
- * @returns {Player}
  */
-export function playerAt(match, position) {
-  return match.players[position - 1];
+export function playerAt(match: MatchState, position: number): Player {
+  return entryAt(match.players, position - 1);
 }
 
 /**
@@ -201,11 +204,8 @@ export function playerAt(match, position) {
  *
  * @example
  * currentPlayer(startMatch(3, mainActions, 5)).position; // 1
- *
- * @param {MatchState} match
- * @returns {Player}
  */
-export function currentPlayer(match) {
+export function currentPlayer(match: MatchState): Player {
   return playerAt(match, match.currentPosition);
 }
 
@@ -215,12 +215,14 @@ export function currentPlayer(match) {
  * @example
  * matchWithStatus(match, 2, "Eliminated").players[1].status; // "Eliminated"
  *
- * @param {MatchState} match Not changed.
- * @param {number} position
- * @param {Status} status
- * @returns {MatchState} A new match.
+ * @param match Not changed.
+ * @returns A new match.
  */
-export function matchWithStatus(match, position, status) {
+export function matchWithStatus(
+  match: MatchState,
+  position: number,
+  status: Status,
+): MatchState {
   const players = match.players.map((player) =>
     player.position === position ? { ...player, status } : player,
   );
@@ -233,13 +235,17 @@ export function matchWithStatus(match, position, status) {
  * @example
  * matchWithPlayedTurn(match, null, null, OutOfTime).playedTurns.length; // 1
  *
- * @param {MatchState} match Not changed.
- * @param {Action | null} action Null when the time ran out.
- * @param {unknown} move Copied. Null when the time ran out.
- * @param {unknown} outcome
- * @returns {MatchState} A new match.
+ * @param match Not changed.
+ * @param action Null when the time ran out.
+ * @param move Copied. Null when the time ran out.
+ * @returns A new match.
  */
-export function matchWithPlayedTurn(match, action, move, outcome) {
+export function matchWithPlayedTurn(
+  match: MatchState,
+  action: MainAction | null,
+  move: unknown,
+  outcome: unknown,
+): MatchState {
   const turn = {
     position: match.currentPosition,
     action,
@@ -256,18 +262,16 @@ export function matchWithPlayedTurn(match, action, move, outcome) {
  * @example
  * matchSeenBy(startMatch(3, mainActions, 5), partition, 1).finalAnswerSet; // "Hidden"
  *
- * @param {MatchState} match
- * @param {Partition} partition
- * @param {number} viewerPosition
- * @returns {PlayerView}
  * @throws {Error} When the viewer has no Player Set.
  */
-export function matchSeenBy(match, partition, viewerPosition) {
-  const playerSet = findSubset(partition, SubsetKind.PlayerSet, viewerPosition);
-  assertViewer(playerSet, viewerPosition);
+export function matchSeenBy(
+  match: MatchState,
+  partition: Partition,
+  viewerPosition: number,
+): PlayerView {
   return {
     position: viewerPosition,
-    playerSet: [...playerSet.items],
+    playerSet: playerSetOf(partition, viewerPosition),
     globalItemSet: [...partition.globalItemSet],
     ...finalAnswerSetSeenByAll(match, partition),
     players: structuredClone(match.players),
@@ -288,35 +292,33 @@ export function matchSeenBy(match, partition, viewerPosition) {
  *
  * @example
  * availableMainActions(startMatch(3, [GuessAction], 5)); // [GuessAction]
- *
- * @param {MatchState} match
- * @returns {ActionKind[]}
  */
-export function availableMainActions(match) {
+export function availableMainActions(
+  match: MatchState,
+): readonly MainActionKind[] {
   return match.mainActions;
 }
 
 /**
- * @param {MatchState} match
- * @param {Partition} partition
- * @returns {{ finalAnswerSetSize: number, finalAnswerSet: Item[] | "Hidden" }}
+ * @returns
  *   The set is Hidden until there is a winner; its size is always known.
  */
-function finalAnswerSetSeenByAll(match, partition) {
-  const { items } = findSubset(partition, SubsetKind.FinalAnswerSet);
+function finalAnswerSetSeenByAll(
+  match: MatchState,
+  partition: Partition,
+): {
+  readonly finalAnswerSetSize: number;
+  readonly finalAnswerSet: readonly Item[] | typeof Hidden;
+} {
+  const { items } = finalAnswerSetOf(partition);
   return {
     finalAnswerSetSize: items.length,
     finalAnswerSet: isMatchOver(match) ? [...items] : Hidden,
   };
 }
 
-/**
- * The same for every player.
- *
- * @param {SubTurn | null} subTurn
- * @returns {SubTurnView | null}
- */
-function visibleSubTurn(subTurn) {
+/** The same for every player. */
+function visibleSubTurn(subTurn: SubTurn | null): SubTurnView | null {
   if (subTurn === null) {
     return null;
   }
@@ -334,12 +336,11 @@ function visibleSubTurn(subTurn) {
  *
  * @example
  * playedTurnSeenBy(match.playedTurns[0], 2).outcome;
- *
- * @param {PlayedTurn} turn
- * @param {number} viewerPosition
- * @returns {PlayedTurn}
  */
-export function playedTurnSeenBy(turn, viewerPosition) {
+export function playedTurnSeenBy(
+  turn: PlayedTurn,
+  viewerPosition: number,
+): PlayedTurn {
   const { action } = turn;
   const outcome = structuredClone(turn.outcome);
   return {
@@ -354,8 +355,7 @@ export function playedTurnSeenBy(turn, viewerPosition) {
   };
 }
 
-/** @param {number} playerCount */
-function assertPlayerCount(playerCount) {
+function assertPlayerCount(playerCount: number): void {
   if (playerCount < 2) {
     throw new Error(
       `at least 2 players are needed: expected a count of 2 or more, got ${playerCount}`,
@@ -363,8 +363,7 @@ function assertPlayerCount(playerCount) {
   }
 }
 
-/** @param {ActionKind[]} mainActions */
-function assertMainActions(mainActions) {
+function assertMainActions(mainActions: readonly MainActionKind[]): void {
   if (mainActions.length === 0) {
     throw new Error(
       "a match needs at least one main action: expected a list of main action kinds, got none",
@@ -378,14 +377,34 @@ function assertMainActions(mainActions) {
   }
 }
 
-/**
- * @param {object | null} playerSet
- * @param {number} viewerPosition
- */
-function assertViewer(playerSet, viewerPosition) {
+/** @throws {Error} When the viewer has no Player Set. */
+function playerSetOf(
+  partition: Partition,
+  viewerPosition: number,
+): readonly Item[] {
+  const playerSet = findSubset(partition, SubsetKind.PlayerSet, viewerPosition);
   if (playerSet === null) {
     throw new Error(
       `the viewer has no Player Set: expected a player of this match, got position ${viewerPosition}`,
     );
   }
+  return [...playerSet.items];
+}
+
+/**
+ * Only the player who must act in the open sub turn sees what they can
+ * submit: the list can tell what they hold.
+ */
+function allowedMovesSeenBy(
+  match: MatchState,
+  partition: Partition,
+  viewerPosition: number,
+): readonly unknown[] | null {
+  if (
+    match.subTurn === null ||
+    currentActor(match.subTurn) !== viewerPosition
+  ) {
+    return null;
+  }
+  return copyOf(allowedChainedMoves(match.subTurn, partition));
 }

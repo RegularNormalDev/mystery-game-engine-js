@@ -6,12 +6,12 @@ import {
   BotTurnsPerEndingAction,
   botMainAction,
   botMove,
-} from "../../src/bot/bot.js";
+} from "../../src/bot/bot.ts";
 import { FinalAnswerAction } from "../../src/action/final-answer.ts";
 import { GuessAction } from "../../src/action/guess.ts";
-import { startMatch } from "../../src/match/match.js";
-import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.js";
-import { submitMove } from "../../src/turn/turn.js";
+import { startMatch } from "../../src/match/match.ts";
+import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.ts";
+import { submitMove } from "../../src/turn/turn.ts";
 import {
   Ask as AskWithReply,
   Declare,
@@ -27,13 +27,24 @@ import {
   manyCalls,
 } from "../support/random-states.ts";
 import { copyOf } from "../../src/shared/copy.ts";
+import type { MainActionKind } from "../../src/action/action.ts";
+import type { Partition } from "../../src/item/item-collection.ts";
+import type {
+  RandomChoice,
+  RandomState,
+} from "../../src/randomness/randomness.ts";
 
 // The made-up kinds of this module: only End can end a match, and the
 // allowed moves of Reply are x and y.
 const Reply = Object.freeze({
   ...ReplyOfAsk,
   allowedMoves: () => ["x", "y"],
-  acceptChainedMove: (partition, position, mainMove, move) => move,
+  acceptChainedMove: (
+    partition: Partition,
+    position: number,
+    mainMove: unknown,
+    move: unknown,
+  ) => move,
   endsSubTurn: () => false,
 });
 const Ask = Object.freeze({ ...AskWithReply, requires: Reply });
@@ -43,47 +54,54 @@ const End = Object.freeze({ ...Declare, canEndMatch: true });
 const P = threePlayerPartition;
 
 /** How many times each kind is picked in `calls` calls, from the seed 1. */
-function countPicks(available, calls) {
+function countPicks(available: readonly MainActionKind[], calls: number) {
   const { chosen } = manyCalls(calls, (state) =>
     botMainAction(available, state),
   );
   const counts = countsOf(chosen);
-  return new Map(available.map((kind) => [kind, counts.get(kind) ?? 0]));
+  return (kind: MainActionKind): number => counts.get(kind) ?? 0;
 }
 
 /** What was picked with AlwaysLowest, and then with AlwaysHighest. */
-const lowestThenHighest = (choose) =>
+const lowestThenHighest = <T>(
+  choose: (state: RandomState) => RandomChoice<T>,
+): readonly T[] =>
   [AlwaysLowest, AlwaysHighest].map((state) => choose(state).chosen);
 
-const between = (count, low, high) => count >= low && count <= high;
+const between = (count: number, low: number, high: number) =>
+  count >= low && count <= high;
 
 describe("which main action", () => {
   test("T1 AlwaysLowest picks the ending action, AlwaysHighest the other", () => {
     assert.deepEqual(
-      lowestThenHighest((state) => botMainAction([Ask, End], state)),
+      lowestThenHighest((state: RandomState) =>
+        botMainAction([Ask, End], state),
+      ),
       [End, Ask],
     );
   });
 
   test(`T2 an ending action 1 time in ${BotTurnsPerEndingAction}`, () => {
     const counts = countPicks([Ask, End], 5000);
-    assert.ok(between(counts.get(End), 800, 1200), `${counts.get(End)}`);
-    assert.equal(counts.get(Ask), 5000 - counts.get(End));
+    assert.ok(between(counts(End), 800, 1200), `${counts(End)}`);
+    assert.equal(counts(Ask), 5000 - counts(End));
   });
 
   test("T3 the others share what is left", () => {
     const counts = countPicks([Ask, Tell, End], 5000);
-    assert.ok(between(counts.get(End), 800, 1200), `${counts.get(End)}`);
-    assert.ok(counts.get(Ask) >= 1700 && counts.get(Tell) >= 1700);
+    assert.ok(between(counts(End), 800, 1200), `${counts(End)}`);
+    assert.ok(counts(Ask) >= 1700 && counts(Tell) >= 1700);
   });
 
   test("T4 only an ending action: there is nothing else to pick", () => {
-    assert.equal(countPicks([End], 100).get(End), 100);
+    assert.equal(countPicks([End], 100)(End), 100);
   });
 
   test("T5 none of them can end the match", () => {
     assert.deepEqual(
-      lowestThenHighest((state) => botMainAction([Ask, Tell], state)),
+      lowestThenHighest((state: RandomState) =>
+        botMainAction([Ask, Tell], state),
+      ),
       [Ask, Tell],
     );
   });
@@ -91,9 +109,9 @@ describe("which main action", () => {
 
 describe("which move", () => {
   /** A new real match: its random state is the one the bot uses. */
-  const newMatch = (randomState = AlwaysLowest) =>
+  const newMatch = (randomState: RandomState = AlwaysLowest) =>
     startMatch(3, mainActions, randomState);
-  const asked = (randomState = AlwaysLowest) =>
+  const asked = (randomState: RandomState = AlwaysLowest) =>
     playMain(startMatch(3, [Ask], randomState), P, { kind: Ask, move: "m" });
   const guessed = () => playMain(newMatch(), P, guessOf([5, 7]));
 
@@ -106,14 +124,14 @@ describe("which move", () => {
 
   test("B2 one of the allowed moves, when the bot must reply", () => {
     assert.deepEqual(
-      lowestThenHighest((state) => botMove(asked(state), P)),
+      lowestThenHighest((state: RandomState) => botMove(asked(state), P)),
       ["x", "y"],
     );
   });
 
   test("B3 a Final Answer, or a guess, of any items", () => {
     assert.deepEqual(
-      lowestThenHighest((state) => botMove(newMatch(state), P)),
+      lowestThenHighest((state: RandomState) => botMove(newMatch(state), P)),
       [
         { kind: FinalAnswerAction, move: [1, 2] },
         { kind: GuessAction, move: [10, 1] },
@@ -147,7 +165,7 @@ describe("which move", () => {
 
   test("B7 a bot always does the same in the same match", () => {
     const [first, second] = [5, 5].map((seed) => botMove(newMatch(seed), P));
-    assert.deepEqual(first.chosen, {
+    assert.deepEqual(first?.chosen, {
       kind: FinalAnswerAction,
       move: [10, 9],
     });

@@ -1,20 +1,23 @@
 // Matches of guesses and Final Answers for the in-match cases of guess,
 // final-answer and match.
+import assert from "node:assert/strict";
+
+import { copyOf } from "../../src/shared/copy.ts";
 import { FinalAnswerAction } from "../../src/action/final-answer.ts";
 import { GuessAction } from "../../src/action/guess.ts";
-import { matchWithStatus, startMatch } from "../../src/match/match.js";
+import { matchWithStatus, startMatch } from "../../src/match/match.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
-import { playMainAction, playSubTurnMove } from "../../src/turn/main-turn.js";
+import { playMainAction, playSubTurnMove } from "../../src/turn/main-turn.ts";
 import {
   SequentialMainTurn,
   positionsAfter,
-} from "../../src/turn/sequential-main-turn.js";
-import { positionsToAct, submitMove } from "../../src/turn/turn.js";
+} from "../../src/turn/sequential-main-turn.ts";
+import { positionsToAct, submitMove } from "../../src/turn/turn.ts";
 import { entryAt } from "../../src/shared/entry-at.ts";
 import type { Item, Partition } from "../../src/item/item-collection.ts";
-import type { MatchState } from "../../src/match/match.js";
+import type { MatchState } from "../../src/match/match.ts";
 import type { RandomState } from "../../src/randomness/randomness.ts";
-import type { ChosenAction } from "../../src/turn/main-turn.js";
+import type { ChosenAction } from "../../src/turn/main-turn.ts";
 import { AlwaysLowest } from "./random-states.ts";
 
 export const mainActions = [GuessAction, FinalAnswerAction];
@@ -92,4 +95,15 @@ export function submitAll(
     (current, move) => submit(current, partition, move),
     match,
   );
+}
+
+/** Calls `change` on `match`, checks that `match` did not change, and returns the result. */
+export function unchangedBy(
+  match: MatchState,
+  change: (given: MatchState) => MatchState,
+): MatchState {
+  const before = copyOf(match);
+  const after = change(match);
+  assert.deepEqual(match, before);
+  return after;
 }

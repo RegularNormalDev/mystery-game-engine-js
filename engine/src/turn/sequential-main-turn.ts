@@ -3,21 +3,20 @@
 // resolved at once, and then the next player in turn order who is still in the
 // match must act. It follows the blueprint of turn, and holds no rule about
 // guesses or Final Answers.
-import { playerAt } from "../match/match.js";
+import { playerAt } from "../match/match.ts";
+import { entryAt } from "../shared/entry-at.ts";
 import { PlayerStatus } from "../shared/player-status.ts";
-import { loseMainTurn, playMainAction } from "./main-turn.js";
-
-/** @typedef {import("../match/match.js").MatchState} MatchState */
-/** @typedef {import("../item/item-collection.ts").Partition} Partition */
-/** @typedef {import("./main-turn.js").ChosenAction} ChosenAction */
+import { loseMainTurn, playMainAction } from "./main-turn.ts";
+import type { Partition } from "../item/item-collection.ts";
+import type { MatchState } from "../match/match.ts";
+import type { ChosenAction } from "./main-turn.ts";
+import type { TurnType } from "./turn.ts";
 
 /**
  * "I go, you go". In this turn type no move ever waits, so its last two
  * functions do not use the partition they receive.
- *
- * @type {import("./turn.js").TurnType}
  */
-export const SequentialMainTurn = Object.freeze({
+export const SequentialMainTurn: TurnType = Object.freeze({
   positionsToAct: positionsToActInSequentialMainTurn,
   playMove: playMoveInSequentialMainTurn,
   playOutOfTime: playOutOfTimeInSequentialMainTurn,
@@ -29,11 +28,10 @@ export const SequentialMainTurn = Object.freeze({
  *
  * @example
  * positionsToActInSequentialMainTurn(startMatch(3, mainActions, 5)); // [1]
- *
- * @param {MatchState} match
- * @returns {number[]}
  */
-export function positionsToActInSequentialMainTurn(match) {
+export function positionsToActInSequentialMainTurn(
+  match: MatchState,
+): readonly number[] {
   return [match.currentPosition];
 }
 
@@ -44,18 +42,16 @@ export function positionsToActInSequentialMainTurn(match) {
  * @example
  * playMoveInSequentialMainTurn(match, partition, 1, chosen);
  *
- * @param {MatchState} match Not changed.
- * @param {Partition} partition
- * @param {number} position The current one: submitMove checked it.
- * @param {ChosenAction} chosen
- * @returns {MatchState} A new match.
+ * @param match Not changed.
+ * @param position The current one: submitMove checked it.
+ * @returns A new match.
  */
 export function playMoveInSequentialMainTurn(
-  match,
-  partition,
-  position,
-  chosen,
-) {
+  match: MatchState,
+  partition: Partition,
+  position: number,
+  chosen: ChosenAction,
+): MatchState {
   const positions = positionsAfter(position, match.players.length);
   return playMainAction(match, partition, chosen, positions);
 }
@@ -66,10 +62,12 @@ export function playMoveInSequentialMainTurn(
  * @example
  * playOutOfTimeInSequentialMainTurn(match).playedTurns.at(-1).outcome; // "OutOfTime"
  *
- * @param {MatchState} match Not changed.
- * @returns {MatchState} A new match.
+ * @param match Not changed.
+ * @returns A new match.
  */
-export function playOutOfTimeInSequentialMainTurn(match) {
+export function playOutOfTimeInSequentialMainTurn(
+  match: MatchState,
+): MatchState {
   return loseMainTurn(match);
 }
 
@@ -79,10 +77,10 @@ export function playOutOfTimeInSequentialMainTurn(match) {
  * @example
  * nextTurnInSequentialMainTurn(match).currentPosition; // 2 after position 1
  *
- * @param {MatchState} match Not changed.
- * @returns {MatchState} A new match.
+ * @param match Not changed.
+ * @returns A new match.
  */
-export function nextTurnInSequentialMainTurn(match) {
+export function nextTurnInSequentialMainTurn(match: MatchState): MatchState {
   return advanceTurn(match);
 }
 
@@ -92,18 +90,18 @@ export function nextTurnInSequentialMainTurn(match) {
  * @example
  * advanceTurn(startMatch(3, mainActions, 5)).currentPosition; // 2
  *
- * @param {MatchState} match Not changed. It is not over.
- * @returns {MatchState} A new match.
+ * @param match Not changed. It is not over.
+ * @returns A new match.
  */
-export function advanceTurn(match) {
-  // Always found: a match that is not over has at least 2 active players.
-  const currentPosition = positionsAfter(
+export function advanceTurn(match: MatchState): MatchState {
+  const active = positionsAfter(
     match.currentPosition,
     match.players.length,
-  ).find(
+  ).filter(
     (position) => playerAt(match, position).status === PlayerStatus.Active,
   );
-  return { ...match, currentPosition };
+  // Never empty: a match that is not over has at least 2 active players.
+  return { ...match, currentPosition: entryAt(active, 0) };
 }
 
 /**
@@ -113,12 +111,14 @@ export function advanceTurn(match) {
  * @example
  * positionsAfter(2, 3); // [3, 1, 2]
  *
- * @param {number} position From 1 to the player count.
- * @param {number} playerCount At least 2.
- * @returns {number[]}
+ * @param position From 1 to the player count.
+ * @param playerCount At least 2.
  * @throws {Error} With fewer than 2 players or a position outside them.
  */
-export function positionsAfter(position, playerCount) {
+export function positionsAfter(
+  position: number,
+  playerCount: number,
+): readonly number[] {
   assertPositionOfPlayer(position, playerCount);
   return Array.from(
     { length: playerCount },
@@ -126,11 +126,7 @@ export function positionsAfter(position, playerCount) {
   );
 }
 
-/**
- * @param {number} position
- * @param {number} playerCount
- */
-function assertPositionOfPlayer(position, playerCount) {
+function assertPositionOfPlayer(position: number, playerCount: number): void {
   if (playerCount < 2) {
     throw new Error(
       `at least 2 players are needed: expected a count of 2 or more, got ${playerCount}`,

@@ -49,7 +49,8 @@ test("the package entry exports exactly the public API", () => {
 
 test("engine internals are not reachable through the package", async () => {
   await assert.rejects(
-    import("mystery-game-engine/src/item/item-collection.js"),
+    // @ts-expect-error -- the compiler does not find it either
+    import("mystery-game-engine/src/item/item-collection.ts"),
     {
       code: "ERR_PACKAGE_PATH_NOT_EXPORTED",
     },

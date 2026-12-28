@@ -9,31 +9,39 @@ import { GuessAction } from "../action/guess.ts";
 import { validateSetSizes } from "../item/item-distribution.ts";
 import { hasDuplicate } from "../item/item-collection.ts";
 import { VALID, invalid, isInvalid } from "../shared/verdict.ts";
-import { SequentialMainTurn } from "../turn/sequential-main-turn.js";
-import { createTimeLimits } from "../turn/turn.js";
+import { SequentialMainTurn } from "../turn/sequential-main-turn.ts";
+import { createTimeLimits } from "../turn/turn.ts";
+import type { MainActionKind } from "../action/action.ts";
+import type { SetSizes } from "../item/item-distribution.ts";
+import type { Check } from "../shared/verdict.ts";
+import type { TimeLimits, TurnType } from "../turn/turn.ts";
 
-/** @typedef {import("../action/action.ts").ActionKind} ActionKind */
-/** @typedef {import("../item/item-distribution.ts").SetSizes} SetSizes */
-/** @typedef {import("../shared/verdict.ts").Check} Check */
-/** @typedef {import("../turn/turn.js").TimeLimits} TimeLimits */
-/** @typedef {import("../turn/turn.js").TurnType} TurnType */
-/**
- * @typedef {object} GameSettings
- * @property {string[]} playerIds One for each player of the client, such as a UUID.
- * @property {number} botCount How many bots play too (D99).
- * @property {number[] | null} chosenPositions One for each ID, in the same
- *   order, or null for random positions.
- * @property {number} finalAnswerSetSize
- * @property {number} playerSetSize
- * @property {number | null} globalSize Null: just enough items for every set.
- * @property {ActionKind[]} mainActions What a player can pick.
- * @property {TurnType | null} turnType How the main turns work.
- * @property {TimeLimits} timeLimits
- * @property {number | null} mainTurnLimit How many main turns the game has at
- *   most, or null to play until somebody wins.
- * @property {boolean} showSetsAtEnd Whether the players of the client see all
- *   the sets when the game is over.
- */
+export type GameSettings = {
+  /** One for each player of the client, such as a UUID. */
+  readonly playerIds: readonly string[];
+  /** How many bots play too (D99). */
+  readonly botCount: number;
+  /** One for each ID, in the same order, or null for random positions. */
+  readonly chosenPositions: readonly number[] | null;
+  readonly finalAnswerSetSize: number;
+  readonly playerSetSize: number;
+  /** Null: just enough items for every set. */
+  readonly globalSize: number | null;
+  /** What a player can pick. */
+  readonly mainActions: readonly MainActionKind[];
+  /** How the main turns work. */
+  readonly turnType: TurnType;
+  readonly timeLimits: TimeLimits;
+  /**
+   * How many main turns the game has at most, or null to play until somebody
+   * wins.
+   */
+  readonly mainTurnLimit: number | null;
+  /**
+   * Whether the players of the client see all the sets when the game is over.
+   */
+  readonly showSetsAtEnd: boolean;
+};
 
 /**
  * A whole match with every main action of the Engine, "I go, you go", no
@@ -43,11 +51,8 @@ import { createTimeLimits } from "../turn/turn.js";
  *
  * @example
  * ({ ...completeGame(["a"]), botCount: 3 }); // a whole match against 3 bots
- *
- * @param {string[]} playerIds
- * @returns {GameSettings}
  */
-export function completeGame(playerIds) {
+export function completeGame(playerIds: readonly string[]): GameSettings {
   return {
     playerIds: [...playerIds],
     botCount: 0,
@@ -68,11 +73,8 @@ export function completeGame(playerIds) {
  *
  * @example
  * setSizesOf(completeGame(["a", "b", "c", "d"])).globalSize; // 10
- *
- * @param {GameSettings} settings
- * @returns {SetSizes}
  */
-export function setSizesOf(settings) {
+export function setSizesOf(settings: GameSettings): SetSizes {
   const playerCount = settings.playerIds.length + settings.botCount;
   const { finalAnswerSetSize, playerSetSize } = settings;
   const globalSize =
@@ -87,12 +89,9 @@ export function setSizesOf(settings) {
  *
  * @example
  * validateGameSettings(completeGame(["a"])).reason; // "at least 2 players are needed"
- *
- * @param {GameSettings} settings
- * @returns {Check}
  */
-export function validateGameSettings(settings) {
-  const checks = [
+export function validateGameSettings(settings: GameSettings): Check {
+  const checks: readonly ((settings: GameSettings) => Check)[] = [
     validatePlayers,
     (checked) => validateSetSizes(setSizesOf(checked)),
     validatePositions,
@@ -108,13 +107,8 @@ export function validateGameSettings(settings) {
   return VALID;
 }
 
-/**
- * How many players there are is checked with the sizes.
- *
- * @param {GameSettings} settings
- * @returns {Check}
- */
-function validatePlayers(settings) {
+/** How many players there are is checked with the sizes. */
+function validatePlayers(settings: GameSettings): Check {
   if (settings.playerIds.length === 0) {
     return invalid("at least one player of the client is needed");
   }
@@ -127,13 +121,8 @@ function validatePlayers(settings) {
   return VALID;
 }
 
-/**
- * Null positions are random, so they are always fine.
- *
- * @param {GameSettings} settings
- * @returns {Check}
- */
-function validatePositions(settings) {
+/** Null positions are random, so they are always fine. */
+function validatePositions(settings: GameSettings): Check {
   const positions = settings.chosenPositions;
   if (positions === null) {
     return VALID;
@@ -151,24 +140,16 @@ function validatePositions(settings) {
   return VALID;
 }
 
-/**
- * @param {ActionKind[]} mainActions
- * @returns {Check}
- */
-function validateMainActions(mainActions) {
+function validateMainActions(mainActions: readonly MainActionKind[]): Check {
   if (mainActions.length === 0) {
     return invalid("at least one main action is needed");
   }
   return mainActions.map(validateMainAction).find(isInvalid) ?? VALID;
 }
 
-/**
- * How the turns work, and that the game can end.
- *
- * @param {GameSettings} settings
- * @returns {Check}
- */
-function validateTurns(settings) {
+/** How the turns work, and that the game can end. */
+function validateTurns(settings: GameSettings): Check {
+  // The type asks for one, but a client may not have a compiler.
   if (!settings.turnType) {
     return invalid("a turn type is needed");
   }
@@ -183,11 +164,8 @@ function validateTurns(settings) {
 /**
  * Without a limit of main turns, the game goes on until somebody wins, so a
  * main action must be able to end the match.
- *
- * @param {GameSettings} settings
- * @returns {Check}
  */
-function validateEnd(settings) {
+function validateEnd(settings: GameSettings): Check {
   if (settings.mainTurnLimit === null) {
     const canEnd = settings.mainActions.some((kind) => kind.canEndMatch);
     return canEnd

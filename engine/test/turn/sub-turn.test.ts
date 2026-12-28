@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import type { RandomState } from "../../src/randomness/randomness.ts";
 import { requiredActions, startMainAction } from "../../src/action/action.ts";
 import {
   allowedChainedMoves,
@@ -11,11 +12,12 @@ import {
   playForEliminated,
   randomChainedMove,
   startSubTurn,
-} from "../../src/turn/sub-turn.js";
+} from "../../src/turn/sub-turn.ts";
 import { Ask, InvalidMove } from "../support/made-up-actions.ts";
 import { partitionOf, tenItems } from "../support/partitions.ts";
 import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
 import { copyOf } from "../../src/shared/copy.ts";
+import type { SubTurn } from "../../src/turn/sub-turn.ts";
 
 const P = partitionOf(tenItems, [1, 2], [3, 4], [5, 6], [7, 8], [9, 10]);
 const ask = startMainAction(Ask, 1, false);
@@ -26,16 +28,16 @@ function start(order = [2, 3, 4, 1]) {
 }
 
 /** Each move is played on the sub turn that the one before returned. */
-function play(subTurn, ...moves) {
-  return moves.reduce(
+function play(subTurn: SubTurn, ...moves: readonly unknown[]) {
+  return moves.reduce<SubTurn>(
     (current, move) => playChainedAction(current, P, move),
     subTurn,
   );
 }
 
-const asked = (subTurn) =>
+const asked = (subTurn: SubTurn) =>
   subTurn.required.map((action) => action.actorPosition);
-const movesOf = (subTurn) =>
+const movesOf = (subTurn: SubTurn) =>
   subTurn.moves.map(({ position, move }) => [position, move]);
 
 describe("how it goes", () => {
@@ -112,8 +114,11 @@ describe("a random move", () => {
 
 describe("eliminated players", () => {
   /** The sub turn after the engine's moves; the random state is checked apart. */
-  const forEliminated = (subTurn, eliminated, randomState = AlwaysLowest) =>
-    playForEliminated(subTurn, P, eliminated, randomState).chosen;
+  const forEliminated = (
+    subTurn: SubTurn,
+    eliminated: readonly number[],
+    randomState: RandomState = AlwaysLowest,
+  ) => playForEliminated(subTurn, P, eliminated, randomState).chosen;
 
   test("E1 the engine acts for an eliminated player", () => {
     const subTurn = forEliminated(start(), [2]);
@@ -130,7 +135,7 @@ describe("eliminated players", () => {
   test("E3 the engine acts for every eliminated player", () => {
     const subTurn = forEliminated(start(), [2, 3, 4]);
     assert.equal(isSubTurnOver(subTurn), true);
-    assert.equal(subTurn.moves.length, 3);
+    assert.equal(subTurn?.moves.length, 3);
   });
 
   test("E4 it waits for a player who is still in the match, with the same random state", () => {
@@ -187,7 +192,7 @@ describe("the sub turn passed in stays as it was", () => {
     const before = copyOf(subTurn);
     playForEliminated(subTurn, P, [2], AlwaysLowest);
     assert.deepEqual(subTurn, before);
-    assert.deepEqual(subTurn.moves, []);
+    assert.deepEqual(subTurn?.moves, []);
   });
 });
 
@@ -195,7 +200,7 @@ describe("invalid input", () => {
   test("I1 the error of the chained action propagates, and nothing is kept", () => {
     const subTurn = start();
     assert.throws(() => playChainedAction(subTurn, P, "c"), InvalidMove);
-    assert.deepEqual(subTurn.moves, []);
+    assert.deepEqual(subTurn?.moves, []);
     assert.equal(currentActor(subTurn), 2);
   });
 });

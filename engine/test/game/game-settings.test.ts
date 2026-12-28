@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import type { Cases } from "../support/cases.ts";
 import { FinalAnswerAction } from "../../src/action/final-answer.ts";
 import { GuessAction } from "../../src/action/guess.ts";
 import { GuessingResponseAction } from "../../src/action/guessing-response.ts";
@@ -9,15 +10,17 @@ import {
   completeGame,
   setSizesOf,
   validateGameSettings,
-} from "../../src/game/game-settings.js";
-import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.js";
-import { createTimeLimits } from "../../src/turn/turn.js";
-import { Four, Guess1 } from "../support/games.js";
+} from "../../src/game/game-settings.ts";
+import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.ts";
+import { createTimeLimits } from "../../src/turn/turn.ts";
+import { Four, Guess1 } from "../support/games.ts";
 import { Ask, Dare } from "../support/made-up-actions.ts";
 import { copyOf } from "../../src/shared/copy.ts";
 import { invalidReason } from "../support/verdicts.ts";
+import type { GameSettings } from "../../src/game/game-settings.ts";
 
-const reasonOf = (settings) => invalidReason(validateGameSettings(settings));
+const reasonOf = (settings: GameSettings) =>
+  invalidReason(validateGameSettings(settings));
 const ids = ["a", "b", "c", "d", "e", "f", "g", "h", "i"];
 const sizesOfFour = {
   globalSize: 10,
@@ -71,9 +74,12 @@ describe("the complete game and its sizes", () => {
 });
 
 describe("valid settings", () => {
-  const withBots = (botCount) => ({ ...completeGame(["a"]), botCount });
-  const valid = [
-    ...[2, 3, 4, 5, 6, 7, 8].map((count) => [
+  const withBots = (botCount: number): GameSettings => ({
+    ...completeGame(["a"]),
+    botCount,
+  });
+  const valid: Cases<[name: string, settings: GameSettings]> = [
+    ...[2, 3, 4, 5, 6, 7, 8].map((count): [string, GameSettings] => [
       `V1 completeGame with ${count} IDs`,
       completeGame(ids.slice(0, count)),
     ]),
@@ -98,7 +104,7 @@ describe("valid settings", () => {
       "V8 a player of the client who never gets to act",
       { ...Guess1, mainActions: [FinalAnswerAction], chosenPositions: [2] },
     ],
-    ...[1, 2, 3, 4, 5, 6, 7].map((botCount) => [
+    ...[1, 2, 3, 4, 5, 6, 7].map((botCount): [string, GameSettings] => [
       `V9 1 ID and ${botCount} bots`,
       withBots(botCount),
     ]),
@@ -135,88 +141,96 @@ describe("invalid input", () => {
     playerSetSize: 1,
     globalSize: 5,
   };
-  const invalid = [
-    ["I1 one player", completeGame(["a"]), "at least 2 players are needed"],
-    ["I2 nine players", completeGame(ids), "at most 8 players can play"],
+  const invalid: Cases<[name: string, settings: GameSettings, reason: string]> =
     [
-      "I2 one player and eight bots",
-      { ...completeGame(["a"]), botCount: 8 },
-      "at most 8 players can play",
-    ],
-    ["I3 a repeated ID", completeGame(["a", "b", "a"]), "repeated player ID"],
-    [
-      "I4 sets that do not fit",
-      { ...Four, finalAnswerSetSize: 3, globalSize: 10 },
-      "not enough items for every set",
-    ],
-    ["I4 one item too few", fewItems, "not enough items for every set"],
-    [
-      "I5 no main action",
-      { ...Four, mainActions: [] },
-      "at least one main action is needed",
-    ],
-    [
-      "I6 only guesses and no limit: nobody can end it",
-      { ...Four, mainActions: [GuessAction] },
-      "without a limit of main turns, some main action must be able to end the match",
-    ],
-    [
-      "I7 an incomplete new action",
-      { ...Four, mainActions: [...Four.mainActions, AskWithoutOutcome] },
-      "the main action is incomplete",
-    ],
-    [
-      "I8 a chained action as a main action",
-      { ...Four, mainActions: [...Four.mainActions, GuessingResponseAction] },
-      "only a main action can be picked",
-    ],
-    [
-      "I9 a time limit of 0 for the main turn",
-      { ...Four, timeLimits: createTimeLimits(0, 10) },
-      "a time limit must be more than 0",
-    ],
-    [
-      "I9 a time limit of 0 for a response",
-      { ...Four, timeLimits: createTimeLimits(30, 0) },
-      "a time limit must be more than 0",
-    ],
-    ["I10 no turn type", { ...Four, turnType: null }, "a turn type is needed"],
-    [
-      "I11 only bots",
-      { ...completeGame([]), botCount: 4 },
-      "at least one player of the client is needed",
-    ],
-    [
-      "I12 a negative number of bots",
-      { ...Four, botCount: -1 },
-      "the number of bots must be 0 or more",
-    ],
-    [
-      "I13 a player of the client without a position",
-      { ...Four, chosenPositions: [1, 2, 3] },
-      "each player of the client needs a position",
-    ],
-    [
-      "I14 a repeated position",
-      { ...Four, chosenPositions: [1, 2, 2, 4] },
-      "repeated position",
-    ],
-    [
-      "I15 a position after the last one",
-      { ...Four, chosenPositions: [1, 2, 3, 5] },
-      "a position goes from 1 to the number of players",
-    ],
-    [
-      "I15 a position of 0",
-      { ...Four, chosenPositions: [0, 1, 2, 3] },
-      "a position goes from 1 to the number of players",
-    ],
-    [
-      "I16 no main turn",
-      { ...Guess1, mainTurnLimit: 0 },
-      "a game has at least 1 main turn",
-    ],
-  ];
+      ["I1 one player", completeGame(["a"]), "at least 2 players are needed"],
+      ["I2 nine players", completeGame(ids), "at most 8 players can play"],
+      [
+        "I2 one player and eight bots",
+        { ...completeGame(["a"]), botCount: 8 },
+        "at most 8 players can play",
+      ],
+      ["I3 a repeated ID", completeGame(["a", "b", "a"]), "repeated player ID"],
+      [
+        "I4 sets that do not fit",
+        { ...Four, finalAnswerSetSize: 3, globalSize: 10 },
+        "not enough items for every set",
+      ],
+      ["I4 one item too few", fewItems, "not enough items for every set"],
+      [
+        "I5 no main action",
+        { ...Four, mainActions: [] },
+        "at least one main action is needed",
+      ],
+      [
+        "I6 only guesses and no limit: nobody can end it",
+        { ...Four, mainActions: [GuessAction] },
+        "without a limit of main turns, some main action must be able to end the match",
+      ],
+      [
+        "I7 an incomplete new action",
+        // @ts-expect-error -- a client without a compiler can leave out a function
+        { ...Four, mainActions: [...Four.mainActions, AskWithoutOutcome] },
+        "the main action is incomplete",
+      ],
+      [
+        "I8 a chained action as a main action",
+        // @ts-expect-error -- the types refuse a chained kind, and so must the check
+        { ...Four, mainActions: [...Four.mainActions, GuessingResponseAction] },
+        "only a main action can be picked",
+      ],
+      [
+        "I9 a time limit of 0 for the main turn",
+        { ...Four, timeLimits: createTimeLimits(0, 10) },
+        "a time limit must be more than 0",
+      ],
+      [
+        "I9 a time limit of 0 for a response",
+        { ...Four, timeLimits: createTimeLimits(30, 0) },
+        "a time limit must be more than 0",
+      ],
+      [
+        "I10 no turn type",
+        // @ts-expect-error -- the types ask for one, and so must the check
+        { ...Four, turnType: null },
+        "a turn type is needed",
+      ],
+      [
+        "I11 only bots",
+        { ...completeGame([]), botCount: 4 },
+        "at least one player of the client is needed",
+      ],
+      [
+        "I12 a negative number of bots",
+        { ...Four, botCount: -1 },
+        "the number of bots must be 0 or more",
+      ],
+      [
+        "I13 a player of the client without a position",
+        { ...Four, chosenPositions: [1, 2, 3] },
+        "each player of the client needs a position",
+      ],
+      [
+        "I14 a repeated position",
+        { ...Four, chosenPositions: [1, 2, 2, 4] },
+        "repeated position",
+      ],
+      [
+        "I15 a position after the last one",
+        { ...Four, chosenPositions: [1, 2, 3, 5] },
+        "a position goes from 1 to the number of players",
+      ],
+      [
+        "I15 a position of 0",
+        { ...Four, chosenPositions: [0, 1, 2, 3] },
+        "a position goes from 1 to the number of players",
+      ],
+      [
+        "I16 no main turn",
+        { ...Guess1, mainTurnLimit: 0 },
+        "a game has at least 1 main turn",
+      ],
+    ];
 
   for (const [name, settings, reason] of invalid) {
     test(name, () => {

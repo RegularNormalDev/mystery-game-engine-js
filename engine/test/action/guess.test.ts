@@ -51,7 +51,7 @@ import type { PlayerMove } from "../../src/action/action.ts";
 import type { GuessOutcome } from "../../src/action/guess.ts";
 import type { Response } from "../../src/action/guessing-response.ts";
 import type { Item, Partition } from "../../src/item/item-collection.ts";
-import type { MatchState } from "../../src/match/match.js";
+import type { MatchState } from "../../src/match/match.ts";
 import type { Status } from "../../src/shared/player-status.ts";
 import type { Cases } from "../support/cases.ts";
 

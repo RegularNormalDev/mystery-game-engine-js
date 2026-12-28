@@ -33,7 +33,7 @@ export type GuessOutcome = {
   /** Null when everyone skipped. */
   readonly shownBy: number | null;
   /** Null when everyone skipped. */
-  readonly shownItem: Item | "Hidden" | null;
+  readonly shownItem: Item | typeof Hidden | null;
 };
 
 /**

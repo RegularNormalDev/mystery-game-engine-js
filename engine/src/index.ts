@@ -6,14 +6,14 @@ export {
   completeGame,
   setSizesOf,
   validateGameSettings,
-} from "./game/game-settings.js";
+} from "./game/game-settings.ts";
 export {
   positionOfPlayer,
   sendMove,
   startGameSession,
   viewFor,
-} from "./game/game-session.js";
-export { createTimeLimits } from "./turn/turn.js";
+} from "./game/game-session.ts";
+export { createTimeLimits } from "./turn/turn.ts";
 export { PlayerStatus } from "./shared/player-status.ts";
 export { isInvalid } from "./shared/verdict.ts";
 
@@ -53,8 +53,39 @@ export { buildGlobalItemSet } from "./item/item-distribution.ts";
 
 // Only for testing: the same game, played with many sizes (D107), and the two
 // fixed random states, which a test can give as the seed (D116).
-export { ReportStatus, runScale } from "./scale-run/scale-run.js";
+export { ReportStatus, runScale } from "./scale-run/scale-run.ts";
 export { AlwaysHighest, AlwaysLowest } from "./randomness/randomness.ts";
 
 // The seed a client gives startGameSession, checked before the game starts.
 export { validateSeed } from "./randomness/randomness.ts";
+
+// The types a client needs to name.
+export type {
+  Action,
+  ActionKind,
+  ChainedActionKind,
+  MainActionKind,
+} from "./action/action.ts";
+export type { Correctness, Outcome } from "./action/final-answer.ts";
+export type { GuessOutcome } from "./action/guess.ts";
+export type { Response } from "./action/guessing-response.ts";
+export type { GameSession, SessionView } from "./game/game-session.ts";
+export type { GameSettings } from "./game/game-settings.ts";
+export type { Item, ItemSubset, Partition } from "./item/item-collection.ts";
+export type { SetSizes } from "./item/item-distribution.ts";
+export type {
+  PlayedTurn,
+  Player,
+  PlayerView,
+  SubTurnView,
+} from "./match/match.ts";
+export type { RandomState } from "./randomness/randomness.ts";
+export type {
+  ClientMoveFor,
+  GameReport,
+  SizesToTry,
+} from "./scale-run/scale-run.ts";
+export type { Status } from "./shared/player-status.ts";
+export type { Check, Invalid } from "./shared/verdict.ts";
+export type { ChosenAction } from "./turn/main-turn.ts";
+export type { TimeLimits, TurnType } from "./turn/turn.ts";

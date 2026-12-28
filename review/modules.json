@@ -90,7 +90,7 @@
     {
       "name": "match",
       "spec": "prototype/deliverable4/interaction5/match/match-pseudocode.md",
-      "engineTests": ["engine/test/match/match.test.js"],
+      "engineTests": ["engine/test/match/match.test.ts"],
       "clientEvidence": ["client/test/e2e/match.spec.js"],
       "clientUnreachable": {
         "O1": "positions under the fixed random states, and their statistics",
@@ -125,7 +125,7 @@
     {
       "name": "turn",
       "spec": "prototype/deliverable4/interaction5/turn/turn-pseudocode.md",
-      "engineTests": ["engine/test/turn/turn.test.js"],
+      "engineTests": ["engine/test/turn/turn.test.ts"],
       "clientEvidence": ["client/test/e2e/turn.spec.js"],
       "clientUnreachable": {
         "T1": "a made-up turn type: the client plays the sequential main turn only",
@@ -154,7 +154,7 @@
     {
       "name": "main-turn",
       "spec": "prototype/deliverable4/interaction5/turn/main-turn-pseudocode.md",
-      "engineTests": ["engine/test/turn/main-turn.test.js"],
+      "engineTests": ["engine/test/turn/main-turn.test.ts"],
       "clientEvidence": [],
       "clientUnreachable": {
         "M1": "every case uses a made-up action (Declare, Ask, Dare); the guess evidence shows the same rules with a real one",
@@ -194,7 +194,7 @@
     {
       "name": "sequential-main-turn",
       "spec": "prototype/deliverable4/interaction5/turn/sequential-main-turn-pseudocode.md",
-      "engineTests": ["engine/test/turn/sequential-main-turn.test.js"],
+      "engineTests": ["engine/test/turn/sequential-main-turn.test.ts"],
       "clientEvidence": ["client/test/e2e/sequential-main-turn.spec.js"],
       "clientUnreachable": {
         "M12": "they need the bots to move at a given moment, which a seed does not choose",
@@ -224,7 +224,7 @@
     {
       "name": "sub-turn",
       "spec": "prototype/deliverable4/interaction5/turn/sub-turn-pseudocode.md",
-      "engineTests": ["engine/test/turn/sub-turn.test.js"],
+      "engineTests": ["engine/test/turn/sub-turn.test.ts"],
       "clientEvidence": [],
       "clientUnreachable": {
         "G1": "every case uses a made-up action (Ask); the guess evidence shows the same rules with a real one",
@@ -257,7 +257,7 @@
     {
       "name": "game-settings",
       "spec": "prototype/deliverable4/interaction5/game/game-settings-pseudocode.md",
-      "engineTests": ["engine/test/game/game-settings.test.js"],
+      "engineTests": ["engine/test/game/game-settings.test.ts"],
       "clientEvidence": ["client/test/e2e/game-settings.spec.js"],
       "clientUnreachable": {
         "C1": "the client always gives a Global Item Set size, so the engine never works it out",
@@ -288,9 +288,9 @@
       "name": "game-session",
       "spec": "prototype/deliverable4/interaction5/game/game-session-pseudocode.md",
       "engineTests": [
-        "engine/test/game/game-session.test.js",
-        "engine/test/game/game-session-bots.test.js",
-        "engine/test/game/game-session-copies.test.js"
+        "engine/test/game/game-session.test.ts",
+        "engine/test/game/game-session-bots.test.ts",
+        "engine/test/game/game-session-copies.test.ts"
       ],
       "clientEvidence": ["client/test/e2e/game-session.spec.js"],
       "clientUnreachable": {
@@ -343,13 +343,13 @@
     {
       "name": "bot",
       "spec": "prototype/deliverable4/interaction5/bot/bot-pseudocode.md",
-      "engineTests": ["engine/test/bot/bot.test.js"],
+      "engineTests": ["engine/test/bot/bot.test.ts"],
       "clientEvidence": []
     },
     {
       "name": "scale-run",
       "spec": "prototype/deliverable4/interaction5/scale-run/scale-run-pseudocode.md",
-      "engineTests": ["engine/test/scale-run/scale-run.test.js"],
+      "engineTests": ["engine/test/scale-run/scale-run.test.ts"],
       "clientEvidence": []
     }
   ],
@@ -362,7 +362,7 @@
     "prototype": "prototype/deliverable4/interaction5"
   },
   "drift": {
-    "index": "engine/src/index.js",
+    "index": "engine/src/index.ts",
     "folders": ["engine/src"]
   }
 }

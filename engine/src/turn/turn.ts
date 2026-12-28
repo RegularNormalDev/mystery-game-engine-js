@@ -5,33 +5,46 @@
 // them, so this file runs it. Whoever keeps a match only uses positionsToAct,
 // submitMove, runOutOfTime and currentTimeLimit.
 import { InvalidMove } from "../action/action.ts";
-import { isMatchOver } from "../match/match.js";
-import { playSubTurnMove } from "./main-turn.js";
-import { currentActor, randomChainedMove } from "./sub-turn.js";
+import { isMatchOver } from "../match/match.ts";
+import { playSubTurnMove } from "./main-turn.ts";
+import { currentActor, randomChainedMove } from "./sub-turn.ts";
+import type { Partition } from "../item/item-collection.ts";
+import type { MatchState } from "../match/match.ts";
 
-/** @typedef {import("../match/match.js").MatchState} MatchState */
-/** @typedef {import("../item/item-collection.ts").Partition} Partition */
 /**
- * Four functions about the main turns. Each turn type gives its own.
- *
- * @typedef {object} TurnType
- * @property {(match: MatchState) => number[]} positionsToAct Who must act now.
- * @property {(match: MatchState, partition: Partition, position: number, move: unknown) => MatchState} playMove
- *   The new match, after this move.
- * @property {(match: MatchState, partition: Partition) => MatchState} playOutOfTime
- *   The new match, after the time ran out for whoever must act.
- * @property {(match: MatchState, partition: Partition) => MatchState} nextTurn
- *   The new match, with whoever must act next. The same match while the main
- *   turn waits for someone.
+ * Four functions about the main turns. Each turn type gives its own. They are
+ * methods, not function properties, so that a turn type can say which move it
+ * expects, and which extra fields its match has.
  */
+export type TurnType = {
+  /** Who must act now. */
+  positionsToAct(match: MatchState): readonly number[];
+  /** The new match, after this move. */
+  playMove(
+    match: MatchState,
+    partition: Partition,
+    position: number,
+    move: unknown,
+  ): MatchState;
+  /** The new match, after the time ran out for whoever must act. */
+  playOutOfTime(match: MatchState, partition: Partition): MatchState;
+  /**
+   * The new match, with whoever must act next. The same match while the main
+   * turn waits for someone.
+   */
+  nextTurn(match: MatchState, partition: Partition): MatchState;
+};
+
 /**
  * Optional limits, in whatever unit the keeper of the match measures. The
  * rules have no clock (D71).
- *
- * @typedef {object} TimeLimits
- * @property {number | null} mainTurn Null: no time limit.
- * @property {number | null} response Null: no time limit.
  */
+export type TimeLimits = {
+  /** Null: no time limit. */
+  readonly mainTurn: number | null;
+  /** Null: no time limit. */
+  readonly response: number | null;
+};
 
 /** A move from a player who does not have to act now. It changes nothing. */
 export class InvalidActor extends InvalidMove {
@@ -39,11 +52,9 @@ export class InvalidActor extends InvalidMove {
    * @example
    * new InvalidActor("this player does not have to act now", 4, [1]);
    *
-   * @param {string} reason
-   * @param {number} position
-   * @param {number[]} positions Who must act now.
+   * @param positions Who must act now.
    */
-  constructor(reason, position, positions) {
+  constructor(reason: string, position: number, positions: readonly number[]) {
     super(
       reason,
       `${reason}: expected one of ${JSON.stringify(positions)}, got position ${position}`,
@@ -59,11 +70,12 @@ export class InvalidActor extends InvalidMove {
  * @example
  * positionsToAct(SequentialMainTurn, match); // [1]
  *
- * @param {TurnType} turnType
- * @param {MatchState} match
- * @returns {number[]} Empty only when the match is over.
+ * @returns Empty only when the match is over.
  */
-export function positionsToAct(turnType, match) {
+export function positionsToAct(
+  turnType: TurnType,
+  match: MatchState,
+): readonly number[] {
   if (isMatchOver(match)) {
     return [];
   }
@@ -80,17 +92,20 @@ export function positionsToAct(turnType, match) {
  * @example
  * match = submitMove(SequentialMainTurn, match, partition, 1, chosen);
  *
- * @param {TurnType} turnType
- * @param {MatchState} match Not changed.
- * @param {Partition} partition
- * @param {number} position Who submits the move.
- * @param {unknown} move
- * @returns {MatchState} A new match.
+ * @param match Not changed.
+ * @param position Who submits the move.
+ * @returns A new match.
  * @throws {InvalidActor} When this player does not have to act now.
  * @throws {Error} The error of the move's own module for a move it does not
  *   allow. Then there is no new match, and the player is still on the list.
  */
-export function submitMove(turnType, match, partition, position, move) {
+export function submitMove(
+  turnType: TurnType,
+  match: MatchState,
+  partition: Partition,
+  position: number,
+  move: unknown,
+): MatchState {
   assertActor(turnType, match, position);
   const afterMove =
     match.subTurn === null
@@ -106,13 +121,15 @@ export function submitMove(turnType, match, partition, position, move) {
  * @example
  * match = runOutOfTime(SequentialMainTurn, match, partition);
  *
- * @param {TurnType} turnType
- * @param {MatchState} match Not changed. Somebody must act in it.
- * @param {Partition} partition
- * @returns {MatchState} A new match.
+ * @param match Not changed. Somebody must act in it.
+ * @returns A new match.
  * @throws {Error} When nobody must act, so no time was running.
  */
-export function runOutOfTime(turnType, match, partition) {
+export function runOutOfTime(
+  turnType: TurnType,
+  match: MatchState,
+  partition: Partition,
+): MatchState {
   assertSomebodyMustAct(turnType, match);
   if (match.subTurn === null) {
     const afterTime = turnType.playOutOfTime(match, partition);
@@ -132,11 +149,13 @@ export function runOutOfTime(turnType, match, partition) {
  * @example
  * createTimeLimits(30); // { mainTurn: 30, response: 30 }
  *
- * @param {number | null} [mainTurn] Null or left out: no time limit.
- * @param {number | null} [response] Left out: the limit of the main turn.
- * @returns {TimeLimits}
+ * @param mainTurn Null or left out: no time limit.
+ * @param response Left out: the limit of the main turn.
  */
-export function createTimeLimits(mainTurn = null, response = mainTurn) {
+export function createTimeLimits(
+  mainTurn: number | null = null,
+  response: number | null = mainTurn,
+): TimeLimits {
   return { mainTurn, response };
 }
 
@@ -147,11 +166,12 @@ export function createTimeLimits(mainTurn = null, response = mainTurn) {
  * @example
  * currentTimeLimit(match, createTimeLimits(30, 10)); // 30 with no sub turn
  *
- * @param {MatchState} match
- * @param {TimeLimits} timeLimits
- * @returns {number | null} Null: no time limit.
+ * @returns Null: no time limit.
  */
-export function currentTimeLimit(match, timeLimits) {
+export function currentTimeLimit(
+  match: MatchState,
+  timeLimits: TimeLimits,
+): number | null {
   if (match.subTurn === null) {
     return timeLimits.mainTurn;
   }
@@ -161,24 +181,19 @@ export function currentTimeLimit(match, timeLimits) {
 /**
  * After a move, or after the time ran out: nobody is next when the match is
  * over, and the main turn waits while a sub turn is open.
- *
- * @param {TurnType} turnType
- * @param {MatchState} match
- * @param {Partition} partition
- * @returns {MatchState}
  */
-function continueMatch(turnType, match, partition) {
+function continueMatch(
+  turnType: TurnType,
+  match: MatchState,
+  partition: Partition,
+): MatchState {
   if (isMatchOver(match) || match.subTurn !== null) {
     return match;
   }
   return turnType.nextTurn(match, partition);
 }
 
-/**
- * @param {TurnType} turnType
- * @param {MatchState} match
- */
-function assertSomebodyMustAct(turnType, match) {
+function assertSomebodyMustAct(turnType: TurnType, match: MatchState): void {
   if (positionsToAct(turnType, match).length > 0) {
     return;
   }
@@ -187,13 +202,12 @@ function assertSomebodyMustAct(turnType, match) {
   );
 }
 
-/**
- * @param {TurnType} turnType
- * @param {MatchState} match
- * @param {number} position
- * @throws {InvalidActor} When this player does not have to act now.
- */
-function assertActor(turnType, match, position) {
+/** @throws {InvalidActor} When this player does not have to act now. */
+function assertActor(
+  turnType: TurnType,
+  match: MatchState,
+  position: number,
+): void {
   const positions = positionsToAct(turnType, match);
   if (positions.includes(position)) {
     return;

@@ -1,19 +1,24 @@
 // Cases S, M, V, T and I: prototype/deliverable4/interaction5/game/game-session
-// The cases of games with bots (G and B) are in game-session-bots.test.js.
+// The cases of games with bots (G and B) are in game-session-bots.test.ts.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import { changeable, changeableRecord } from "../support/changeable.ts";
+import { entryAt } from "../../src/shared/entry-at.ts";
+import { isInvalid } from "../../src/shared/verdict.ts";
+import { guessOutcomeOf } from "../support/outcomes.ts";
 import {
   positionOfPlayer,
   sendMove,
   startGameSession,
-} from "../../src/game/game-session.js";
-import { completeGame } from "../../src/game/game-settings.js";
+  viewFor,
+} from "../../src/game/game-session.ts";
+import { completeGame } from "../../src/game/game-settings.ts";
 import { Hidden } from "../../src/shared/hidden.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
-import { createTimeLimits } from "../../src/turn/turn.js";
-import { Guess1 } from "../support/games.js";
-import { Ask } from "../support/made-up-actions.ts";
+import { createTimeLimits } from "../../src/turn/turn.ts";
+import { Guess1 } from "../support/games.ts";
+import { Ask, Reply } from "../support/made-up-actions.ts";
 import { show, skip } from "../support/player-sets.ts";
 import { AlwaysHighest } from "../support/random-states.ts";
 import {
@@ -27,18 +32,19 @@ import {
   statusesIn,
   threePlayers,
   viewOf,
-} from "../support/sessions.js";
+} from "../support/sessions.ts";
 import { copyOf } from "../../src/shared/copy.ts";
 import { invalidReason } from "../support/verdicts.ts";
+import type { GameSession } from "../../src/game/game-session.ts";
 
 const { Active, Eliminated, Winner } = PlayerStatus;
 const timed = { ...threePlayers, timeLimits: createTimeLimits(30, 10) };
 
 /** The items of the Final Answer Set, and then of each Player Set. */
-const setsOf = (session) =>
+const setsOf = (session: GameSession) =>
   session.partition.subsets.map((subset) => subset.items);
 /** The positions of a, b and c. */
-const positionsOf = (session) =>
+const positionsOf = (session: GameSession) =>
   ["a", "b", "c"].map((id) => positionOfPlayer(session, id));
 
 describe("starting", () => {
@@ -108,7 +114,7 @@ describe("starting", () => {
   });
 
   test("S6 the seed 5 gives the same session in every language", () => {
-    const [first, second] = [5, 5].map((seed) => start(threePlayers, seed));
+    const [first, second] = [start(threePlayers, 5), start(threePlayers, 5)];
     assert.deepEqual(setsOf(first), [
       [6, 5],
       [2, 4],
@@ -135,7 +141,7 @@ describe("moves", () => {
   test("M1 a valid move gives back the new view of its player", () => {
     const [view] = play(start(), ["a", guess([7, 9])]);
     assert.equal(view.player.position, 1);
-    assert.deepEqual(view.player.subTurn.mainMove, [7, 9]);
+    assert.deepEqual(view.player.subTurn?.mainMove, [7, 9]);
     assert.deepEqual(view.positionsToAct, [2]);
   });
 
@@ -149,7 +155,7 @@ describe("moves", () => {
     );
     assert.deepEqual(skipped.positionsToAct, [3]);
     assert.equal(shown.player.subTurn, null);
-    assert.equal(lastTurn(shown).outcome.shownItem, 7);
+    assert.equal(guessOutcomeOf(lastTurn(shown)).shownItem, 7);
     assert.deepEqual(shown.positionsToAct, [2]);
   });
 
@@ -190,7 +196,7 @@ describe("moves", () => {
 
   // A client need not freeze its kind: the session keeps it as it is.
   test("a made-up main action that is not frozen works too", () => {
-    const Open = { ...Ask, requires: { ...Ask.requires } };
+    const Open = { ...Ask, requires: { ...Reply } };
     const settings = {
       ...threePlayers,
       mainActions: [...threePlayers.mainActions, Open],
@@ -209,10 +215,11 @@ describe("moves that use up no random number", () => {
   test("M6 invalid moves do not change what the bots do", () => {
     const settings = { ...completeGame(["a"]), globalSize: 10, botCount: 2 };
     const [plain, tried] = [start(settings, 5), start(settings, 5)];
-    play(tried, ["a", guess([])], ["a", guess([3, 99])]);
+    for (const refusedGuess of [guess([]), guess([3, 99])]) {
+      assert.ok(isInvalid(sendMove(tried, "a", refusedGuess, START)));
+    }
     const [plainView] = play(plain, ["a", guess([1, 2])]);
     const [triedView] = play(tried, ["a", guess([1, 2])]);
-    assert.notEqual(plainView.status, "Invalid");
     assert.deepEqual(triedView, plainView);
   });
 });
@@ -226,8 +233,8 @@ describe("views", () => {
 
   test("V1 a responder sees what to respond to, and what is allowed", () => {
     const view = viewOf(guessed(), "b");
-    assert.deepEqual(view.player.subTurn.mainMove, [7, 9]);
-    assert.equal(view.player.subTurn.mainAction.actorPosition, 1);
+    assert.deepEqual(view.player.subTurn?.mainMove, [7, 9]);
+    assert.equal(view.player.subTurn?.mainAction.actorPosition, 1);
     assert.deepEqual(view.positionsToAct, [2]);
     assert.deepEqual(view.player.allowedMoves, [skip]);
   });
@@ -236,7 +243,7 @@ describe("views", () => {
     const session = guessed();
     play(session, ["b", skip]);
     const view = viewOf(session, "c");
-    assert.deepEqual(view.player.subTurn.actedPositions, [2]);
+    assert.deepEqual(view.player.subTurn?.actedPositions, [2]);
     assert.deepEqual(view.positionsToAct, [3]);
     // 3 holds 7, so Skip is not among their allowed moves either.
     assert.equal(JSON.stringify(view).includes('"Skip"'), false);
@@ -247,7 +254,7 @@ describe("views", () => {
     play(session, ["b", skip], ["c", show(7)]);
     const views = ["a", "b", "c"].map((id) => viewOf(session, id));
     assert.deepEqual(
-      views.map((view) => lastTurn(view).outcome.shownItem),
+      views.map((view) => guessOutcomeOf(lastTurn(view)).shownItem),
       [7, Hidden, 7],
     );
     assert.ok(views.every((view) => view.partition === Hidden));
@@ -257,13 +264,15 @@ describe("views", () => {
     for (const session of [start(), guessed()]) {
       const before = copyOf(session.match);
       const view = viewOf(session, "b");
-      view.player.players[0].status = Winner;
-      view.player.playerSet.push(1);
-      view.positionsToAct.push(3);
+      changeableRecord(entryAt(view.player.players, 0)).status = Winner;
+      changeable(view.player.playerSet).push(1);
+      changeable(view.positionsToAct).push(3);
       if (view.player.subTurn !== null) {
+        assert.ok(Array.isArray(view.player.subTurn.mainMove));
         view.player.subTurn.mainMove.push(1);
-        view.player.subTurn.mainAction.actorPosition = 3;
-        view.player.allowedMoves.push(show(1));
+        changeableRecord(view.player.subTurn.mainAction).actorPosition = 3;
+        assert.ok(view.player.allowedMoves !== null);
+        changeable(view.player.allowedMoves).push(show(1));
       }
       assert.deepEqual(session.match, before);
     }
@@ -294,9 +303,9 @@ describe("views", () => {
       chosenPositions: [1, 2, 3],
     };
     const seed = 123456789;
-    const [fresh, responding, over] = [1, 2, 3].map(() =>
-      start(settings, seed),
-    );
+    const fresh = start(settings, seed);
+    const responding = start(settings, seed);
+    const over = start(settings, seed);
     play(responding, ["a", guess([7, 9])]);
     play(over, ["a", answer(setsOf(over)[0])]);
     assert.equal(viewOf(over, "a").isGameOver, true);
@@ -336,7 +345,7 @@ describe("time limits", () => {
 
   test("T3 a move that arrives too late is refused", () => {
     const session = start(timed);
-    const [result] = play(session, ["a", guess([7, 9]), 135]);
+    const result = sendMove(session, "a", guess([7, 9]), 135);
     assert.deepEqual(result, {
       status: "Invalid",
       reason: "this player does not have to act now",
@@ -348,8 +357,8 @@ describe("time limits", () => {
 
   test("T4 an invalid move does not start the time again", () => {
     const session = start(timed);
-    const [result] = play(session, ["a", guess([]), 110]);
-    assert.equal(result.status, "Invalid");
+    const result = sendMove(session, "a", guess([]), 110);
+    assert.equal(isInvalid(result), true);
     assert.equal(viewOf(session, "a", 111).timeEndsAt, 130);
   });
 
@@ -370,8 +379,8 @@ describe("time limits", () => {
     const session = start(timed);
     play(session, ["a", guess([5, 9])]);
     const view = viewOf(session, "a", 110);
-    assert.equal(lastTurn(view).outcome.shownBy, 2);
-    assert.equal(lastTurn(view).outcome.shownItem, 5);
+    assert.equal(guessOutcomeOf(lastTurn(view)).shownBy, 2);
+    assert.equal(guessOutcomeOf(lastTurn(view)).shownItem, 5);
     assert.deepEqual(view.positionsToAct, [2]);
     assert.equal(view.timeEndsAt, 140);
   });
@@ -391,13 +400,13 @@ describe("time limits", () => {
 
 describe("invalid input", () => {
   /** Calls `send`, checks that the match did not change, and returns its result. */
-  function refused(session, send) {
+  function refused<T>(session: GameSession, send: () => T): T {
     const before = copyOf(session.match);
-    const result = send(session);
+    const result = send();
     assert.deepEqual(session.match, before);
     return result;
   }
-  const reasonOf = (session, playerId, move) =>
+  const reasonOf = (session: GameSession, playerId: string, move: unknown) =>
     invalidReason(
       refused(session, () => sendMove(session, playerId, move, START)),
     );
@@ -423,8 +432,8 @@ describe("invalid input", () => {
       "item is not in the global item set",
     );
     assert.equal(
-      sendMove(session, "a", guess([7, 9]), START).status,
-      undefined,
+      isInvalid(sendMove(session, "a", guess([7, 9]), START)),
+      false,
     );
   });
 
@@ -441,7 +450,7 @@ describe("invalid input", () => {
     const session = start();
     const reason = "this player is not in the game";
     assert.equal(reasonOf(session, "z", guess([7, 9])), reason);
-    assert.equal(invalidReason(viewOf(session, "z")), reason);
+    assert.equal(invalidReason(viewFor(session, "z", START)), reason);
   });
 
   test("I6 no move once the game is over", () => {
