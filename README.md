@@ -24,34 +24,15 @@ npm test
 
 ## Quality checks
 
-Every commit runs prettier and ESLint on the staged files, the type check, jscpd for duplicated code, and the unit tests of the engine and the client. Every push also runs the Playwright end-to-end tests. Run the commit checks by hand with `npm run check` at the root.
+Every commit runs prettier and ESLint on the staged files, the type check, jscpd for duplicated code, and the unit tests. Run them by hand with `npm run check` at the root.
 
 ## Continuous integration
 
-GitHub Actions runs the same checks on every pull request and on pushes to `develop` and `main`: formatting, lint, duplication, unit tests with line coverage, and the Playwright end-to-end tests. One comment on the pull request shows the result of each check and suite, any failed tests, and the **evidence** of `final-answer`, `guessing-response`, `guess`, `item-collection`, `game-settings`, `game-session`, `match` and the turns, in that order, the actions first: every case of those modules that a client can reach, run through the client's `judge`, `respond` and `partition` commands in the browser terminal, or as games of `play-final-answer`, `play-guess` and `play-match`. A story test shows several cases in one game, and each section ends with the cases no client can reach. The screenshots and game outputs are in the `playwright-html-report` artifact of the run.
+GitHub Actions runs the same checks on every pull request and on pushes to `develop` and `main`: formatting, types, lint, duplication, and unit tests with line coverage. One comment on the pull request shows the result of each check and suite, and any failed tests.
 
 ## Client
 
-A command line client in `client/` uses the engine as a Node library (`mystery-game-engine`).
-
-```sh
-cd client
-npm install
-npm start                        # the arrow-key menu on a terminal, else the interactive shell
-node bin/mystery.ts play-final-answer --seed 7
-node bin/mystery.ts play-guessing-response --seed 7
-npm run web                      # the same CLI in a browser terminal, http://localhost:4173
-```
-
-Tests:
-
-```sh
-npm test                         # unit tests
-npx playwright install chromium  # once
-npm run test:e2e                 # the CLI and the browser terminal, with Playwright
-```
-
-Claude Code can also test the client through the Playwright MCP server defined in `.mcp.json`; the procedure is in `client/CLAUDE.md`.
+[`mystery-game-client-demo-js`](https://github.com/RegularNormalDev/mystery-game-client-demo-js) is a command line client and browser terminal that uses the engine as a Node library. It also shows, with end-to-end tests, the prototype cases a client can reach.
 
 ## The `prototype/` folder
 

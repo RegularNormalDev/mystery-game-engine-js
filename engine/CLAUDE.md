@@ -57,7 +57,7 @@ Code that several modules need lives in a small file named after its domain conc
 
 The engine is a Node library named `mystery-game-engine`. Its only entry is `src/index.ts`, set in the `exports` field of `package.json`, so clients cannot import internal files.
 
-- Clients (such as `client/`) import from `"mystery-game-engine"` only.
+- Clients (such as `mystery-game-client-demo-js`) import from `"mystery-game-engine"` only.
 - `src/index.ts` re-exports only what a client uses. The door is `game-settings` and `game-session` (D86): `completeGame`, `setSizesOf`, `validateGameSettings`, `startGameSession`, `sendMove`, `viewFor` and `positionOfPlayer`, with `createTimeLimits` for the time block. `validateSeed` (from `randomness`) checks a seed before the game starts, as `validateGameSettings` checks the settings. The match, the turns, the sub turn and the bot are internal: a client plays only through a session.
 - A client builds moves and reads views with the action kinds (`FinalAnswerAction`, `GuessAction`), `ResponseType`, `Hidden`, `PlayerStatus` and `FinalAnswerOutcome`. To add its own main action it has `ActionOrigin`, `InvalidMove` and `validateMainAction`.
 - The evidence commands of the client call the rules of one action without a game: `evaluateFinalAnswer`, `outcomeOfFinalAnswer`, `InvalidFinalAnswer`, `matchingItems`, `allowedResponses`, `acceptResponse`, `InvalidResponse`, and the item sets (`buildGlobalItemSet`, `createSubset`, `partitionItemSet`, `findSubset`, `SubsetKind`).

@@ -270,6 +270,7 @@ describe("buildReport", () => {
     assert.ok(evidence);
     const report = buildReport(withoutEvidence);
     assert.ok(!report.includes("evidence (client side)"));
+    assert.ok(!report.includes("Playwright"));
     assert.match(
       report,
       /^<!-- ci-report -->\n\n## ✅ CI passed\n\n### Code quality/,

@@ -150,7 +150,7 @@ Things to know:
 - Any thrown `Error` is a bug: a broken precondition, or a mistake in the code of an action.
 - `runScale(settings, sizesToTry, clientMoveFor, seed)` is for testing: it plays the same game once for each combination of sizes, and its reports hold every set.
 
-`client/` in this repository is a complete command line client.
+[`mystery-game-client-demo-js`](https://github.com/RegularNormalDev/mystery-game-client-demo-js) is a complete command line client.
 
 ## Tests
 
