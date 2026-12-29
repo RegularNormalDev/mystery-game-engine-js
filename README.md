@@ -1,6 +1,6 @@
 # mystery-game-js
 
-JavaScript implementation of the [Engine Game Prototype](https://github.com/RegularNormalDev/engine-game-vibe-pseudocoding), which describes the game as language-agnostic pseudocode.
+TypeScript implementation of the [Engine Game Prototype](https://github.com/RegularNormalDev/engine-game-vibe-pseudocoding), which describes the game as language-agnostic pseudocode.
 
 The game lives in `engine/` and is built one prototype interaction at a time. It covers deliveries 1 to 3 and delivery 4 up to interaction 5: `action` (`action`, `final-answer`, `guess`, `guessing-response`), `item` (`item-collection`, `item-distribution`), `turn` (`turn`, `main-turn`, `sequential-main-turn`, `sub-turn`), `match`, `game` (`game-settings`, `game-session`), `randomness`, `bot` and `scale-run`. The configs of earlier deliveries (`isolated-config`, `connected-config`) and `turn-flow` were replaced by `game-session` and the match.
 
@@ -13,7 +13,7 @@ There are three flows, and whole matches that join them:
 
 ## Tests
 
-Node 22 or later.
+Node 22.18 or later.
 
 ```sh
 npm install          # at the root: lint, duplication and formatting tools, and git hooks
@@ -24,7 +24,7 @@ npm test
 
 ## Quality checks
 
-Every commit runs prettier and ESLint on the staged files, jscpd for duplicated code, and the unit tests of the engine and the client. Every push also runs the Playwright end-to-end tests. Run the commit checks by hand with `npm run check` at the root.
+Every commit runs prettier and ESLint on the staged files, the type check, jscpd for duplicated code, and the unit tests of the engine and the client. Every push also runs the Playwright end-to-end tests. Run the commit checks by hand with `npm run check` at the root.
 
 ## Continuous integration
 

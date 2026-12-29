@@ -357,7 +357,7 @@
     "file": "prototype/vocabulary.md",
     "scan": {
       "folders": ["engine/src", "client/src", "client/web"],
-      "extensions": [".js", ".ts", ".json", ".html"]
+      "extensions": [".ts", ".json", ".html"]
     },
     "prototype": "prototype/deliverable4/interaction5"
   },

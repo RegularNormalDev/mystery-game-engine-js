@@ -8,7 +8,7 @@
     "client/test",
     "scripts"
   ],
-  "format": ["javascript", "typescript"],
+  "format": ["typescript"],
   "ignore": ["**/node_modules/**"],
   "minTokens": 50,
   "minLines": 5,

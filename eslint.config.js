@@ -7,11 +7,8 @@ import sonarjs from "eslint-plugin-sonarjs";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
-const SOURCE_FILES = [
-  "engine/src/**/*.{js,ts}",
-  "client/{src,bin,web}/**/*.{js,ts}",
-];
-const TEST_FILES = ["**/test/**/*.{js,ts}", "client/playwright.config.{js,ts}"];
+const SOURCE_FILES = ["engine/src/**/*.ts", "client/{src,bin,web}/**/*.ts"];
+const TEST_FILES = ["**/test/**/*.ts", "client/playwright.config.ts"];
 const TYPESCRIPT_FILES = ["**/*.ts"];
 
 export default [
@@ -85,24 +82,14 @@ export default [
     },
   },
   {
-    // In JavaScript the types are in JSDoc.
-    files: SOURCE_FILES,
-    ignores: TYPESCRIPT_FILES,
-    rules: {
-      "jsdoc/require-param": "error",
-      "jsdoc/require-returns": ["error", { checkGetters: false }],
-      "jsdoc/no-undefined-types": "error",
-    },
-  },
-  {
-    // In TypeScript the types are in the code, never in JSDoc too.
+    // The types are in the code, never in JSDoc too.
     files: TYPESCRIPT_FILES,
     plugins: { jsdoc },
     rules: { "jsdoc/no-types": "error" },
   },
   {
     // The web server's only output is its structured JSON log.
-    files: ["client/web/server.{js,ts}"],
+    files: ["client/web/server.ts"],
     rules: { "no-console": ["error", { allow: ["log"] }] },
   },
   {

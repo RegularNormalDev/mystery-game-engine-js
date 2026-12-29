@@ -55,7 +55,7 @@ function vocabularyNames(
 
 /**
  * @example
- * findBannedWords(parseVocabulary(text), [{ path: "a.js", text: "const deck;" }], [])[0].phrase; // "deck"
+ * findBannedWords(parseVocabulary(text), [{ path: "a.ts", text: "const deck;" }], [])[0].phrase; // "deck"
  *
  * @param sources The code and texts to check.
  * @param prototypeSources The prototype, to see whether it uses

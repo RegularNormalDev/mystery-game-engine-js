@@ -4,24 +4,15 @@
 
 This repository implements, in TypeScript, the game specified as pseudocode in `prototype/`.
 
-## Migration to TypeScript
-
-The code was written in JavaScript and is moving to TypeScript. **This section describes the transition; delete it when the last file is converted.**
-
-- The rules in these `CLAUDE.md` files are the target. The code is still JavaScript: a `.js` file keeps its JSDoc types, which ESLint requires, until it is converted.
-- Paths and commands in these files name what exists today, so they end in `.js`. Update them in the commit that converts the file.
-- Not set up yet: `tsconfig.json`, the type check (`tsc --noEmit`) in the hooks and CI, and TypeScript in ESLint, jscpd, `lint-staged`, the test scripts and the review scripts. Until then nothing checks types, so do not add `.ts` files before that tooling.
-- Converting a file changes its types, not its behaviour: the same names, the same rules, and the same test cases pass.
-
 ## Layout
 
-| Folder                                                                                                 | Contents                                                                                                                                | Rules                       |
-| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `prototype/`                                                                                           | The specification (git submodule)                                                                                                       | Read-only                   |
-| `engine/`                                                                                              | The game, as the Node library `mystery-game-engine`. All game rules live here.                                                          | `engine/CLAUDE.md`          |
-| `client/`                                                                                              | CLI and browser terminal to test the engine by hand and with Playwright (runner and MCP). Uses the engine only through its package API. | `client/CLAUDE.md`          |
-| `.mcp.json`                                                                                            | The Playwright MCP server used by the client's automated tests                                                                          | `client/CLAUDE.md`          |
-| `package.json`, `eslint.config.js`, `.jscpd.json`, `.prettierignore`, `.husky/`, `review/`, `scripts/` | Repository tooling only: lint, duplication, formatting and git hooks for `engine/` and `client/`                                        | This file, "Quality checks" |
+| Folder                                                                                                                  | Contents                                                                                                                                | Rules                       |
+| ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `prototype/`                                                                                                            | The specification (git submodule)                                                                                                       | Read-only                   |
+| `engine/`                                                                                                               | The game, as the Node library `mystery-game-engine`. All game rules live here.                                                          | `engine/CLAUDE.md`          |
+| `client/`                                                                                                               | CLI and browser terminal to test the engine by hand and with Playwright (runner and MCP). Uses the engine only through its package API. | `client/CLAUDE.md`          |
+| `.mcp.json`                                                                                                             | The Playwright MCP server used by the client's automated tests                                                                          | `client/CLAUDE.md`          |
+| `package.json`, `tsconfig.json`, `eslint.config.js`, `.jscpd.json`, `.prettierignore`, `.husky/`, `review/`, `scripts/` | Repository tooling only: types, lint, duplication, formatting and git hooks for `engine/` and `client/`                                 | This file, "Quality checks" |
 
 ## The prototype
 
@@ -55,12 +46,13 @@ Run `npm install` once at the repository root: it installs the tools and the git
 | When         | What runs                                                                                | Fails on                                            |
 | ------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | `git commit` | `lint-staged`: prettier, then ESLint on the staged files                                 | Any ESLint error or warning                         |
+| `git commit` | `npm run typecheck` (`tsc --noEmit`) on the whole code base                              | Any type error                                      |
 | `git commit` | `npm run duplicates` (jscpd) on the whole code base                                      | Any clone of 50 tokens or 5 lines                   |
 | `git commit` | `npm test`: engine and client unit tests                                                 | Any failing test                                    |
 | `git push`   | `npm run test:e2e`: Playwright, CLI and browser terminal                                 | Any failing test                                    |
 | Pull request | GitHub Actions `CI`: the same checks, unit tests with coverage, and the end-to-end tests | Any failure; the result is posted as one PR comment |
 
-- `npm run check` runs the commit checks on the whole repository: formatting, lint, duplication, unit tests.
+- `npm run check` runs the commit checks on the whole repository: formatting, types, lint, duplication, unit tests.
 - ESLint enforces the code style limits of `engine/CLAUDE.md` (functions up to 20 lines, files under 500 lines, depth 2, complexity 6, cognitive complexity 10), sonarjs code smells, and JSDoc on exported functions.
 - Fix a finding instead of silencing it. A real false positive gets a one-line `eslint-disable-next-line` with the reason.
 - Never bypass the hooks with `--no-verify`. If a hook cannot run, say why and ask the user.

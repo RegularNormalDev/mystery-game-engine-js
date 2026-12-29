@@ -2,7 +2,7 @@
 
 ## Context
 
-The core of the mystery game, in TypeScript, on Node 22 with ES modules. The domain has no I/O, UI or logging. The root `CLAUDE.md` sets the build order and git flow, and says how far the move from JavaScript is ("Migration to TypeScript").
+The core of the mystery game, in TypeScript, on Node 22 with ES modules. The domain has no I/O, UI or logging. The root `CLAUDE.md` sets the build order and git flow.
 
 TypeScript fits the functional core: `readonly` records let the compiler reject a rule that changes what it receives, and unions say exactly which shapes a value can have.
 
@@ -12,28 +12,28 @@ One module per prototype module, with the same name. Files about the same concep
 
 | Module                       | Source (in `src/`)             | Tests (in `test/`)                  | Introduced in             |
 | ---------------------------- | ------------------------------ | ----------------------------------- | ------------------------- |
-| `action: final-answer`       | `action/final-answer.js`       | `action/final-answer.test.js`       | Delivery 1, interaction 1 |
-| `randomness`                 | `randomness/randomness.js`     | `randomness/randomness.test.js`     | Delivery 1, interaction 2 |
-| `item: item-collection`      | `item/item-collection.js`      | `item/item-collection.test.js`      | Delivery 2, interaction 1 |
-| `action: guessing-response`  | `action/guessing-response.js`  | `action/guessing-response.test.js`  | Delivery 2, interaction 2 |
-| `action: action`             | `action/action.js`             | `action/action.test.js`             | Delivery 3, interaction 1 |
-| `action: guess`              | `action/guess.js`              | `action/guess.test.js`              | Delivery 3, interaction 2 |
-| `item: item-distribution`    | `item/item-distribution.js`    | `item/item-distribution.test.js`    | Delivery 3, interaction 4 |
-| `turn: sub-turn`             | `turn/sub-turn.js`             | `turn/sub-turn.test.js`             | Delivery 3, interaction 4 |
-| `match`                      | `match/match.js`               | `match/match.test.js`               | Delivery 4, interaction 2 |
-| `turn: turn`                 | `turn/turn.js`                 | `turn/turn.test.js`                 | Delivery 4, interaction 2 |
-| `turn: main-turn`            | `turn/main-turn.js`            | `turn/main-turn.test.js`            | Delivery 4, interaction 2 |
-| `turn: sequential-main-turn` | `turn/sequential-main-turn.js` | `turn/sequential-main-turn.test.js` | Delivery 4, interaction 2 |
-| `game: game-settings`        | `game/game-settings.js`        | `game/game-settings.test.js`        | Delivery 4, interaction 3 |
-| `game: game-session`         | `game/game-session.js`         | `game/game-session.test.js`         | Delivery 4, interaction 3 |
-| `bot`                        | `bot/bot.js`                   | `bot/bot.test.js`                   | Delivery 4, interaction 4 |
-| `scale-run`                  | `scale-run/scale-run.js`       | `scale-run/scale-run.test.js`       | Delivery 4, interaction 4 |
+| `action: final-answer`       | `action/final-answer.ts`       | `action/final-answer.test.ts`       | Delivery 1, interaction 1 |
+| `randomness`                 | `randomness/randomness.ts`     | `randomness/randomness.test.ts`     | Delivery 1, interaction 2 |
+| `item: item-collection`      | `item/item-collection.ts`      | `item/item-collection.test.ts`      | Delivery 2, interaction 1 |
+| `action: guessing-response`  | `action/guessing-response.ts`  | `action/guessing-response.test.ts`  | Delivery 2, interaction 2 |
+| `action: action`             | `action/action.ts`             | `action/action.test.ts`             | Delivery 3, interaction 1 |
+| `action: guess`              | `action/guess.ts`              | `action/guess.test.ts`              | Delivery 3, interaction 2 |
+| `item: item-distribution`    | `item/item-distribution.ts`    | `item/item-distribution.test.ts`    | Delivery 3, interaction 4 |
+| `turn: sub-turn`             | `turn/sub-turn.ts`             | `turn/sub-turn.test.ts`             | Delivery 3, interaction 4 |
+| `match`                      | `match/match.ts`               | `match/match.test.ts`               | Delivery 4, interaction 2 |
+| `turn: turn`                 | `turn/turn.ts`                 | `turn/turn.test.ts`                 | Delivery 4, interaction 2 |
+| `turn: main-turn`            | `turn/main-turn.ts`            | `turn/main-turn.test.ts`            | Delivery 4, interaction 2 |
+| `turn: sequential-main-turn` | `turn/sequential-main-turn.ts` | `turn/sequential-main-turn.test.ts` | Delivery 4, interaction 2 |
+| `game: game-settings`        | `game/game-settings.ts`        | `game/game-settings.test.ts`        | Delivery 4, interaction 3 |
+| `game: game-session`         | `game/game-session.ts`         | `game/game-session.test.ts`         | Delivery 4, interaction 3 |
+| `bot`                        | `bot/bot.ts`                   | `bot/bot.test.ts`                   | Delivery 4, interaction 4 |
+| `scale-run`                  | `scale-run/scale-run.ts`       | `scale-run/scale-run.test.ts`       | Delivery 4, interaction 4 |
 
 The two configs of deliveries 1 to 4 (`isolated-config`, `connected-config`) were removed in delivery 4, interaction 4: `game-session` and `scale-run` took their place (D98, D108).
 
 ## Folders
 
-`src/` and `test/` use the same folders. `src/index.js`, the public entry, stays at the top.
+`src/` and `test/` use the same folders. `src/index.ts`, the public entry, stays at the top.
 
 | Folder        | What goes in it                                                                                                                                                                                                 |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -47,22 +47,22 @@ The two configs of deliveries 1 to 4 (`isolated-config`, `connected-config`) wer
 | `scale-run/`  | Only for testing: the same game, played once for each combination of sizes                                                                                                                                      |
 | `shared/`     | Helpers that are not modules of the prototype: `verdict`, `player-status`, `hidden` (what a player sees instead of what they may not know) and `copy` (`copyOf`, the copies of D64)                             |
 
-A file in `action/` imports `action.js`, `item/`, `randomness/`, `shared/` and other action files, never `match/`, `turn/`, `game/` or `bot/`. `match/` imports code from `action/`, `item/`, `randomness/`, `shared/` and `turn/sub-turn.js` (for the view of an open sub turn), never from the rest of `turn/`. No file in `match/`, `turn/`, `bot/`, `game/game-session.js` or `scale-run/` names an action kind or a turn type outside a JSDoc example: each kind carries its own functions (D82), and `game/game-settings.js` names them. `game/game-session.js` is the top of the Engine: only `scale-run/`, a client for testing, imports it.
+A file in `action/` imports `action.ts`, `item/`, `randomness/`, `shared/` and other action files, never `match/`, `turn/`, `game/` or `bot/`. `match/` imports code from `action/`, `item/`, `randomness/`, `shared/` and `turn/sub-turn.ts` (for the view of an open sub turn), never from the rest of `turn/`. No file in `match/`, `turn/`, `bot/`, `game/game-session.ts` or `scale-run/` names an action kind or a turn type outside a JSDoc example: each kind carries its own functions (D82), and `game/game-settings.ts` names them. `game/game-session.ts` is the top of the Engine: only `scale-run/`, a client for testing, imports it.
 
 Test helpers live in `test/support/`.
 
-Code that several modules need lives in a small file named after its domain concept, such as `src/shared/verdict.js`.
+Code that several modules need lives in a small file named after its domain concept, such as `src/shared/verdict.ts`.
 
 ## Public API
 
-The engine is a Node library named `mystery-game-engine`. Its only entry is `src/index.js`, set in the `exports` field of `package.json`, so clients cannot import internal files.
+The engine is a Node library named `mystery-game-engine`. Its only entry is `src/index.ts`, set in the `exports` field of `package.json`, so clients cannot import internal files.
 
 - Clients (such as `client/`) import from `"mystery-game-engine"` only.
-- `src/index.js` re-exports only what a client uses. The door is `game-settings` and `game-session` (D86): `completeGame`, `setSizesOf`, `validateGameSettings`, `startGameSession`, `sendMove`, `viewFor` and `positionOfPlayer`, with `createTimeLimits` for the time block. `validateSeed` (from `randomness`) checks a seed before the game starts, as `validateGameSettings` checks the settings. The match, the turns, the sub turn and the bot are internal: a client plays only through a session.
+- `src/index.ts` re-exports only what a client uses. The door is `game-settings` and `game-session` (D86): `completeGame`, `setSizesOf`, `validateGameSettings`, `startGameSession`, `sendMove`, `viewFor` and `positionOfPlayer`, with `createTimeLimits` for the time block. `validateSeed` (from `randomness`) checks a seed before the game starts, as `validateGameSettings` checks the settings. The match, the turns, the sub turn and the bot are internal: a client plays only through a session.
 - A client builds moves and reads views with the action kinds (`FinalAnswerAction`, `GuessAction`), `ResponseType`, `Hidden`, `PlayerStatus` and `FinalAnswerOutcome`. To add its own main action it has `ActionOrigin`, `InvalidMove` and `validateMainAction`.
 - The evidence commands of the client call the rules of one action without a game: `evaluateFinalAnswer`, `outcomeOfFinalAnswer`, `InvalidFinalAnswer`, `matchingItems`, `allowedResponses`, `acceptResponse`, `InvalidResponse`, and the item sets (`buildGlobalItemSet`, `createSubset`, `partitionItemSet`, `findSubset`, `SubsetKind`).
 - `runScale` and `ReportStatus` (from `scale-run`) are for testing (D107), and so are `AlwaysLowest` and `AlwaysHighest` (from `randomness`), the two fixed random states a test can give as the seed (D116). `isInvalid` from `verdict` is public, so a client can tell that the engine rejected an input.
-- Adding or removing an export is a deliberate API change: update `test/index.test.js` in the same commit.
+- Adding or removing an export is a deliberate API change: update `test/index.test.ts` in the same commit.
 
 ## From pseudocode to TypeScript
 
@@ -81,7 +81,7 @@ The engine is a Node library named `mystery-game-engine`. Its only entry is `src
 
 - A value with several shapes is a discriminated union, not one record with optional properties: `type Check = { readonly status: "Valid" } | Invalid`. A `switch` over a closed union handles every case, and its `default` assigns the value to `never`, so a new case does not compile until it is handled.
 - `InvalidMove` is the generic error about a move, an `Error` subclass with a `reason` property (D92). `InvalidFinalAnswer`, `InvalidGuess`, `InvalidResponse`, `InvalidMainAction` and `InvalidActor` extend it. `game-session` catches only `InvalidMove`; any other error is a mistake in the code, and is never hidden.
-- An invalid input that is not a move (settings, sizes, a kind written by a client, an unknown player ID) returns `invalid(reason)` from `shared/verdict.js`.
+- An invalid input that is not a move (settings, sizes, a kind written by a client, an unknown player ID) returns `invalid(reason)` from `shared/verdict.ts`.
 - `ActionKind` is a union of a main kind and a chained kind, told apart by `origin`, and each has all of its own functions as required properties. The set of kinds itself stays open, because a client can add one: never `switch` over the kinds.
 - An action kind is a frozen object that carries its own functions (`acceptMainMove`, `outcomeOf`, `statusAfter`, `outcomeSeenBy` and `randomMainMove`, with `canEndMatch`, for a main kind; `allowedMoves`, `acceptChainedMove`, `endsSubTurn` for a chained kind). So is a turn type (`positionsToAct`, `playMove`, `playOutOfTime`, `nextTurn`).
 - What a kind defines, such as its move and its outcome, is `unknown` to the modules that do not look inside it. The kind narrows it with its own checks.
@@ -99,10 +99,10 @@ The rules are pure functions over plain records (prototype D62). In TypeScript t
 - Copies (D64): what a player gets, such as a `PlayerView`, shares nothing with the match, so a player cannot change it. Records that a move does not change may be shared between the old and the new match, because nothing changes them. Freezing them against hacking is left out for now.
 - Order (D65): a list keeps the order in which it was made, because a random number picks a place in the list, not an item. Order only does not matter when items are compared.
 - Every function is pure, also the ones that make a random choice: they receive the random state and return the next one (D63, D111). Every random choice is made in `randomness` (D101): the other modules say what to choose from, and pass the random state on. No clock (the current time is passed in), no I/O, no module-level state.
-- Only the shell keeps state: `GameSession` (`game/game-session.js`). The session is changed only in `replaceMatch`. A copy of a session (`copyOf`) goes on exactly like the original (cases C1 to C3, `test/game/game-session-copies.test.js`). The bots act inside it (`playForBots`), and `scale-run` is one more client of it. The client keeps no match of its own.
-- `copyOf` (`shared/copy.js`) makes the copies a client gets: `structuredClone` cannot copy an action kind or a turn type, which hold functions. A copy keeps them as they are, because a move names a kind by its identity: any record that holds a function is kept, frozen or not, so a client's kind works without `Object.freeze`. Every other record is copied even when it is frozen, because `Object.freeze` is shallow and the lists inside can still change.
-- Tests: every function that returns a new match or sub turn has a `U` case. It keeps a `copyOf` the match or sub turn passed in (`src/shared/copy.js`, the copies of D64) before the call, and `deepEqual`s it after, as the cases say: "in the match passed in, …".
-- To check purity by hand: `grep -rnE "\.push\(|\.(status|currentPosition|subTurn) =[^=]" engine/src/match engine/src/turn engine/src/bot engine/src/scale-run engine/src/game/game-settings.js` finds nothing, and `grep -nE "session\.[a-zA-Z]+ =[^=]" engine/src/game/game-session.js` finds only the two lines of `replaceMatch`.
+- Only the shell keeps state: `GameSession` (`game/game-session.ts`). The session is changed only in `replaceMatch`. A copy of a session (`copyOf`) goes on exactly like the original (cases C1 to C3, `test/game/game-session-copies.test.ts`). The bots act inside it (`playForBots`), and `scale-run` is one more client of it. The client keeps no match of its own.
+- `copyOf` (`shared/copy.ts`) makes the copies a client gets: `structuredClone` cannot copy an action kind or a turn type, which hold functions. A copy keeps them as they are, because a move names a kind by its identity: any record that holds a function is kept, frozen or not, so a client's kind works without `Object.freeze`. Every other record is copied even when it is frozen, because `Object.freeze` is shallow and the lists inside can still change.
+- Tests: every function that returns a new match or sub turn has a `U` case. It keeps a `copyOf` the match or sub turn passed in (`src/shared/copy.ts`, the copies of D64) before the call, and `deepEqual`s it after, as the cases say: "in the match passed in, …".
+- To check purity by hand: `grep -rnE "\.push\(|\.(status|currentPosition|subTurn) =[^=]" engine/src/match engine/src/turn engine/src/bot engine/src/scale-run engine/src/game/game-settings.ts` finds nothing, and `grep -nE "session\.[a-zA-Z]+ =[^=]" engine/src/game/game-session.ts` finds only the two lines of `replaceMatch`.
 
 ## Code style
 

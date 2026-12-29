@@ -6,7 +6,7 @@ const FINGERPRINT_LENGTH = 12;
 
 /**
  * @example
- * treeFingerprint(["a.js"], () => "one", ""); // "3f2c9a1b7d40"
+ * treeFingerprint(["a.ts"], () => "one", ""); // "3f2c9a1b7d40"
  *
  * @param paths Every file of the working tree.
  * @param readContent Null for a

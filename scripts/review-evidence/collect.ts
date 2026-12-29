@@ -90,7 +90,7 @@ export function driftEvidence(root: string, config: ReviewConfig): Drift {
   return compareNames({
     specNames: [...fromPseudocode, ...fromVocabulary],
     indexExports: parseIndexExports(read(config.drift.index)),
-    sources: readSources(root, config.drift.folders, [".js", ".ts"]),
+    sources: readSources(root, config.drift.folders, [".ts"]),
     openPoints: vocabulary.openPoints.map(({ name }) => name),
   });
 }

@@ -22,7 +22,7 @@ const RESULT_FILES = [
 
 /**
  * @example
- * checkPlan({ skipE2e: true, files: ["a.js"] }).length; // 7
+ * checkPlan({ skipE2e: true, files: ["a.ts"] }).length; // 7
  *
  * @param options `files` is what git
  *   would commit: the format check covers only those, so a file that is

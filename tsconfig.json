@@ -11,9 +11,7 @@
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
-    "noEmit": true,
-    "allowJs": true,
-    "checkJs": false
+    "noEmit": true
   },
   "include": ["engine", "client", "scripts"],
   "exclude": ["**/node_modules", "**/results", "**/test-results"]

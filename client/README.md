@@ -4,7 +4,7 @@ A command line client and browser terminal to play and test [`mystery-game-engin
 
 ## Run it
 
-Node 22 or later.
+Node 22.18 or later.
 
 ```sh
 npm install                # also links ../engine
@@ -44,17 +44,17 @@ node bin/mystery.ts respond --global 8 --held 3,4,5 --guessed 1,4 --show 4
 
 Every name below comes from `"mystery-game-engine"`. The client never imports engine files.
 
-Each `play-*` command is one game session of the engine (D86). `shared/game/client-games.js` builds its settings from `completeGame`: you are the only player of the client, and the engine's bots play the other positions, at once. `shared/game/session-game.js` plays it:
+Each `play-*` command is one game session of the engine (D86). `shared/game/client-games.ts` builds its settings from `completeGame`: you are the only player of the client, and the engine's bots play the other positions, at once. `shared/game/session-game.ts` plays it:
 
 ```text
-startGameSession → viewFor → typed line → read (shared/game/read-items.js) → sendMove
+startGameSession → viewFor → typed line → read (shared/game/read-items.ts) → sendMove
                                                                               ├─ a view: print what is new
                                                                               └─ Invalid: print its reason and ask again
 ```
 
 A refused move changes nothing in the engine, so asking again is safe. Whenever the game is not over, you must act: the bots never wait.
 
-In the two whole games, `--position N` chooses your seat, or the engine draws one. `--turn-time T` and `--response-time T` set the engine's time limits, as a preset (`off`, `slow` 2 minutes, `medium` 60 s, `fast` 30 s, `turbo` 15 s) or seconds; in the menu they are presets, and Turn time is never below Response time: the client passes it the real time (`shared/game/clock.js`), and a move typed after the time ended is not sent, because the engine has already played that turn.
+In the two whole games, `--position N` chooses your seat, or the engine draws one. `--turn-time T` and `--response-time T` set the engine's time limits, as a preset (`off`, `slow` 2 minutes, `medium` 60 s, `fast` 30 s, `turbo` 15 s) or seconds; in the menu they are presets, and Turn time is never below Response time: the client passes it the real time (`shared/game/clock.ts`), and a move typed after the time ended is not sent, because the engine has already played that turn.
 
 | Command                  | The game                                                                                                    |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------- |
@@ -63,15 +63,15 @@ In the two whole games, `--position N` chooses your seat, or the engine draws on
 | `play-guessing-response` | The same, with you at position 2: a bot guesses, and you are the first to respond, from your `allowedMoves` |
 | `play-match`             | The complete game, at your `--position` or a drawn one                                                      |
 
-- `match/moves.js` reads `guess 1 2 3` as `{ kind: GuessAction, move }`, `answer 1 2 3` as `{ kind: FinalAnswerAction, move }`, and a response as an item or `skip`.
-- `match/match-output.js` prints each finished turn, with `Hidden` for items you may not know.
+- `match/moves.ts` reads `guess 1 2 3` as `{ kind: GuessAction, move }`, `answer 1 2 3` as `{ kind: FinalAnswerAction, move }`, and a response as an item or `skip`.
+- `match/match-output.ts` prints each finished turn, with `Hidden` for items you may not know.
 - `scenario` and `scale` play the same games with `runScale`, with a ready-made move (`--answer`, `--response`), and print its reports.
 
 The evidence commands use the rules of one action without a game:
 
-- `final-answer/judge.js`, for `judge`: `evaluateFinalAnswer` gives the verdict and `outcomeOfFinalAnswer` the outcome.
-- `guessing-response/respond.js`, for `respond`: `matchingItems`, `allowedResponses` and, with `--show` or `--skip`, `acceptResponse`.
-- `item-collection/partition.js`, for `partition`: `createSubset`, `partitionItemSet` and `findSubset`.
+- `final-answer/judge.ts`, for `judge`: `evaluateFinalAnswer` gives the verdict and `outcomeOfFinalAnswer` the outcome.
+- `guessing-response/respond.ts`, for `respond`: `matchingItems`, `allowedResponses` and, with `--show` or `--skip`, `acceptResponse`.
+- `item-collection/partition.ts`, for `partition`: `createSubset`, `partitionItemSet` and `findSubset`.
 
 ## Layout
 
