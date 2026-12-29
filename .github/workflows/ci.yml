@@ -148,7 +148,7 @@ jobs:
           DUPLICATES_OUTCOME: ${{ needs.quality.outputs.duplicates || 'not run' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          node scripts/ci-report.js results > report.md
+          node scripts/ci-report.ts results > report.md
           cat report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Comment on the pull request
         if: ${{ github.event_name == 'pull_request' }}
