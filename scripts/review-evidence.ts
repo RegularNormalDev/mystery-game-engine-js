@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Collects the facts an independent reviewer needs, with no AI involved: the
-// same files give the same output. Writes results/review-evidence.tson and
+// same files give the same output. Writes results/review-evidence.json and
 // prints a short summary.
 //
 // Usage: node scripts/review-evidence.ts
@@ -16,6 +16,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  EVIDENCE_FILE,
   caseMatrix,
   driftEvidence,
   textReader,
@@ -37,7 +38,7 @@ import type { ModuleMatrix } from "./review-evidence/matrix.ts";
 import type { Reports } from "./review-evidence/reports.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const OUTPUT = join(ROOT, "results", "review-evidence.tson");
+const OUTPUT = join(ROOT, EVIDENCE_FILE);
 
 type CheckResult = {
   readonly name: string;
@@ -152,6 +153,6 @@ const lines = [
   vocabularyLine(evidence.vocabulary),
   driftLine(evidence.drift),
   checksLine(evidence.checks, evidence.reports),
-  `fingerprint ${evidence.fingerprint} -> results/review-evidence.tson`,
+  `fingerprint ${evidence.fingerprint} -> ${EVIDENCE_FILE}`,
 ];
 process.stdout.write(`${lines.join("\n")}\n`);

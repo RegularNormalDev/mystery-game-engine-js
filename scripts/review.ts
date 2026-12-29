@@ -26,11 +26,11 @@ import {
   removeSnapshot,
   snapshotChanged,
 } from "./review/snapshot.ts";
+import { EVIDENCE_FILE } from "./review-evidence/collect.ts";
 import { currentFingerprint } from "./review-evidence/working-tree.ts";
 import type { ReviewerConfig } from "./review/run-reviewer.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const EVIDENCE = "results/review-evidence.json";
 const REPORT = join(ROOT, "results", "review.md");
 const INVALID_REPORT = join(ROOT, "results", "review-invalid.md");
 
@@ -42,7 +42,7 @@ function readText(path: string): string {
 /** @returns The fingerprint of the saved evidence, or null. */
 function evidenceFingerprint(): string | null {
   try {
-    return JSON.parse(readText(EVIDENCE)).fingerprint;
+    return JSON.parse(readText(EVIDENCE_FILE)).fingerprint;
   } catch {
     return null;
   }
@@ -108,7 +108,7 @@ function askReviewer(
   fingerprint: string,
   meta: RunMeta,
 ): string {
-  const snapshot = createSnapshot(ROOT, [EVIDENCE]);
+  const snapshot = createSnapshot(ROOT, [EVIDENCE_FILE]);
   try {
     const { exitCode, output } = runReviewer(config, prompt, snapshot.dir);
     if (currentFingerprint(ROOT) !== fingerprint) {
@@ -151,7 +151,7 @@ function main(flags: readonly string[]): void {
   const meta = { reviewer, model, fingerprint };
   const prompt = buildPrompt(readText("review/reviewer-prompt.md"), {
     fingerprint,
-    evidencePath: EVIDENCE,
+    evidencePath: EVIDENCE_FILE,
   });
   process.stdout.write(
     `asking the reviewer (${reviewer}, model: ${model}) in a copy of the repository, a new process...\n`,

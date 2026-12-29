@@ -17,6 +17,9 @@ import type { OpenPoint } from "./vocabulary.ts";
 
 const IDENTIFIER_SHAPED = /^[A-Za-z_]\w*$/;
 
+/** Where the evidence is saved, relative to the repository root. */
+export const EVIDENCE_FILE = "results/review-evidence.json";
+
 /** The contents of review/modules.json. */
 export type ReviewConfig = {
   readonly modules: readonly ModuleConfig[];
