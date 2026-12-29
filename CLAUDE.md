@@ -6,13 +6,13 @@ This repository implements, in TypeScript, the game specified as pseudocode in `
 
 ## Layout
 
-| Folder                                                                                                                  | Contents                                                                                                                                | Rules                       |
-| ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `prototype/`                                                                                                            | The specification (git submodule)                                                                                                       | Read-only                   |
-| `engine/`                                                                                                               | The game, as the Node library `mystery-game-engine`. All game rules live here.                                                          | `engine/CLAUDE.md`          |
-| `client/`                                                                                                               | CLI and browser terminal to test the engine by hand and with Playwright (runner and MCP). Uses the engine only through its package API. | `client/CLAUDE.md`          |
-| `.mcp.json`                                                                                                             | The Playwright MCP server used by the client's automated tests                                                                          | `client/CLAUDE.md`          |
-| `package.json`, `tsconfig.json`, `eslint.config.js`, `.jscpd.json`, `.prettierignore`, `.husky/`, `review/`, `scripts/` | Repository tooling only: types, lint, duplication, formatting and git hooks for `engine/` and `client/`                                 | This file, "Quality checks" |
+| Folder                                                                                                                                                        | Contents                                                                                                                                | Rules                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `prototype/`                                                                                                                                                  | The specification (git submodule)                                                                                                       | Read-only                   |
+| `engine/`                                                                                                                                                     | The game, as the Node library `mystery-game-engine`. All game rules live here.                                                          | `engine/CLAUDE.md`          |
+| `client/`                                                                                                                                                     | CLI and browser terminal to test the engine by hand and with Playwright (runner and MCP). Uses the engine only through its package API. | `client/CLAUDE.md`          |
+| `.mcp.json`                                                                                                                                                   | The Playwright MCP server used by the client's automated tests                                                                          | `client/CLAUDE.md`          |
+| `package.json`, `tsconfig.json`, `eslint.config.js`, `eslint.shared.js`, `ci-report.json`, `.jscpd.json`, `.prettierignore`, `.husky/`, `review/`, `scripts/` | Repository tooling only: types, lint, duplication, formatting and git hooks for `engine/` and `client/`                                 | This file, "Quality checks" |
 
 ## The prototype
 
@@ -67,6 +67,7 @@ Run `npm install` once at the repository root: it installs the tools and the git
 - Fix a finding instead of silencing it. A real false positive gets a one-line `eslint-disable-next-line` with the reason.
 - Never bypass the hooks with `--no-verify`. If a hook cannot run, say why and ask the user.
 - CI (`.github/workflows/ci.yml`) is the gate; the hooks are the early warning. The `Report` job keeps one comment per pull request up to date (`scripts/ci-report.ts`), and the Playwright HTML report with the screenshots and game outputs of the client evidence (the actions, item-collection, game-settings, game-session, match and the turns) is a run artifact.
+- Another repository of the game links this one and uses its tools, so they are not copied: the lint rules (`lintRules` of `eslint.shared.js`), the compiler options (`tsconfig.json`) and the CI report (`scripts/ci-report.ts`, which reads the `ci-report.json` of the repository it runs in). Keep what is only about this repository out of them.
 - Tool versions are pinned. Upgrade them on purpose, in their own commit.
 
 ## Delivery review
