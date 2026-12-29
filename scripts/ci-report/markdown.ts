@@ -27,13 +27,31 @@ export type ReportInput = {
   readonly duplication: DuplicationCounts | null;
   /** Where the HTML report with screenshots is. */
   readonly runUrl: string;
-  /** The cases no client can reach, by spec, from `review/modules.json`. */
-  readonly unreachable?: Record<string, readonly string[]>;
+  /** Left out when the repository shows no evidence. */
+  readonly evidence?: Evidence;
 };
 
-/** A section of the report. */
-type EvidenceModule = {
-  /** The spec files whose cases the section shows. */
+/** What a client shows of the prototype's cases. */
+export type Evidence = {
+  /** In the order of the report, ahead of the generic tables. */
+  readonly sections: readonly EvidenceSection[];
+  /** The cases no client can reach, by spec. */
+  readonly unreachable: Record<string, readonly string[]>;
+  /** The file that says why, for the reader of the report. */
+  readonly reasonsIn: string;
+};
+
+/**
+ * A section of the report. Its Playwright cases are named "<spec>: <kind> › T1
+ * <title>", such as "final-answer: game results › T1 a correct answer is
+ * Correct". A story, one game that shows several cases, starts with all their
+ * IDs.
+ */
+export type EvidenceSection = {
+  /**
+   * The spec files whose cases the section shows. Their IDs can repeat, so
+   * with more than one, each case is named by its file.
+   */
   readonly specs: readonly string[];
   readonly title: string;
   /** The command each case runs in the browser terminal. */
@@ -54,75 +72,16 @@ type EvidenceModule = {
 
 // Lets the workflow find its own comment and edit it instead of adding one.
 export const REPORT_MARKER = "<!-- ci-report -->";
-// The modules with client evidence get a section each, ahead of the generic
-// tables: the actions first, Final Answer at the top, then the other modules.
-// Their Playwright cases are named "<spec>: <kind> › T1 <title>", such as
-// "final-answer: game results › T1 a correct answer is Correct". A story, one
-// game that shows several cases, starts with all their IDs. A section can
-// gather several spec files whose IDs repeat, as Turn does: each case is then
-// named by its file.
-const GAMES = "with the output attached. The outputs";
-const MODULES: readonly EvidenceModule[] = [
-  {
-    specs: ["final-answer"],
-    title: "Final-answer evidence (client side)",
-    command: "judge",
-    // The cases of a match are whole games of the CLI, not one command.
-    games: { kind: "match", command: "play-final-answer" },
-  },
-  {
-    specs: ["guessing-response"],
-    title: "Guessing-response evidence (client side)",
-    command: "respond",
-  },
-  {
-    specs: ["guess"],
-    title: "Guess evidence (client side)",
-    // The engine has no command for one guess, so every case is a game.
-    ranAs:
-      "Each case ran as a `play-guess` or `play-match` game, with its output attached. The outputs",
-  },
-  {
-    specs: ["item-collection"],
-    title: "Item-collection evidence (client side)",
-    command: "partition",
-  },
-  {
-    specs: ["game-settings"],
-    stories: true,
-    title: "Game-settings evidence (client side)",
-    ranAs: `Each story ran \`settings\` commands or games of the CLI, ${GAMES}`,
-  },
-  {
-    specs: ["game-session"],
-    stories: true,
-    title: "Game-session evidence (client side)",
-    ranAs: `Each story ran games of the CLI, ${GAMES}`,
-  },
-  {
-    specs: ["match"],
-    stories: true,
-    title: "Match evidence (client side)",
-    ranAs: `Each story ran games of the CLI, ${GAMES}`,
-  },
-  {
-    specs: ["turn", "main-turn", "sequential-main-turn", "sub-turn"],
-    stories: true,
-    title: "Turn evidence (client side)",
-    ranAs: `Each story ran games of the CLI, ${GAMES}`,
-  },
-];
-const DECISIONS = "`review/decisions.md`";
-
 /**
  * @example
  * buildReport({ checks: [], suites: [], eslint: null, duplication: null, runUrl: "" });
  */
 export function buildReport(input: ReportInput): string {
+  const sections = input.evidence?.sections ?? [];
   return [
     REPORT_MARKER,
     headline(input),
-    ...MODULES.map((module) => evidenceSection(module, input)),
+    ...sections.map((section) => evidenceSection(section, input)),
     checksSection(input),
     suitesSection(input.suites),
     failuresSection(input.suites),
@@ -175,7 +134,7 @@ function suitesSection(suites: readonly SuiteResult[]): string {
 
 /** How the cases ran: one sentence, or two ways when some cases are games. */
 function howCasesRan(
-  { command, games, ranAs }: EvidenceModule,
+  { command, games, ranAs }: EvidenceSection,
   found: readonly { readonly id: string; readonly kind: string }[],
 ): string {
   if (ranAs !== undefined) {
@@ -213,19 +172,19 @@ function caseName(specs: readonly string[], spec: string, id: string): string {
 /** @returns Empty when a client reaches every case. */
 function unreachableLine(
   specs: readonly string[],
-  unreachable: Record<string, readonly string[]>,
+  evidence: Evidence | undefined,
 ): string {
   const ids = specs.flatMap((spec) =>
-    (unreachable[spec] ?? []).map((id) => caseName(specs, spec, id)),
+    (evidence?.unreachable[spec] ?? []).map((id) => caseName(specs, spec, id)),
   );
   return ids.length === 0
     ? ""
-    : `Not reachable from a client, so the engine tests cover them (reasons in ${DECISIONS}): ${ids.join(", ")}.`;
+    : `Not reachable from a client, so the engine tests cover them (reasons in \`${evidence?.reasonsIn}\`): ${ids.join(", ")}.`;
 }
 
 /** @returns How many tests passed: stories, with the cases they show. */
 function passedLine(
-  { stories }: EvidenceModule,
+  { stories }: EvidenceSection,
   found: readonly { readonly id: string }[],
   passed: number,
 ): string {
@@ -234,12 +193,12 @@ function passedLine(
     : `${passed} of ${found.length} cases passed.`;
 }
 
-/** @returns Empty when no case of the module ran. */
+/** @returns Empty when no case of the section ran. */
 function evidenceSection(
-  module: EvidenceModule,
-  { suites, runUrl, unreachable = {} }: ReportInput,
+  section: EvidenceSection,
+  { suites, runUrl, evidence }: ReportInput,
 ): string {
-  const { specs, title } = module;
+  const { specs, title } = section;
   const found = sectionCases(specs, suites);
   if (found.length === 0) {
     return "";
@@ -250,9 +209,9 @@ function evidenceSection(
     ({ id, title: caseTitle, status }) =>
       `| ${id} | ${caseTitle} | ${statusIcon(status)} |`,
   );
-  const intro = `${passedLine(module, found, passed)} ${howCasesRan(module, found)} are in the [Playwright HTML report](${runUrl}) artifact.`;
+  const intro = `${passedLine(section, found, passed)} ${howCasesRan(section, found)} are in the [Playwright HTML report](${runUrl}) artifact.`;
   const table = ["| Case | Test | Result |", "|---|---|---|", ...rows];
-  const notReached = unreachableLine(specs, unreachable);
+  const notReached = unreachableLine(specs, evidence);
   return [`### ${icon} ${title}`, intro, "", ...table]
     .concat(notReached === "" ? [] : ["", notReached])
     .join("\n");

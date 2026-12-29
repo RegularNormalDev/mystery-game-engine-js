@@ -395,13 +395,13 @@ test.describe("guess: match", () => {
 
   test("M9 the engine responds for two eliminated players", async () => {
     const stdout = await fixedGame(
-      "26",
+      "108",
       [...P4, "--position", "1"],
       ELIMINATED,
     );
     expect(stdout).toMatch(/^Player 2 answers [\d ]+: Lost$/m);
     expect(stdout).toMatch(
-      /^Player 3 guesses [\d ]+: player 4 skips, player 1 skips, player 2 skips$/m,
+      /^Player 3 guesses [\d ]+: player 4 skips, player 1 skips, player 2 shows an item$/m,
     );
   });
 

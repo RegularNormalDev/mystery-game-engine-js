@@ -1,0 +1,76 @@
+{
+  "suites": [
+    {
+      "name": "Engine unit",
+      "junit": "engine.xml",
+      "lcov": "engine.lcov"
+    },
+    {
+      "name": "Client unit",
+      "junit": "client.xml",
+      "lcov": "client.lcov"
+    },
+    {
+      "name": "Scripts unit",
+      "junit": "scripts.xml"
+    },
+    {
+      "name": "End to end",
+      "junit": "e2e.xml"
+    }
+  ],
+  "evidence": {
+    "unreachableIn": "review/modules.json",
+    "reasonsIn": "review/decisions.md",
+    "sections": [
+      {
+        "specs": ["final-answer"],
+        "title": "Final-answer evidence (client side)",
+        "command": "judge",
+        "games": {
+          "kind": "match",
+          "command": "play-final-answer"
+        }
+      },
+      {
+        "specs": ["guessing-response"],
+        "title": "Guessing-response evidence (client side)",
+        "command": "respond"
+      },
+      {
+        "specs": ["guess"],
+        "title": "Guess evidence (client side)",
+        "ranAs": "Each case ran as a `play-guess` or `play-match` game, with its output attached. The outputs"
+      },
+      {
+        "specs": ["item-collection"],
+        "title": "Item-collection evidence (client side)",
+        "command": "partition"
+      },
+      {
+        "specs": ["game-settings"],
+        "title": "Game-settings evidence (client side)",
+        "stories": true,
+        "ranAs": "Each story ran `settings` commands or games of the CLI, with the output attached. The outputs"
+      },
+      {
+        "specs": ["game-session"],
+        "title": "Game-session evidence (client side)",
+        "stories": true,
+        "ranAs": "Each story ran games of the CLI, with the output attached. The outputs"
+      },
+      {
+        "specs": ["match"],
+        "title": "Match evidence (client side)",
+        "stories": true,
+        "ranAs": "Each story ran games of the CLI, with the output attached. The outputs"
+      },
+      {
+        "specs": ["turn", "main-turn", "sequential-main-turn", "sub-turn"],
+        "title": "Turn evidence (client side)",
+        "stories": true,
+        "ranAs": "Each story ran games of the CLI, with the output attached. The outputs"
+      }
+    ]
+  }
+}
