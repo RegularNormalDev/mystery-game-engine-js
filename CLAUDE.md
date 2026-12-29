@@ -16,7 +16,8 @@ This repository implements, in TypeScript, the game specified as pseudocode in `
 
 ## The prototype
 
-- `prototype/` is a git submodule of `RegularNormalDev/engine-game-vibe-pseudocoding` that follows its `delivery4` branch (see `.gitmodules`). Treat it as read-only: never edit files in it or move it by hand. A GitHub Action keeps it up to date.
+- `prototype/` is a git submodule of `RegularNormalDev/engine-game-vibe-pseudocoding` that follows its `develop` branch (see `.gitmodules`), where finished deliveries are published. Treat it as read-only: never edit files in it.
+- The recorded commit moves only on purpose, in its own commit: to start a delivery, or to bring in the fix of a loophole. See "Loopholes".
 - The pseudocode is the source of truth. If a rule must change, it changes in the prototype repository first.
 - `prototype/CLAUDE.md` applies to the prototype repository only. Its rule against creating source code does not apply here.
 
@@ -29,7 +30,16 @@ Implement a delivery one interaction at a time, in order. Start only when the us
 - Name things as `prototype/vocabulary.md` says; interaction 5 of delivery 2 renamed earlier names to match it.
 - Do not build ahead for later interactions (YAGNI).
 - Turn each module's given / when / then test cases into tests.
-- Deliveries 1 to 3 are finished. Delivery 4 starts from the output of delivery 3; its specification is `prototype/deliverable4/`. The specifications of earlier deliveries are on their own branches of the prototype repository (`delivery1` to `delivery3`), not in the submodule.
+- Deliveries 1 to 4 are finished. The specification of delivery 4 is `prototype/deliverable4/`. The specifications of earlier deliveries are on their own branches of the prototype repository (`delivery1` to `delivery3`), not in the submodule.
+
+## Loopholes
+
+A loophole is a rule of the prototype that is missing, ambiguous or contradictory.
+
+1. Stop. Do not choose a rule in the code.
+2. Open an issue in the prototype repository with the label `loophole`: the module, the test case or rule, and what is unclear. Tell the user.
+3. The user decides, and the prototype gets one more interaction with the fix.
+4. Move `prototype/` to the last commit of that fix, in its own commit, then implement the interaction.
 
 ## Engineering principles
 
@@ -78,8 +88,8 @@ When the user asks to commit, to open a pull request, or to approve one, run `np
 ## Git flow
 
 - `main` holds releases. `develop` integrates finished work. Never commit directly to either.
-- Before creating a branch, merge `origin/main` into `develop`: the `update-prototype` workflow commits to `main`.
 - Branch from `develop`: `feature/<name>` for new work, `bugfix/<name>` for fixes. A delivery is one branch, `feature/deliveryN`, with one commit per interaction.
 - Push the branch and open a pull request into `develop`. The user merges it; never merge it yourself unless the user asks for that pull request.
-- Release, only when the user asks: pull request from `develop` into `main`; after it is merged, tag the merge commit `v0.0.N` and create the GitHub release.
+- Merge every pull request with a merge commit, never a squash or a rebase.
+- Release, only when the user asks, after the client plays the delivery with success. The prototype releases the recorded commit first. Then: pull request from `develop` into `main`; after it is merged, tag the merge commit `v0.0.N` and create the GitHub release.
 - After a merge, offer to delete the branch, local and remote. Never delete `main`, `develop` or an unmerged branch.

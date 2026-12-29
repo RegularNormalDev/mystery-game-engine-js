@@ -55,7 +55,7 @@ Claude Code can also test the client through the Playwright MCP server defined i
 
 ## The `prototype/` folder
 
-`prototype/` is a git submodule that points to the `delivery4` branch of the prototype repository. Its pseudocode is the source of truth: change rules there first, then implement them here.
+`prototype/` is a git submodule that follows the `develop` branch of the prototype repository, where finished deliveries are published. Its pseudocode is the source of truth: change rules there first, then implement them here.
 
 ## Clone
 
@@ -71,16 +71,11 @@ git submodule update --init
 
 ## Updates
 
-The [Update prototype](.github/workflows/update-prototype.yml) workflow runs once a day and commits the latest version of the prototype. To update at once, run it from the Actions tab, or:
+`prototype/` stays at the commit this repository records, and moves only on purpose. To follow the latest published delivery:
 
 ```sh
-gh workflow run update-prototype.yml
+git submodule update --init --remote prototype
+git commit -m "Update prototype to delivery N" -- prototype
 ```
 
-Then refresh your local copy:
-
-```sh
-git pull && git submodule update --init
-```
-
-GitHub disables scheduled workflows in public repositories after 60 days without activity. If that happens, enable it again from the Actions tab.
+After a `git pull` that moved it, run `git submodule update --init` to refresh your copy.
