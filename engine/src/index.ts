@@ -66,7 +66,6 @@ export type {
   ChainedActionKind,
   MainActionKind,
 } from "./action/action.ts";
-export type { Correctness, Outcome } from "./action/final-answer.ts";
 export type { GuessOutcome } from "./action/guess.ts";
 export type { Response } from "./action/guessing-response.ts";
 export type { GameSession, SessionView } from "./game/game-session.ts";
