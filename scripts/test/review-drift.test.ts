@@ -114,7 +114,7 @@ describe("compareNames", () => {
   ];
   const sources = [
     {
-      path: "engine/src/a.js",
+      path: "src/a.js",
       text: [
         "export function createSubset() {}",
         "// Partition record, and onlyMentioned too",

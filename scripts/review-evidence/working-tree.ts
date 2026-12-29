@@ -18,7 +18,7 @@ function git(root: string, args: readonly string[]): string {
 
 /**
  * @example
- * workingTreeFiles("/repo"); // ["package.json", "engine/src/index.ts", …]
+ * workingTreeFiles("/repo"); // ["package.json", "src/index.ts", …]
  *
  * @param root The repository root.
  * @returns Tracked files, and new files that are not ignored.

@@ -1,8 +1,8 @@
-# engine/CLAUDE.md
+# src/CLAUDE.md
 
 ## Context
 
-The core of the mystery game, in TypeScript, on Node 22 with ES modules. The domain has no I/O, UI or logging. The root `CLAUDE.md` sets the build order and git flow.
+The core of the mystery game, in TypeScript, on Node 22 with ES modules. The domain has no I/O, UI or logging. These rules are for `src/` and `test/`. The root `CLAUDE.md` sets the build order and git flow.
 
 TypeScript fits the functional core: `readonly` records let the compiler reject a rule that changes what it receives, and unions say exactly which shapes a value can have.
 
@@ -59,7 +59,7 @@ The engine is a Node library named `mystery-game-engine`. Its only entry is `src
 
 - Clients (such as `mystery-game-client-demo-js`) import from `"mystery-game-engine"` only.
 - `src/index.ts` re-exports only what a client uses. The door is `game-settings` and `game-session` (D86): `completeGame`, `setSizesOf`, `validateGameSettings`, `startGameSession`, `sendMove`, `viewFor` and `positionOfPlayer`, with `createTimeLimits` for the time block. `validateSeed` (from `randomness`) checks a seed before the game starts, as `validateGameSettings` checks the settings. The match, the turns, the sub turn and the bot are internal: a client plays only through a session.
-- A client builds moves and reads views with the action kinds (`FinalAnswerAction`, `GuessAction`), `ResponseType`, `Hidden`, `PlayerStatus` and `FinalAnswerOutcome`. To add its own main action it has `ActionOrigin`, `InvalidMove` and `validateMainAction`.
+- A client builds moves and reads views with the action kinds (`FinalAnswerAction`, `GuessAction`), `ResponseType`, `Hidden`, `PlayerStatus`, `FinalAnswerCorrectness` and `FinalAnswerOutcome`. To add its own main action it has `ActionOrigin`, `InvalidMove` and `validateMainAction`.
 - The evidence commands of the client call the rules of one action without a game: `evaluateFinalAnswer`, `outcomeOfFinalAnswer`, `InvalidFinalAnswer`, `matchingItems`, `allowedResponses`, `acceptResponse`, `InvalidResponse`, and the item sets (`buildGlobalItemSet`, `createSubset`, `partitionItemSet`, `findSubset`, `SubsetKind`).
 - `runScale` and `ReportStatus` (from `scale-run`) are for testing (D107), and so are `AlwaysLowest` and `AlwaysHighest` (from `randomness`), the two fixed random states a test can give as the seed (D116). `isInvalid` from `verdict` is public, so a client can tell that the engine rejected an input.
 - Adding or removing an export is a deliberate API change: update `test/index.test.ts` in the same commit.
@@ -102,7 +102,7 @@ The rules are pure functions over plain records (prototype D62). In TypeScript t
 - Only the shell keeps state: `GameSession` (`game/game-session.ts`). The session is changed only in `replaceMatch`. A copy of a session (`copyOf`) goes on exactly like the original (cases C1 to C3, `test/game/game-session-copies.test.ts`). The bots act inside it (`playForBots`), and `scale-run` is one more client of it. The client keeps no match of its own.
 - `copyOf` (`shared/copy.ts`) makes the copies a client gets: `structuredClone` cannot copy an action kind or a turn type, which hold functions. A copy keeps them as they are, because a move names a kind by its identity: any record that holds a function is kept, frozen or not, so a client's kind works without `Object.freeze`. Every other record is copied even when it is frozen, because `Object.freeze` is shallow and the lists inside can still change.
 - Tests: every function that returns a new match or sub turn has a `U` case. It keeps a `copyOf` the match or sub turn passed in (`src/shared/copy.ts`, the copies of D64) before the call, and `deepEqual`s it after, as the cases say: "in the match passed in, …".
-- To check purity by hand: `grep -rnE "\.push\(|\.(status|currentPosition|subTurn) =[^=]" engine/src/match engine/src/turn engine/src/bot engine/src/scale-run engine/src/game/game-settings.ts` finds nothing, and `grep -nE "session\.[a-zA-Z]+ =[^=]" engine/src/game/game-session.ts` finds only the two lines of `replaceMatch`.
+- To check purity by hand: `grep -rnE "\.push\(|\.(status|currentPosition|subTurn) =[^=]" src/match src/turn src/bot src/scale-run src/game/game-settings.ts` finds nothing, and `grep -nE "session\.[a-zA-Z]+ =[^=]" src/game/game-session.ts` finds only the two lines of `replaceMatch`.
 
 ## Code style
 
@@ -141,7 +141,7 @@ The rules are pure functions over plain records (prototype D62). In TypeScript t
 
 ## Tests
 
-- Tests run with a single command, from `engine/`: `npm test` (the built-in `node:test` runner).
+- Tests run with a single command: `npm run test:engine` (the built-in `node:test` runner).
 - Write the tests from the given / when / then table first, and start each test name with its case ID (`T1`, `W3`, `F6`).
 - Group tests by kind, as the prototype does: game results, invalid input (`I`: an expected error or `Invalid` return) and precondition failures (`P`: an `assert` fails).
 - Every new function gets a test. Bug fixes get a regression test.

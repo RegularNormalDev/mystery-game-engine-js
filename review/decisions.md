@@ -2,6 +2,8 @@
 
 Answers the human gave to the reviewer's questions, and calls they made about the delivery. The reviewer reads this file and does not raise these points again. Add an entry when you answer a question; the reviewer's report and `results/review-evidence.json` name what was asked.
 
+Older entries name the engine's files by their earlier paths, under `engine/`.
+
 Format: `- [date] [module or area] decision. Why, if it matters.`
 
 - [2026-12-17] [turn-flow] Turn-flow functions change the state objects they receive (turn order, match, round) and return the same object, as the prototype's pseudocode says. Only item sets, guesses and partitions are never changed.

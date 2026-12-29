@@ -39,7 +39,7 @@ type SuiteFiles = readonly [
 ];
 
 const UNIT_SUITES: readonly SuiteFiles[] = [
-  ["engine", "engine/results/engine.xml", "engine/results/engine.lcov"],
+  ["engine", "results/engine.xml", "results/engine.lcov"],
   ["scripts", "results/scripts.xml", null],
 ];
 

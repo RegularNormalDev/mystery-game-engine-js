@@ -29,9 +29,9 @@ Judge three things:
    - `drift`: spec names against engine names, and public exports the prototype never names.
    - `checks` and `reports`: exit codes and counts of formatting, lint, duplication and unit tests.
 2. `review/decisions.md`: what the human already decided.
-3. `CLAUDE.md` and `engine/CLAUDE.md`: the rules the code must follow.
+3. `CLAUDE.md` and `src/CLAUDE.md`: the rules the code must follow.
 4. `prototype/vocabulary.md` and the module files in `prototype/deliverable4/interaction5/`.
-5. The code in `engine/src/`, and the tests.
+5. The code in `src/`, and the tests in `test/`.
 
 ## How to work
 
