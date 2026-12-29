@@ -12,7 +12,7 @@ import {
 import { randomSeed } from "../game/seed.ts";
 import { TIME_PRESETS, describeTime } from "../command-line/time-presets.ts";
 import { text } from "../view/texts.ts";
-import type { CommandContext } from "../../program/commands.js";
+import type { CommandContext } from "../../program/commands.ts";
 import type { CommandOptions, SizeOptions } from "../command-line/arguments.ts";
 import type { KeyTerminal } from "../terminal/key-terminal.ts";
 import type {

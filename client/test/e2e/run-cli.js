@@ -1,9 +1,9 @@
-// Runs bin/mystery.js as a child process and collects what it prints.
+// Runs bin/mystery.ts as a child process and collects what it prints.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const CLI_PATH = fileURLToPath(
-  new URL("../../bin/mystery.js", import.meta.url),
+  new URL("../../bin/mystery.ts", import.meta.url),
 );
 
 /**

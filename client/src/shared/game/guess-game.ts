@@ -20,7 +20,7 @@ import {
 import { guessSteps, printParagraph, printReport } from "./turn-report.ts";
 import { formatItems } from "../view/formatting.ts";
 import { text } from "../view/texts.ts";
-import type { CommandContext, Terminal } from "../../program/commands.js";
+import type { CommandContext, Terminal } from "../../program/commands.ts";
 import { entryAt } from "../entry-at.ts";
 import { revealed } from "./session-game.ts";
 

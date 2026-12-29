@@ -4,11 +4,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { HOME_SETTING_FIELDS } from "../../../../src/menus/display-settings.js";
-import { FINAL_ANSWER_SCREEN } from "../../../../src/final-answer/final-answer-screen.js";
-import { GUESS_SCREEN } from "../../../../src/guess/guess-screen.js";
-import { GUESSING_RESPONSE_SCREEN } from "../../../../src/guessing-response/guessing-response-screen.js";
-import { MATCH_SCREEN } from "../../../../src/match/match-screen.js";
+import { HOME_SETTING_FIELDS } from "../../../../src/menus/display-settings.ts";
+import { FINAL_ANSWER_SCREEN } from "../../../../src/final-answer/final-answer-screen.ts";
+import { GUESS_SCREEN } from "../../../../src/guess/guess-screen.ts";
+import { GUESSING_RESPONSE_SCREEN } from "../../../../src/guessing-response/guessing-response-screen.ts";
+import { MATCH_SCREEN } from "../../../../src/match/match-screen.ts";
 import { describeValue } from "../../../../src/shared/menu/menu-widget.ts";
 import type {
   SettingField,

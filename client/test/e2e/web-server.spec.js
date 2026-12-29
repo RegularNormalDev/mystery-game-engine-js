@@ -8,7 +8,7 @@ import { WebSocket } from "ws";
 
 const PORT = 4174;
 const SERVER_PATH = fileURLToPath(
-  new URL("../../web/server.js", import.meta.url),
+  new URL("../../web/server.ts", import.meta.url),
 );
 
 /**

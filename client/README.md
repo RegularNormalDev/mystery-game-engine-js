@@ -9,8 +9,8 @@ Node 22 or later.
 ```sh
 npm install                # also links ../engine
 npm start                  # arrow-key menu
-node bin/mystery.js shell  # typed commands
-node bin/mystery.js help
+node bin/mystery.ts shell  # typed commands
+node bin/mystery.ts help
 npm run web                # browser terminal, http://localhost:4173
 ```
 
@@ -35,9 +35,9 @@ A match opens with a short welcome: what is hidden (the Remaining Item Set too, 
 | `scenario`, `scale`      | Run automatic test scenarios, one or every size combination    |
 
 ```sh
-node bin/mystery.js play-match --players 3 --player-set 2 --seed 7
-node bin/mystery.js judge --global 9 --correct 1,3,9 --final-answer 9,1,3
-node bin/mystery.js respond --global 8 --held 3,4,5 --guessed 1,4 --show 4
+node bin/mystery.ts play-match --players 3 --player-set 2 --seed 7
+node bin/mystery.ts judge --global 9 --correct 1,3,9 --final-answer 9,1,3
+node bin/mystery.ts respond --global 8 --held 3,4,5 --guessed 1,4 --show 4
 ```
 
 ## How it uses the engine
@@ -77,7 +77,7 @@ The evidence commands use the rules of one action without a game:
 
 | Path                       | Contents                                                                            |
 | -------------------------- | ----------------------------------------------------------------------------------- |
-| `bin/mystery.js`           | Program entry                                                                       |
+| `bin/mystery.ts`           | Program entry                                                                       |
 | `src/program/`             | The entry: menu, shell or single command, and the debug lines                       |
 | `src/menus/`               | The home menu, How to play, and the home Settings (animation, emoji)                |
 | `src/final-answer/`        | `play-final-answer`, `judge`, scenarios                                             |

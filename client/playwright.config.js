@@ -50,7 +50,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "node web/server.js",
+    command: "node web/server.ts",
     url: `http://localhost:${WEB_PORT}`,
     // Animation and emoji are off for every browser test unless it opens
     // ?animation=…&emoji=on.

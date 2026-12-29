@@ -6,7 +6,7 @@ import { Hidden } from "mystery-game-engine";
 
 import type { GuessOutcome } from "mystery-game-engine";
 import { text } from "../view/texts.ts";
-import type { CommandContext } from "../../program/commands.js";
+import type { CommandContext } from "../../program/commands.ts";
 import type { RevealStep } from "../view/animation.ts";
 
 /** What printing a turn needs of the context of a command. */

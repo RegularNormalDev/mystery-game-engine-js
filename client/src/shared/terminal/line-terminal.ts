@@ -1,7 +1,7 @@
 // A terminal on Node streams. Lines are read in order from one iterator, so
 // answers piped in by tests or the browser terminal are never lost.
 import { createInterface } from "node:readline";
-import type { Terminal } from "../../program/commands.js";
+import type { Terminal } from "../../program/commands.ts";
 import type { Readable, Writable } from "node:stream";
 
 /**

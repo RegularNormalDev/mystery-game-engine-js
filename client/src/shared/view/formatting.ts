@@ -9,36 +9,32 @@ export function formatItems(items: readonly number[]): string {
   return items.length === 0 ? "(none)" : items.join(" ");
 }
 
-/** What every report of a game has. */
-export type StatusReport = {
+/** What every report of a game has. The reason is null for a completed one. */
+type StatusReport = {
   readonly status: string;
   readonly reason: string | null;
 };
 
 /**
- * The lines of a game report: its status, then the reason when it is
- * invalid, or the lines of a completed one.
+ * The first lines of the report of a game: how it went, and why not.
  *
  * @example
- * formatGameReport({ status: "Invalid", reason: "empty answer" }, () => []);
+ * formatStatus({ status: "Invalid", reason: "empty answer" });
  * // ["Status: Invalid", "Reason: empty answer"]
- *
- * @param completedLines Asked for only when the report has no reason.
  */
-export function formatGameReport(
-  report: StatusReport,
-  completedLines: () => readonly string[],
-): readonly string[] {
-  const status = text("result.status", { status: report.status });
-  if (report.reason !== null) {
-    return [status, text("result.reason", { reason: report.reason })];
-  }
-  return [status, ...completedLines()];
+export function formatStatus({
+  status,
+  reason,
+}: StatusReport): readonly string[] {
+  const line = text("result.status", { status });
+  return reason === null ? [line] : [line, text("result.reason", { reason })];
 }
 
-/** @param columns Title and width. */
+export type Column = readonly [title: string, width: number];
+
+/** One line for the titles, then one for each row. */
 export function table(
-  columns: readonly (readonly [title: string, width: number])[],
+  columns: readonly Column[],
   rows: readonly (readonly string[])[],
 ): readonly string[] {
   const header = columns.map(([title]) => title);

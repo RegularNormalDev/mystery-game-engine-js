@@ -1,5 +1,5 @@
 // A terminal for tests: replies come from a list, printed lines are kept.
-import type { Terminal } from "../../src/program/commands.js";
+import type { Terminal } from "../../src/program/commands.ts";
 import type { Answer, Timer } from "../../src/shared/terminal/key-terminal.ts";
 
 export class FakeTerminal implements Terminal {

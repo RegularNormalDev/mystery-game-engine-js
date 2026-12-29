@@ -3,7 +3,7 @@
 // home menu; it is off on pipes and in most tests. See client/CLAUDE.md, "Entry".
 import { EMOJI_MARKERS, PLAIN_MARKERS, SPINNER_FRAMES } from "./markers.ts";
 import { text } from "./texts.ts";
-import type { Terminal } from "../../program/commands.js";
+import type { Terminal } from "../../program/commands.ts";
 import type { Markers } from "./markers.ts";
 
 const TURN_PAUSE_MS = 500;

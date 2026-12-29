@@ -31,7 +31,7 @@ import type {
 } from "mystery-game-engine";
 import { formatItems } from "../view/formatting.ts";
 import { text } from "../view/texts.ts";
-import type { CommandContext, Terminal } from "../../program/commands.js";
+import type { CommandContext, Terminal } from "../../program/commands.ts";
 import type { Timer } from "../terminal/key-terminal.ts";
 import type { OnScreen, TurnReport } from "./turn-report.ts";
 
@@ -332,12 +332,10 @@ async function showOpen(
  * The line of a main turn whose time ran out: it has no action and no move.
  *
  * @example
- * outOfTimeLine(turn); // "Player 1 ran out of time and lost the turn."
- *
- * @returns Null for a turn that was played.
+ * outOfTimeLine(1); // "Player 1 ran out of time and lost the turn."
  */
-export function outOfTimeLine({ action, position }: PlayedTurn): string | null {
-  return action === null ? text("play.outOfTime", { position }) : null;
+export function outOfTimeLine(position: number): string {
+  return text("play.outOfTime", { position });
 }
 
 /** What reportWinner reads of the last view: the game is over, with a winner. */

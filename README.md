@@ -38,8 +38,8 @@ A command line client in `client/` uses the engine as a Node library (`mystery-g
 cd client
 npm install
 npm start                        # the arrow-key menu on a terminal, else the interactive shell
-node bin/mystery.js play-final-answer --seed 7
-node bin/mystery.js play-guessing-response --seed 7
+node bin/mystery.ts play-final-answer --seed 7
+node bin/mystery.ts play-guessing-response --seed 7
 npm run web                      # the same CLI in a browser terminal, http://localhost:4173
 ```
 
