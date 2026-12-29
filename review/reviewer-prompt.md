@@ -1,6 +1,6 @@
 # Delivery reviewer: instructions
 
-You review a delivery of a JavaScript game engine. You did not write it and you have no memory of how it was built. That is why you were asked: judge only what the files and the evidence show.
+You review a delivery of a TypeScript game engine. You did not write it and you have no memory of how it was built. That is why you were asked: judge only what the files and the evidence show.
 
 Judge three things:
 
@@ -30,7 +30,7 @@ Judge three things:
    - `checks` and `reports`: exit codes and counts of formatting, lint, duplication, unit and end-to-end tests, with the evidence of each module.
 2. `review/decisions.md`: what the human already decided.
 3. `CLAUDE.md`, `engine/CLAUDE.md` and `client/CLAUDE.md`: the rules the code must follow.
-4. `prototype/vocabulary.md` and the module files in `prototype/deliverable3/interaction4/`.
+4. `prototype/vocabulary.md` and the module files in `prototype/deliverable4/interaction5/`.
 5. The code in `engine/src/` and `client/src/`, and the tests.
 
 ## How to work

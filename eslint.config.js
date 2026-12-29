@@ -1,13 +1,15 @@
-// Lint rules for engine/ and client/. The size and nesting limits are the code
-// style rules of engine/CLAUDE.md, enforced instead of only written down.
+// Lint rules for engine/, client/ and scripts/. The size and nesting limits are
+// the code style rules of engine/CLAUDE.md, enforced instead of only written down.
 import js from "@eslint/js";
 import prettier from "eslint-config-prettier";
 import jsdoc from "eslint-plugin-jsdoc";
 import sonarjs from "eslint-plugin-sonarjs";
 import globals from "globals";
+import tseslint from "typescript-eslint";
 
-const SOURCE_FILES = ["engine/src/**/*.js", "client/{src,bin,web}/**/*.js"];
-const TEST_FILES = ["**/test/**/*.js", "client/playwright.config.js"];
+const SOURCE_FILES = ["engine/src/**/*.ts", "client/{src,bin,web}/**/*.ts"];
+const TEST_FILES = ["**/test/**/*.ts", "client/playwright.config.ts"];
+const TYPESCRIPT_FILES = ["**/*.ts"];
 
 export default [
   {
@@ -35,6 +37,30 @@ export default [
       ],
     },
   },
+  ...tseslint.configs.strict.map((config) => ({
+    ...config,
+    files: TYPESCRIPT_FILES,
+  })),
+  {
+    // The "Types" rules of engine/CLAUDE.md. `as const` is still allowed; any
+    // other cast needs an eslint-disable-next-line that says why it is safe.
+    files: TYPESCRIPT_FILES,
+    rules: {
+      "@typescript-eslint/consistent-type-assertions": [
+        "error",
+        { assertionStyle: "never" },
+      ],
+      "@typescript-eslint/consistent-type-definitions": ["error", "type"],
+      "@typescript-eslint/consistent-type-imports": "error",
+      "@typescript-eslint/explicit-module-boundary-types": "error",
+      // A domain word gets its own name, even for a simple type (Item).
+      "sonarjs/redundant-type-aliases": "off",
+      "@typescript-eslint/ban-ts-comment": [
+        "error",
+        { "ts-expect-error": "allow-with-description" },
+      ],
+    },
+  },
   {
     files: SOURCE_FILES,
     plugins: { jsdoc },
@@ -50,16 +76,20 @@ export default [
         "error",
         { publicOnly: true, require: { FunctionDeclaration: true } },
       ],
-      "jsdoc/require-param": "error",
-      "jsdoc/require-returns": ["error", { checkGetters: false }],
-      "jsdoc/check-param-names": "error",
+      // A parameter is documented only when there is more to say than its type.
+      "jsdoc/check-param-names": ["error", { disableMissingParamChecks: true }],
       "jsdoc/check-tag-names": "error",
-      "jsdoc/no-undefined-types": "error",
     },
   },
   {
+    // The types are in the code, never in JSDoc too.
+    files: TYPESCRIPT_FILES,
+    plugins: { jsdoc },
+    rules: { "jsdoc/no-types": "error" },
+  },
+  {
     // The web server's only output is its structured JSON log.
-    files: ["client/web/server.js"],
+    files: ["client/web/server.ts"],
     rules: { "no-console": ["error", { allow: ["log"] }] },
   },
   {
