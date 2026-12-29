@@ -78,6 +78,10 @@ export const REPORT_MARKER = "<!-- ci-report -->";
  */
 export function buildReport(input: ReportInput): string {
   const sections = input.evidence?.sections ?? [];
+  // Only the evidence has screenshots and game outputs to look at.
+  const run = input.evidence
+    ? "Workflow run and Playwright HTML report"
+    : "Workflow run";
   return [
     REPORT_MARKER,
     headline(input),
@@ -85,7 +89,7 @@ export function buildReport(input: ReportInput): string {
     checksSection(input),
     suitesSection(input.suites),
     failuresSection(input.suites),
-    `[Workflow run and Playwright HTML report](${input.runUrl})`,
+    `[${run}](${input.runUrl})`,
   ]
     .filter(Boolean)
     .join("\n\n");

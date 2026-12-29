@@ -1,5 +1,0 @@
-# The end-to-end tests are slower and need Chromium, so they run on push.
-# In a linked worktree git points these variables at the repository, and a test
-# that makes its own repository would then change this one.
-unset $(git rev-parse --local-env-vars)
-npm run test:e2e

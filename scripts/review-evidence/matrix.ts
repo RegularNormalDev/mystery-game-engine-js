@@ -1,6 +1,7 @@
 // The case matrix: for each prototype module, which of its test cases an
 // engine test names and which a client evidence test names. It only reads
 // names. It does not run anything, and does not judge whether a test is good.
+// This repository uses the engine side, and the client's repository its own.
 import { parseSpecCases } from "./cases.ts";
 import { findCaseReferences } from "./references.ts";
 

@@ -9,15 +9,6 @@ const UNIT_XML = `<testsuites>
   <testcase name="T2 fails" time="0"><failure message="x">x</failure></testcase>
   <testcase name="T3 skipped" time="0"><skipped/></testcase>
 </testsuites>`;
-const E2E_XML = `<testsuites>
-  <testcase name="final-answer: results › T1 a win" time="0"/>
-  <testcase name="final-answer: invalid input › I1 a short answer" time="0"><failure message="x">x</failure></testcase>
-  <testcase name="guessing-response: results › T3 one match" time="0"/>
-  <testcase name="guessing-response: results › T4 T5 a story of two cases" time="0"/>
-  <testcase name="guessing-response: scenario › a valid response completes" time="0"/>
-  <testcase name="help lists the commands" time="0"/>
-</testsuites>`;
-
 const reader =
   (files: Record<string, string>): ((path: string) => string | null) =>
   (path) =>
@@ -33,13 +24,8 @@ describe("reportsEvidence", () => {
     }),
     "engine/results/engine.xml": UNIT_XML,
     "engine/results/engine.lcov": "SF:a.js\nLF:10\nLH:9\nend_of_record\n",
-    "client/results/e2e.xml": E2E_XML,
   };
-  const evidence = reportsEvidence(reader(files), [
-    "final-answer",
-    "guessing-response",
-    "randomness",
-  ]);
+  const evidence = reportsEvidence(reader(files));
 
   test("reads the lint and duplication counts", () => {
     assert.deepEqual(evidence.eslint, {
@@ -64,72 +50,32 @@ describe("reportsEvidence", () => {
 
   test("a suite without a results file is reported as missing, not as passing", () => {
     assert.deepEqual(
-      evidence.unit.find(({ name }) => name === "client"),
+      evidence.unit.find(({ name }) => name === "scripts"),
       {
-        name: "client",
+        name: "scripts",
         missing: true,
       },
     );
   });
 
-  test("reads the end-to-end totals and the evidence of each module that ran", () => {
-    assert.deepEqual(
-      { passed: evidence.e2e?.passed, failed: evidence.e2e?.failed },
-      { passed: 5, failed: 1 },
-    );
-    assert.deepEqual(evidence.e2e?.modules, [
-      {
-        module: "final-answer",
-        tests: 2,
-        passed: 1,
-        cases: 2,
-        failedCases: ["I1"],
-      },
-      {
-        module: "guessing-response",
-        tests: 2,
-        passed: 2,
-        cases: 3,
-        failedCases: [],
-      },
-    ]);
-  });
-
   test("everything is null or missing when nothing was run", () => {
-    const empty = reportsEvidence(reader({}), ["final-answer"]);
+    const empty = reportsEvidence(reader({}));
     assert.equal(empty.eslint, null);
     assert.equal(empty.duplication, null);
-    assert.equal(empty.e2e, null);
     assert.ok(empty.unit.every(({ missing }) => missing));
   });
 });
 
 describe("checkPlan", () => {
-  test("runs formatting, types, lint, duplication, the three unit suites and the e2e tests, in that order", () => {
+  test("runs formatting, types, lint, duplication and the two unit suites, in that order", () => {
     assert.deepEqual(
-      checkPlan({ skipE2e: false, files: [] }).map(({ name }) => name),
-      [
-        "format",
-        "types",
-        "lint",
-        "duplicates",
-        "unit engine",
-        "unit client",
-        "unit scripts",
-        "e2e",
-      ],
+      checkPlan({ files: [] }).map(({ name }) => name),
+      ["format", "types", "lint", "duplicates", "unit engine", "unit scripts"],
     );
-  });
-
-  test("the e2e run uses the CI reporters that write the JUnit file", () => {
-    const e2e = checkPlan({ skipE2e: false, files: [] }).find(
-      ({ name }) => name === "e2e",
-    );
-    assert.deepEqual(e2e?.env, { CI: "1" });
   });
 
   test("the format check covers the given files and skips types prettier does not know", () => {
-    const format = checkPlan({ skipE2e: true, files: ["a.js", "b.md"] })[0];
+    const format = checkPlan({ files: ["a.js", "b.md"] })[0];
     assert.deepEqual(format?.args, [
       "prettier",
       "--check",
@@ -139,15 +85,8 @@ describe("checkPlan", () => {
     ]);
   });
 
-  test("skipping e2e leaves it out", () => {
-    const names = checkPlan({ skipE2e: true, files: [] }).map(
-      ({ name }) => name,
-    );
-    assert.ok(!names.includes("e2e"));
-  });
-
   test("every result file a check writes is listed, so old ones can be removed first", () => {
-    assert.ok(resultFiles().includes("client/results/e2e.xml"));
+    assert.ok(resultFiles().includes("engine/results/engine.xml"));
     assert.ok(resultFiles().includes("results/eslint.json"));
   });
 });
