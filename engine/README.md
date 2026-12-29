@@ -1,6 +1,6 @@
 # mystery-game-engine
 
-The game as a Node library: plain JavaScript (ES modules), Node 22 or later, no runtime dependencies, no I/O. It implements the pseudocode in `prototype/`, which is the source of truth for every rule. The words used here are those of `prototype/vocabulary.md`.
+The game as a Node library: TypeScript (ES modules) that Node 22.18 or later runs directly, no runtime dependencies, no I/O. It implements the pseudocode in `prototype/`, which is the source of truth for every rule. The words used here are those of `prototype/vocabulary.md`.
 
 ## The game in short
 
@@ -24,7 +24,7 @@ The game as a Node library: plain JavaScript (ES modules), Node 22 or later, no 
 | `scale-run/`  | Only for testing: the same game, played with many sizes                                       |
 | `shared/`     | Small helpers: verdicts, player statuses, `Hidden`, copies                                    |
 
-`src/index.js` is the only entry. Tests in `test/` use the same folders.
+`src/index.ts` is the only entry. Tests in `test/` use the same folders.
 
 ## Actions
 
@@ -32,17 +32,17 @@ An action is one step a player takes, and it takes exactly one allowed **move**.
 
 | Action            | Folder                        | Origin  | Move             | Requires next              |
 | ----------------- | ----------------------------- | ------- | ---------------- | -------------------------- |
-| Guess             | `action/guess.js`             | Main    | A list of items  | A response from each other |
-| Final Answer      | `action/final-answer.js`      | Main    | A list of items  | Nothing                    |
-| Guessing response | `action/guessing-response.js` | Chained | `Show` or `Skip` | Nothing                    |
+| Guess             | `action/guess.ts`             | Main    | A list of items  | A response from each other |
+| Final Answer      | `action/final-answer.ts`      | Main    | A list of items  | Nothing                    |
+| Guessing response | `action/guessing-response.ts` | Chained | `Show` or `Skip` | Nothing                    |
 
 A **main** action is picked by a player on their turn. A **chained** action is only asked for by another action.
 
-### `action/action.js`: what every action shares
+### `action/action.ts`: what every action shares
 
 It never looks inside a move, so a new kind of action needs no change here. A kind is a frozen object that carries its own functions: `acceptMainMove`, `outcomeOf`, `statusAfter`, `outcomeSeenBy` and `randomMainMove` for a main kind, with `canEndMatch`; `allowedMoves`, `acceptChainedMove` and `endsSubTurn` for a chained one. A client can add its own main action to the settings: `validateMainAction` says whether it is complete, and its functions must be pure. A refused move throws an `InvalidMove`, or an error that extends it.
 
-### `action/final-answer.js`
+### `action/final-answer.ts`
 
 The move must hold exactly the items of the Final Answer Set, in any order.
 
@@ -51,7 +51,7 @@ The move must hold exactly the items of the Final Answer Set, in any order.
 - An answer that cannot be judged throws `InvalidFinalAnswer`: empty, repeated item, unknown item or a size that differs from the Final Answer Set. It eliminates nobody.
 - Also exported: `FinalAnswerAction`, `FinalAnswerCorrectness`, `FinalAnswerOutcome`.
 
-### `action/guess.js`
+### `action/guess.ts`
 
 A guess holds distinct global items, as many as the Final Answer Set. An invalid one throws `InvalidGuess`, and nobody is asked. The module never reads the hidden items.
 
@@ -59,7 +59,7 @@ A guess holds distinct global items, as many as the Final Answer Set. An invalid
 - An outcome is `{ guesserPosition, guess, skippedBy, shownBy, shownItem }`; the last two are `null` when everyone skipped.
 - Exported: `GuessAction`, `Hidden`. Accepting a guess and building its outcome stay internal: a game does both.
 
-### `action/guessing-response.js`
+### `action/guessing-response.ts`
 
 A response is `{ type: "Show", item }` or `{ type: "Skip" }`.
 

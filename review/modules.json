@@ -3,14 +3,14 @@
     {
       "name": "action",
       "spec": "prototype/deliverable4/interaction5/action/action-pseudocode.md",
-      "engineTests": ["engine/test/action/action.test.js"],
+      "engineTests": ["engine/test/action/action.test.ts"],
       "clientEvidence": []
     },
     {
       "name": "guess",
       "spec": "prototype/deliverable4/interaction5/action/guess-pseudocode.md",
-      "engineTests": ["engine/test/action/guess.test.js"],
-      "clientEvidence": ["client/test/e2e/guess.spec.js"],
+      "engineTests": ["engine/test/action/guess.test.ts"],
+      "clientEvidence": ["client/test/e2e/guess.spec.ts"],
       "clientUnreachable": {
         "T5": "activeOrPassive is not part of the engine's public API",
         "T6": "the client has no command that calls startMainAction; the engine test covers it",
@@ -32,8 +32,8 @@
     {
       "name": "item-collection",
       "spec": "prototype/deliverable4/interaction5/item/item-collection-pseudocode.md",
-      "engineTests": ["engine/test/item/item-collection.test.js"],
-      "clientEvidence": ["client/test/e2e/item-collection.spec.js"],
+      "engineTests": ["engine/test/item/item-collection.test.ts"],
+      "clientEvidence": ["client/test/e2e/item-collection.spec.ts"],
       "clientUnreachable": {
         "T8": "no output can show a value after the call; the engine tests cover it"
       }
@@ -41,8 +41,8 @@
     {
       "name": "final-answer",
       "spec": "prototype/deliverable4/interaction5/action/final-answer-pseudocode.md",
-      "engineTests": ["engine/test/action/final-answer.test.js"],
-      "clientEvidence": ["client/test/e2e/final-answer.spec.js"],
+      "engineTests": ["engine/test/action/final-answer.test.ts"],
+      "clientEvidence": ["client/test/e2e/final-answer.spec.ts"],
       "clientUnreachable": {
         "P1": "the client always builds a Global Item Set that holds the Final Answer Set",
         "I7": "judge checks the verdict first and stops on an empty answer, so outcomeOfFinalAnswer is never called with it; the engine test covers it",
@@ -63,8 +63,8 @@
     {
       "name": "guessing-response",
       "spec": "prototype/deliverable4/interaction5/action/guessing-response-pseudocode.md",
-      "engineTests": ["engine/test/action/guessing-response.test.js"],
-      "clientEvidence": ["client/test/e2e/guessing-response.spec.js"],
+      "engineTests": ["engine/test/action/guessing-response.test.ts"],
+      "clientEvidence": ["client/test/e2e/guessing-response.spec.ts"],
       "clientUnreachable": {
         "T12": "no output can show a value after the call; the engine tests cover it",
         "A1": "activeOrPassive is not part of the engine's public API",
@@ -84,14 +84,14 @@
     {
       "name": "randomness",
       "spec": "prototype/deliverable4/interaction5/randomness/randomness-pseudocode.md",
-      "engineTests": ["engine/test/randomness/randomness.test.js"],
+      "engineTests": ["engine/test/randomness/randomness.test.ts"],
       "clientEvidence": []
     },
     {
       "name": "match",
       "spec": "prototype/deliverable4/interaction5/match/match-pseudocode.md",
-      "engineTests": ["engine/test/match/match.test.js"],
-      "clientEvidence": ["client/test/e2e/match.spec.js"],
+      "engineTests": ["engine/test/match/match.test.ts"],
+      "clientEvidence": ["client/test/e2e/match.spec.ts"],
       "clientUnreachable": {
         "O1": "positions under the fixed random states, and their statistics",
         "O2": "positions under the fixed random states, and their statistics",
@@ -109,7 +109,7 @@
         "V18": "copies of a view: no output can show them",
         "V9": "made-up actions: the client offers only guess and final answer",
         "V14": "made-up actions: the client offers only guess and final answer",
-        "V12": "only the animated terminal shows who acted before you; web-terminal.spec.js shows it",
+        "V12": "only the animated terminal shows who acted before you; web-terminal.spec.ts shows it",
         "V19": "the random state is in no view, so no output can show its absence",
         "P1": "asserts that a correct game never breaks",
         "P3": "asserts that a correct game never breaks",
@@ -125,8 +125,8 @@
     {
       "name": "turn",
       "spec": "prototype/deliverable4/interaction5/turn/turn-pseudocode.md",
-      "engineTests": ["engine/test/turn/turn.test.js"],
-      "clientEvidence": ["client/test/e2e/turn.spec.js"],
+      "engineTests": ["engine/test/turn/turn.test.ts"],
+      "clientEvidence": ["client/test/e2e/turn.spec.ts"],
       "clientUnreachable": {
         "T1": "a made-up turn type: the client plays the sequential main turn only",
         "T2": "a made-up turn type: the client plays the sequential main turn only",
@@ -154,7 +154,7 @@
     {
       "name": "main-turn",
       "spec": "prototype/deliverable4/interaction5/turn/main-turn-pseudocode.md",
-      "engineTests": ["engine/test/turn/main-turn.test.js"],
+      "engineTests": ["engine/test/turn/main-turn.test.ts"],
       "clientEvidence": [],
       "clientUnreachable": {
         "M1": "every case uses a made-up action (Declare, Ask, Dare); the guess evidence shows the same rules with a real one",
@@ -194,8 +194,8 @@
     {
       "name": "sequential-main-turn",
       "spec": "prototype/deliverable4/interaction5/turn/sequential-main-turn-pseudocode.md",
-      "engineTests": ["engine/test/turn/sequential-main-turn.test.js"],
-      "clientEvidence": ["client/test/e2e/sequential-main-turn.spec.js"],
+      "engineTests": ["engine/test/turn/sequential-main-turn.test.ts"],
+      "clientEvidence": ["client/test/e2e/sequential-main-turn.spec.ts"],
       "clientUnreachable": {
         "M12": "they need the bots to move at a given moment, which a seed does not choose",
         "M13": "they need the bots to move at a given moment, which a seed does not choose",
@@ -224,7 +224,7 @@
     {
       "name": "sub-turn",
       "spec": "prototype/deliverable4/interaction5/turn/sub-turn-pseudocode.md",
-      "engineTests": ["engine/test/turn/sub-turn.test.js"],
+      "engineTests": ["engine/test/turn/sub-turn.test.ts"],
       "clientEvidence": [],
       "clientUnreachable": {
         "G1": "every case uses a made-up action (Ask); the guess evidence shows the same rules with a real one",
@@ -257,8 +257,8 @@
     {
       "name": "game-settings",
       "spec": "prototype/deliverable4/interaction5/game/game-settings-pseudocode.md",
-      "engineTests": ["engine/test/game/game-settings.test.js"],
-      "clientEvidence": ["client/test/e2e/game-settings.spec.js"],
+      "engineTests": ["engine/test/game/game-settings.test.ts"],
+      "clientEvidence": ["client/test/e2e/game-settings.spec.ts"],
       "clientUnreachable": {
         "C1": "the client always gives a Global Item Set size, so the engine never works it out",
         "C2": "the client always gives a Global Item Set size, so the engine never works it out",
@@ -288,11 +288,11 @@
       "name": "game-session",
       "spec": "prototype/deliverable4/interaction5/game/game-session-pseudocode.md",
       "engineTests": [
-        "engine/test/game/game-session.test.js",
-        "engine/test/game/game-session-bots.test.js",
-        "engine/test/game/game-session-copies.test.js"
+        "engine/test/game/game-session.test.ts",
+        "engine/test/game/game-session-bots.test.ts",
+        "engine/test/game/game-session-copies.test.ts"
       ],
-      "clientEvidence": ["client/test/e2e/game-session.spec.js"],
+      "clientEvidence": ["client/test/e2e/game-session.spec.ts"],
       "clientUnreachable": {
         "S2": "the client cannot pass the fixed random states; a seed is a whole number",
         "S3": "a client cannot change the settings of a running game",
@@ -316,7 +316,7 @@
         "T4": "exact times that a real clock cannot hit",
         "T6": "exact times that a real clock cannot hit",
         "T9": "exact times that a real clock cannot hit",
-        "V2": "only the animated terminal shows who acted before you; web-terminal.spec.js shows it",
+        "V2": "only the animated terminal shows who acted before you; web-terminal.spec.ts shows it",
         "G6": "tutorial settings the client does not offer",
         "G7": "tutorial settings the client does not offer",
         "G8": "tutorial settings the client does not offer",
@@ -337,19 +337,19 @@
     {
       "name": "item-distribution",
       "spec": "prototype/deliverable4/interaction5/item/item-distribution-pseudocode.md",
-      "engineTests": ["engine/test/item/item-distribution.test.js"],
+      "engineTests": ["engine/test/item/item-distribution.test.ts"],
       "clientEvidence": []
     },
     {
       "name": "bot",
       "spec": "prototype/deliverable4/interaction5/bot/bot-pseudocode.md",
-      "engineTests": ["engine/test/bot/bot.test.js"],
+      "engineTests": ["engine/test/bot/bot.test.ts"],
       "clientEvidence": []
     },
     {
       "name": "scale-run",
       "spec": "prototype/deliverable4/interaction5/scale-run/scale-run-pseudocode.md",
-      "engineTests": ["engine/test/scale-run/scale-run.test.js"],
+      "engineTests": ["engine/test/scale-run/scale-run.test.ts"],
       "clientEvidence": []
     }
   ],
@@ -357,12 +357,12 @@
     "file": "prototype/vocabulary.md",
     "scan": {
       "folders": ["engine/src", "client/src", "client/web"],
-      "extensions": [".js", ".json", ".html"]
+      "extensions": [".ts", ".json", ".html"]
     },
     "prototype": "prototype/deliverable4/interaction5"
   },
   "drift": {
-    "index": "engine/src/index.js",
+    "index": "engine/src/index.ts",
     "folders": ["engine/src"]
   }
 }

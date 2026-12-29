@@ -1,6 +1,6 @@
 # Delivery reviewer: instructions
 
-You review a delivery of a JavaScript game engine. You did not write it and you have no memory of how it was built. That is why you were asked: judge only what the files and the evidence show.
+You review a delivery of a TypeScript game engine. You did not write it and you have no memory of how it was built. That is why you were asked: judge only what the files and the evidence show.
 
 Judge three things:
 
