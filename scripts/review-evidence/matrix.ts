@@ -1,6 +1,7 @@
 // The case matrix: for each prototype module, which of its test cases an
 // engine test names and which a client evidence test names. It only reads
 // names. It does not run anything, and does not judge whether a test is good.
+// This repository uses the engine side, and the client's repository its own.
 import { parseSpecCases } from "./cases.ts";
 import { findCaseReferences } from "./references.ts";
 
@@ -8,13 +9,13 @@ export type ModuleConfig = {
   readonly name: string;
   /** Path of the prototype module file. */
   readonly spec: string;
-  /** Engine test files for this module. */
-  readonly engineTests: readonly string[];
+  /** Engine test files for this module. A client leaves them out. */
+  readonly engineTests?: readonly string[];
   /**
-   * Client files that show its cases; empty when the module has no client
-   * evidence.
+   * Client files that show its cases; empty or left out when the module has no
+   * client evidence.
    */
-  readonly clientEvidence: readonly string[];
+  readonly clientEvidence?: readonly string[];
   /** Case ID to the reason a client cannot reach it. */
   readonly clientUnreachable?: Record<string, string>;
 };
@@ -93,7 +94,7 @@ function moduleMatrix(
   module: ModuleConfig,
   readText: (path: string) => string,
 ): ModuleMatrix {
-  const { name, spec, engineTests, clientEvidence } = module;
+  const { name, spec, engineTests = [], clientEvidence = [] } = module;
   const unreachable = module.clientUnreachable ?? {};
   const specCases = parseSpecCases(readText(spec));
   const engine = referencesByFile(engineTests, readText);

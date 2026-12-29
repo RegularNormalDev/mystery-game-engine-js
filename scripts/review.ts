@@ -4,9 +4,8 @@
 // saves its report to results/review.md. The report is tied to the code by a
 // fingerprint that this script writes, not the reviewer.
 //
-// Usage: node scripts/review.ts [--refresh] [--skip-e2e]
-//   --refresh   collect the evidence again even if it is fresh
-//   --skip-e2e  leave the end-to-end tests out of the evidence
+// Usage: node scripts/review.ts [--refresh]
+//   --refresh  collect the evidence again even if it is fresh
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -61,10 +60,9 @@ function ensureEvidence(flags: readonly string[]): void {
     process.stdout.write("evidence is fresh, reusing it\n");
     return;
   }
-  const passThrough = flags.filter((flag) => flag === "--skip-e2e");
   const { status } = spawnSync(
     process.execPath,
-    [join(ROOT, "scripts", "review-evidence.ts"), ...passThrough],
+    [join(ROOT, "scripts", "review-evidence.ts")],
     { cwd: ROOT, stdio: "inherit" },
   );
   if (status !== 0) {

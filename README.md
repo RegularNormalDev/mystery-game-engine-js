@@ -1,57 +1,174 @@
-# mystery-game-js
+# mystery-game-engine-js
 
-TypeScript implementation of the [Engine Game Prototype](https://github.com/RegularNormalDev/engine-game-vibe-pseudocoding), which describes the game as language-agnostic pseudocode.
+The mystery game as the Node library `mystery-game-engine`: TypeScript (ES modules) that Node 22.18 or later runs directly, no runtime dependencies, no I/O. It implements the pseudocode of [`mystery-game-prototype`](https://github.com/RegularNormalDev/mystery-game-prototype), linked in `prototype/`, one interaction at a time. The pseudocode is the source of truth for every rule. The words used here are those of `prototype/vocabulary.md`.
 
-The game lives in `engine/` and is built one prototype interaction at a time. It covers deliveries 1 to 3 and delivery 4 up to interaction 5: `action` (`action`, `final-answer`, `guess`, `guessing-response`), `item` (`item-collection`, `item-distribution`), `turn` (`turn`, `main-turn`, `sequential-main-turn`, `sub-turn`), `match`, `game` (`game-settings`, `game-session`), `randomness`, `bot` and `scale-run`. The configs of earlier deliveries (`isolated-config`, `connected-config`) and `turn-flow` were replaced by `game-session` and the match.
+## The game in short
 
-There are three flows, and whole matches that join them:
+- The **Global Item Set** is the numbers from 1 to its size.
+- A hidden **Final Answer Set** is drawn from it, and each player gets a **Player Set** from what is left. No two sets share an item.
+- On a **main turn**, a player either makes a **guess** or gives a **Final Answer**.
+- After a guess, the other players respond one at a time: show one matching item, or skip when they hold none. The round ends at the first shown item.
+- A correct Final Answer wins. An incorrect one eliminates the player, and the last active player wins. An eliminated player still responds to guesses, through the engine.
 
-- **Final answer:** players each give one Final Answer until there is one winner.
-- **Guess:** a player guesses a set of items, and the others see what it shows.
-- **Guessing response:** players respond to a guess in turn, by showing a matching item or skipping.
-- **Match:** main turns of guesses and Final Answers, with responses, until there is one winner.
+## Layout
+
+| Folder of `src/` | Contents                                                                                      |
+| ---------------- | --------------------------------------------------------------------------------------------- |
+| `game/`          | What a client uses: `game-settings` (the blocks of a game) and `game-session` (the one shell) |
+| `item/`          | Item sets and partitions, and the distribution of the items                                   |
+| `action/`        | What a player does: see "Actions"                                                             |
+| `turn/`          | The main turns of a match, and the sub turn of the responses to a main action                 |
+| `match/`         | The players, the played turns, and what each player may see                                   |
+| `randomness/`    | Every random choice                                                                           |
+| `bot/`           | The moves of a player that the engine plays                                                   |
+| `scale-run/`     | Only for testing: the same game, played with many sizes                                       |
+| `shared/`        | Small helpers: verdicts, player statuses, `Hidden`, copies                                    |
+
+`src/index.ts` is the only entry. Tests in `test/` use the same folders.
+
+## Actions
+
+An action is one step a player takes, and it takes exactly one allowed **move**.
+
+| Action            | Folder                        | Origin  | Move             | Requires next              |
+| ----------------- | ----------------------------- | ------- | ---------------- | -------------------------- |
+| Guess             | `action/guess.ts`             | Main    | A list of items  | A response from each other |
+| Final Answer      | `action/final-answer.ts`      | Main    | A list of items  | Nothing                    |
+| Guessing response | `action/guessing-response.ts` | Chained | `Show` or `Skip` | Nothing                    |
+
+A **main** action is picked by a player on their turn. A **chained** action is only asked for by another action.
+
+### `action/action.ts`: what every action shares
+
+It never looks inside a move, so a new kind of action needs no change here. A kind is a frozen object that carries its own functions: `acceptMainMove`, `outcomeOf`, `statusAfter`, `outcomeSeenBy` and `randomMainMove` for a main kind, with `canEndMatch`; `allowedMoves`, `acceptChainedMove` and `endsSubTurn` for a chained one. A client can add its own main action to the settings: `validateMainAction` says whether it is complete, and its functions must be pure. A refused move throws an `InvalidMove`, or an error that extends it.
+
+### `action/final-answer.ts`
+
+The move must hold exactly the items of the Final Answer Set, in any order.
+
+- `evaluateFinalAnswer(partition, answer)` returns `"Correct"` or `"Incorrect"`.
+- `outcomeOfFinalAnswer(partition, answer)` returns `"Won"` or `"Lost"`.
+- An answer that cannot be judged throws `InvalidFinalAnswer`: empty, repeated item, unknown item or a size that differs from the Final Answer Set. It eliminates nobody.
+- Also exported: `FinalAnswerAction`, `FinalAnswerCorrectness`, `FinalAnswerOutcome`.
+
+### `action/guess.ts`
+
+A guess holds distinct global items, as many as the Final Answer Set. An invalid one throws `InvalidGuess`, and nobody is asked. The module never reads the hidden items.
+
+- Only the guesser and the player who showed know the shown item; everyone else sees `"Hidden"`.
+- An outcome is `{ guesserPosition, guess, skippedBy, shownBy, shownItem }`; the last two are `null` when everyone skipped.
+- Exported: `GuessAction`, `Hidden`. Accepting a guess and building its outcome stay internal: a game does both.
+
+### `action/guessing-response.ts`
+
+A response is `{ type: "Show", item }` or `{ type: "Skip" }`.
+
+- `matchingItems(partition, position, guess)`: the guessed items that player holds.
+- `allowedResponses(matching)`: one `Show` per match, or only `Skip`.
+- `acceptResponse(partition, position, guess, response)` returns the response or throws `InvalidResponse`.
+- Also exported: `ResponseType`.
+
+```js
+import {
+  SubsetKind,
+  allowedResponses,
+  createSubset,
+  matchingItems,
+  outcomeOfFinalAnswer,
+  partitionItemSet,
+} from "mystery-game-engine";
+
+const items = [1, 2, 3, 4, 5, 6];
+const partition = partitionItemSet(items, [
+  createSubset(items, SubsetKind.FinalAnswerSet, [1, 2]),
+  createSubset(items, SubsetKind.PlayerSet, [3, 4], 1),
+]);
+
+outcomeOfFinalAnswer(partition, [2, 1]); // "Won"
+allowedResponses(matchingItems(partition, 1, [1, 4])); // [{ type: "Show", item: 4 }]
+```
+
+## Writing a client
+
+Link this repository as a git submodule, here in `engine/`, and install it from there:
+
+```json
+{ "dependencies": { "mystery-game-engine": "file:./engine" } }
+```
+
+A client provides the input, the output, the time and the seed. The seed is a whole number from 1 to 2147483646, and every random choice of the game follows from it, so the same seed and the same moves give the same game (`validateSeed` checks one). The time is a number in the unit of the time limits.
+
+The door is a game session (D86):
+
+1. Build the settings: `completeGame(playerIds)` is a whole match, and any block can be changed on a copy, such as `botCount`, `chosenPositions`, `mainActions`, `mainTurnLimit`, `showSetsAtEnd` or the sizes.
+2. `startGameSession(settings, now, seed)` gives the session, or `Invalid` with a reason.
+3. `viewFor(session, playerId, now)` gives what that player may know: their view of the match, who must act and until when, and whether the game is over.
+4. `sendMove(session, playerId, move, now)` sends a move: `{ kind, move }` on a main turn, or one of `view.player.allowedMoves` in a sub turn. It gives the new view, or `Invalid` with a reason; nothing has changed then, so ask again.
+
+The bots act inside the engine, at once, so whenever the game is not over a player of the client must act. This one runs as it is. Your input replaces `chooseMove`:
+
+```js
+import {
+  FinalAnswerAction,
+  completeGame,
+  isInvalid,
+  sendMove,
+  startGameSession,
+  viewFor,
+} from "mystery-game-engine";
+
+// Any whole number from 1 to 2147483646; the same seed repeats the game.
+const seed = 7;
+const settings = { ...completeGame(["you"]), botCount: 2 };
+
+// Replace this with your user's input.
+const chooseMove = ({ player }) =>
+  player.allowedMoves?.[0] ?? {
+    kind: FinalAnswerAction,
+    move: player.globalItemSet.slice(0, player.finalAnswerSetSize),
+  };
+
+const session = startGameSession(settings, 0, seed);
+if (isInvalid(session)) {
+  throw new Error(session.reason);
+}
+let view = viewFor(session, "you", 0);
+while (!view.isGameOver) {
+  const answer = sendMove(session, "you", chooseMove(view), 0);
+  if (isInvalid(answer)) {
+    throw new Error(answer.reason);
+  }
+  view = answer;
+}
+console.log(view.player.players);
+```
+
+Things to know:
+
+- The session is the only state, and only the engine changes it. A view is a copy: changing it changes nothing.
+- A view shows positions, never the ID of another player. `positionOfPlayer` gives a player's own position.
+- Any thrown `Error` is a bug: a broken precondition, or a mistake in the code of an action.
+- `runScale(settings, sizesToTry, clientMoveFor, seed)` is for testing: it plays the same game once for each combination of sizes, and its reports hold every set.
+
+[`mystery-game-client-demo-js`](https://github.com/RegularNormalDev/mystery-game-client-demo-js) is a complete command line client and browser terminal. It also shows, with end-to-end tests, the prototype cases a client can reach.
 
 ## Tests
 
-Node 22.18 or later.
-
 ```sh
-npm install          # at the root: lint, duplication and formatting tools, and git hooks
-cd engine
-npm install
-npm test
+npm install        # also the quality tools and the git hooks
+npm test           # the engine and the scripts
+npm run test:engine
 ```
+
+Code rules are in [`src/CLAUDE.md`](src/CLAUDE.md).
 
 ## Quality checks
 
-Every commit runs prettier and ESLint on the staged files, the type check, jscpd for duplicated code, and the unit tests of the engine and the client. Every push also runs the Playwright end-to-end tests. Run the commit checks by hand with `npm run check` at the root.
+Every commit runs prettier and ESLint on the staged files, the type check, jscpd for duplicated code, and the unit tests. Run them by hand with `npm run check`.
 
 ## Continuous integration
 
-GitHub Actions runs the same checks on every pull request and on pushes to `develop` and `main`: formatting, lint, duplication, unit tests with line coverage, and the Playwright end-to-end tests. One comment on the pull request shows the result of each check and suite, any failed tests, and the **evidence** of `final-answer`, `guessing-response`, `guess`, `item-collection`, `game-settings`, `game-session`, `match` and the turns, in that order, the actions first: every case of those modules that a client can reach, run through the client's `judge`, `respond` and `partition` commands in the browser terminal, or as games of `play-final-answer`, `play-guess` and `play-match`. A story test shows several cases in one game, and each section ends with the cases no client can reach. The screenshots and game outputs are in the `playwright-html-report` artifact of the run.
-
-## Client
-
-A command line client in `client/` uses the engine as a Node library (`mystery-game-engine`).
-
-```sh
-cd client
-npm install
-npm start                        # the arrow-key menu on a terminal, else the interactive shell
-node bin/mystery.ts play-final-answer --seed 7
-node bin/mystery.ts play-guessing-response --seed 7
-npm run web                      # the same CLI in a browser terminal, http://localhost:4173
-```
-
-Tests:
-
-```sh
-npm test                         # unit tests
-npx playwright install chromium  # once
-npm run test:e2e                 # the CLI and the browser terminal, with Playwright
-```
-
-Claude Code can also test the client through the Playwright MCP server defined in `.mcp.json`; the procedure is in `client/CLAUDE.md`.
+GitHub Actions runs the same checks on every pull request and on pushes to `develop` and `main`: formatting, types, lint, duplication, and unit tests with line coverage. One comment on the pull request shows the result of each check and suite, and any failed tests.
 
 ## The `prototype/` folder
 
@@ -60,7 +177,7 @@ Claude Code can also test the client through the Playwright MCP server defined i
 ## Clone
 
 ```sh
-git clone --recurse-submodules https://github.com/RegularNormalDev/mystery-game-js.git
+git clone --recurse-submodules https://github.com/RegularNormalDev/mystery-game-engine-js.git
 ```
 
 If you already cloned without that option:

@@ -5,24 +5,20 @@ export type Check = {
   readonly name: string;
   readonly command: string;
   readonly args: readonly string[];
-  readonly env?: Record<string, string>;
 };
 
 /** The files the checks write, relative to the repository root. */
 const RESULT_FILES = [
   "results/eslint.json",
   "results/jscpd-report.json",
-  "engine/results/engine.xml",
-  "engine/results/engine.lcov",
-  "client/results/client.xml",
-  "client/results/client.lcov",
+  "results/engine.xml",
+  "results/engine.lcov",
   "results/scripts.xml",
-  "client/results/e2e.xml",
 ];
 
 /**
  * @example
- * checkPlan({ skipE2e: true, files: ["a.ts"] }).length; // 7
+ * checkPlan({ files: ["a.ts"] }).length; // 6
  *
  * @param options `files` is what git
  *   would commit: the format check covers only those, so a file that is
@@ -30,13 +26,11 @@ const RESULT_FILES = [
  * @returns In the order they run.
  */
 export function checkPlan({
-  skipE2e,
   files,
 }: {
-  readonly skipE2e: boolean;
   readonly files: readonly string[];
 }): readonly Check[] {
-  const checks: readonly Check[] = [
+  return [
     {
       name: "format",
       command: "npx",
@@ -52,22 +46,10 @@ export function checkPlan({
     {
       name: "unit engine",
       command: "npm",
-      args: ["run", "test:ci", "--prefix", "engine"],
-    },
-    {
-      name: "unit client",
-      command: "npm",
-      args: ["run", "test:ci", "--prefix", "client"],
+      args: ["run", "test:engine:ci"],
     },
     { name: "unit scripts", command: "npm", args: ["run", "test:scripts:ci"] },
-    {
-      name: "e2e",
-      command: "npm",
-      args: ["run", "test:e2e"],
-      env: { CI: "1" },
-    },
   ];
-  return skipE2e ? checks.filter(({ name }) => name !== "e2e") : checks;
 }
 
 /**

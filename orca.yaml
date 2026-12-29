@@ -3,4 +3,4 @@
 scripts:
   setup: |
     git submodule update --init &&
-    npm ci && npm ci --prefix engine && npm ci --prefix client
+    npm ci

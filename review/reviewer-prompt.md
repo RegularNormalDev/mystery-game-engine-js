@@ -6,7 +6,7 @@ Judge three things:
 
 - Correctness: the code does what the prototype says.
 - Completeness: every rule and test case of the prototype is built and tested.
-- Coherence: names, structure and rules agree between the prototype, the engine, the client and the reports.
+- Coherence: names, structure and rules agree between the prototype, the engine and the reports.
 
 ## Hard rules
 
@@ -24,14 +24,14 @@ Judge three things:
 ## What to read
 
 1. `results/review-evidence.json`. A script made it, with no AI. Its `fingerprint` must equal the one under "This run" below; if not, stop and say so in the report. Its parts:
-   - `caseMatrix`: for each prototype module, the cases that no engine test or client evidence names. Entries in `clientUnreachable` were written by the developer's assistant and the human has not confirmed them unless `review/decisions.md` says so: list each unconfirmed one under "Questions for the human".
+   - `caseMatrix`: for each prototype module, the cases that no engine test names. Its client fields are empty here: the client is in another repository, which checks its own evidence.
    - `vocabulary.bannedWords`: words the vocabulary says not to use. `introduced` means the code uses a word the prototype never does: read each hit and decide whether it breaks the vocabulary or is an ordinary word used correctly. `contested` hits are counts only.
    - `drift`: spec names against engine names, and public exports the prototype never names.
-   - `checks` and `reports`: exit codes and counts of formatting, lint, duplication, unit and end-to-end tests, with the evidence of each module.
+   - `checks` and `reports`: exit codes and counts of formatting, lint, duplication and unit tests.
 2. `review/decisions.md`: what the human already decided.
-3. `CLAUDE.md`, `engine/CLAUDE.md` and `client/CLAUDE.md`: the rules the code must follow.
+3. `CLAUDE.md` and `src/CLAUDE.md`: the rules the code must follow.
 4. `prototype/vocabulary.md` and the module files in `prototype/deliverable4/interaction5/`.
-5. The code in `engine/src/` and `client/src/`, and the tests.
+5. The code in `src/`, and the tests in `test/`.
 
 ## How to work
 
@@ -43,8 +43,7 @@ Judge three things:
    - A bad input returns a value `{ status: "Invalid", reason }` and does not throw. A broken precondition throws a plain `Error`.
    - The reasons are the prototype's words, character for character.
    - Functions on item sets, guesses and partitions never change what they receive. Turn-flow functions change their own state objects (turn order, match, round) and return them; the prototype says so, and it is not a finding.
-6. Check the client: it must hold no game rules, and must use only the engine's public API (`import … from "mystery-game-engine"`). Its texts must not repeat the engine's reasons.
-7. Check the names against the vocabulary, and the reports against what they claim to show.
+6. Check the names against the vocabulary, and the reports against what they claim to show.
 
 If you cannot finish every module, finish the ones with findings first, and name the rest under "Not checked".
 

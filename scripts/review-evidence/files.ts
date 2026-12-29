@@ -6,7 +6,7 @@ import type { SourceFile } from "./banned-words.ts";
 
 /**
  * @example
- * readSources("/repo", ["engine/src"], [".ts"]); // [{ path: "engine/src/index.ts", text: "…" }]
+ * readSources("/repo", ["src"], [".ts"]); // [{ path: "src/index.ts", text: "…" }]
  *
  * @param root The repository root.
  * @param folders Folders under the root, scanned recursively;

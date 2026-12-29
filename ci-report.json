@@ -1,0 +1,13 @@
+{
+  "suites": [
+    {
+      "name": "Engine unit",
+      "junit": "engine.xml",
+      "lcov": "engine.lcov"
+    },
+    {
+      "name": "Scripts unit",
+      "junit": "scripts.xml"
+    }
+  ]
+}

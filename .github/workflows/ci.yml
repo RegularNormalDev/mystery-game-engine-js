@@ -28,11 +28,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            client/package-lock.json
-      # The type check reads the types of the client's dependencies.
-      - run: npm ci && npm ci --prefix client
+      - run: npm ci
       - id: format
         name: Formatting (prettier)
         run: npm run format:check
@@ -67,22 +63,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            engine/package-lock.json
-            client/package-lock.json
-      - run: npm ci --prefix engine && npm ci --prefix client
+      - run: npm ci
       - name: Engine
-        run: npm run test:ci --prefix engine
-      - name: Client
-        if: ${{ !cancelled() }}
-        run: npm run test:ci --prefix client
+        run: npm run test:engine:ci
       - name: Report script
         if: ${{ !cancelled() }}
         run: npm run test:scripts:ci
-      - name: Collect results
-        if: ${{ !cancelled() }}
-        run: mkdir -p results && cp engine/results/* client/results/* results/ 2>/dev/null || true
       - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -90,41 +76,9 @@ jobs:
           path: results/
           if-no-files-found: ignore
 
-  e2e:
-    name: End-to-end tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            engine/package-lock.json
-            client/package-lock.json
-      - run: npm ci --prefix engine && npm ci --prefix client
-      - name: Install Chromium
-        working-directory: client
-        run: npx playwright install --with-deps chromium
-      - name: Playwright
-        working-directory: client
-        run: npm run test:e2e
-      - uses: actions/upload-artifact@v7.0.2
-        if: ${{ !cancelled() }}
-        with:
-          name: results-e2e
-          path: client/results/e2e.xml
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@v7.0.2
-        if: ${{ !cancelled() }}
-        with:
-          name: playwright-html-report
-          path: client/results/e2e-html/
-          if-no-files-found: ignore
-
   report:
     name: Report
-    needs: [quality, unit, e2e]
+    needs: [quality, unit]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:

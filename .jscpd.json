@@ -1,13 +1,5 @@
 {
-  "path": [
-    "engine/src",
-    "engine/test",
-    "client/src",
-    "client/bin",
-    "client/web",
-    "client/test",
-    "scripts"
-  ],
+  "path": ["src", "test", "scripts"],
   "format": ["typescript"],
   "ignore": ["**/node_modules/**"],
   "minTokens": 50,

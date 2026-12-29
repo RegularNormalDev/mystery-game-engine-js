@@ -10,7 +10,8 @@ import {
   summarize,
 } from "../ci-report/results.ts";
 import { REPORT_MARKER, buildReport } from "../ci-report/markdown.ts";
-import type { ReportInput } from "../ci-report/markdown.ts";
+import { EVIDENCE_SECTIONS } from "./support/evidence-sections.ts";
+import type { Evidence, ReportInput } from "../ci-report/markdown.ts";
 import type { TestCaseResult } from "../ci-report/results.ts";
 
 // Shapes as written by node:test's junit reporter and by Playwright.
@@ -75,7 +76,13 @@ describe("results", () => {
 });
 
 describe("buildReport", () => {
+  const EVIDENCE: Evidence = {
+    sections: EVIDENCE_SECTIONS,
+    unreachable: {},
+    reasonsIn: "review/decisions.md",
+  };
   const passingInput: ReportInput = {
+    evidence: EVIDENCE,
     checks: [
       { name: "Formatting", outcome: "success" },
       { name: "Lint", outcome: "success" },
@@ -226,7 +233,10 @@ describe("buildReport", () => {
   test("each section ends with the cases a client cannot reach", () => {
     const report = buildReport({
       ...passingInput,
-      unreachable: { "final-answer": ["P1", "I7"], "sub-turn": ["G1"] },
+      evidence: {
+        ...EVIDENCE,
+        unreachable: { "final-answer": ["P1", "I7"], "sub-turn": ["G1"] },
+      },
     });
     assert.match(
       report,
@@ -253,6 +263,18 @@ describe("buildReport", () => {
     assert.match(report, /\| T3 \| one match allows only that item \| ✅ \|/);
     assert.match(report, /\| I5 \| Skip when one item matches \| ✅ \|/);
     assert.ok(!report.includes("a valid response completes the round |"));
+  });
+
+  test("a repository without evidence gets only the generic tables", () => {
+    const { evidence, ...withoutEvidence } = passingInput;
+    assert.ok(evidence);
+    const report = buildReport(withoutEvidence);
+    assert.ok(!report.includes("evidence (client side)"));
+    assert.ok(!report.includes("Playwright"));
+    assert.match(
+      report,
+      /^<!-- ci-report -->\n\n## ✅ CI passed\n\n### Code quality/,
+    );
   });
 
   test("a failing evidence case marks only its own module", () => {
