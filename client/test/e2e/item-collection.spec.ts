@@ -9,16 +9,16 @@
 // Not reachable from a client: T8 (the Global Item Set and the subsets are
 // unchanged): no output can show a value after the call. The engine tests
 // cover it.
-import { defineEvidence, oneRun } from "./evidence.js";
+import { defineEvidence, oneRun } from "./evidence.ts";
+import type { EvidenceCase } from "./evidence.ts";
 
 const G = "--global 5";
 const FA = "final-answer-set";
-const part = (subsets, extra = "") =>
+const part = (subsets: string, extra = "") =>
   `${G} --subsets ${subsets} ${extra}`.trim();
 const NO_PARTITION = "Remaining Item Set";
 
-/** @type {Record<string, import("./evidence.js").EvidenceCase[]>} */
-const CASES = {
+const CASES: Record<string, readonly EvidenceCase[]> = {
   results: [
     oneRun("T1", "the smallest subset has 1 item", part(`${FA}:3`), [
       "Subset final-answer-set: 3",

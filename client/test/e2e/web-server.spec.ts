@@ -14,9 +14,9 @@ const SERVER_PATH = fileURLToPath(
 /**
  * Opens one typed shell, types "exit" and keeps typing while it ends.
  *
- * @returns {Promise<void>} Once the session is closed.
+ * @returns Once the session is closed.
  */
-function typeWhileSessionEnds() {
+function typeWhileSessionEnds(): Promise<void> {
   const socket = new WebSocket(`ws://127.0.0.1:${PORT}/terminal?mode=shell`);
   return new Promise((resolve) => {
     socket.on("error", resolve);

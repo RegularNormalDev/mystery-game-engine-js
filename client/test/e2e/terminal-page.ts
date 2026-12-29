@@ -1,16 +1,23 @@
 // Drives the browser terminal the way a user does: click, type, Enter.
 // The typed shell is at /?mode=shell; plain / is the arrow-key menu.
 import { expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+/** Both off by default, so the tests stay fast. */
+type TerminalOptions = {
+  /** A speed (fast, normal, slow) to pace the games as a user sees them. */
+  readonly animation?: string;
+  /** The emoji markers. */
+  readonly emoji?: boolean;
+};
 
 /**
  * Opens the page and waits for the shell prompt.
- *
- * @param {import("@playwright/test").Page} page
- * @param {{ animation?: string, emoji?: boolean }} [options] animation: a
- *   speed (fast, normal, slow) to pace the games as a user sees them;
- *   emoji: the emoji markers. Both off by default, so the tests stay fast.
  */
-export async function openTerminal(page, { animation, emoji } = {}) {
+export async function openTerminal(
+  page: Page,
+  { animation, emoji }: TerminalOptions = {},
+): Promise<void> {
   const speed = animation === undefined ? "" : `&animation=${animation}`;
   const word = emoji ? "on" : "off";
   const marks = emoji === undefined ? "" : `&emoji=${word}`;
@@ -19,11 +26,7 @@ export async function openTerminal(page, { animation, emoji } = {}) {
   await page.locator("#terminal").click();
 }
 
-/**
- * @param {import("@playwright/test").Page} page
- * @param {string} line
- */
-export async function typeLine(page, line) {
+export async function typeLine(page: Page, line: string): Promise<void> {
   await page.keyboard.type(line);
   await page.keyboard.press("Enter");
 }

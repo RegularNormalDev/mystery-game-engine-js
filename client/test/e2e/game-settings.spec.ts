@@ -12,9 +12,11 @@
 // turns) and I10 (no option for the turn type).
 import { expect, test } from "@playwright/test";
 
-import { playGames } from "./games.js";
+import { playGames } from "./games.ts";
 
-const settings = (...args) => ({ args: ["settings", ...args] });
+const settings = (...args: readonly string[]) => ({
+  args: ["settings", ...args],
+});
 const VALID = "Settings: valid";
 
 test.describe("game-settings: settings", () => {
@@ -32,7 +34,7 @@ test.describe("game-settings: settings", () => {
     const players = [2, 3, 4, 5, 6, 7, 8].map((count) =>
       settings("--players", String(count), "--global", "20"),
     );
-    const outputs = await playGames([
+    const played = await playGames([
       ...players,
       settings(...smallest()),
       settings(...everyItemDealt()),
@@ -43,6 +45,7 @@ test.describe("game-settings: settings", () => {
         args: ["play-match", "--seed", "7", "--position", "1", ...withSpare()],
       },
     ]);
+    const outputs: string[] = [...played];
     // The welcome of play-match gives the sizes the engine works out.
     const welcome = outputs.pop();
     const smallestWelcome = outputs.pop();
@@ -58,7 +61,10 @@ test.describe("game-settings: settings", () => {
   });
 
   test("I1 I2 I4 I9 I12 I15 settings the engine refuses give its reason", async () => {
-    const refused = [
+    const refused: readonly (readonly [
+      args: readonly string[],
+      reason: string,
+    ])[] = [
       [["--players", "1"], "at least 2 players are needed"],
       [["--players", "9"], "at most 8 players can play"],
       [
@@ -97,29 +103,27 @@ test.describe("game-settings: tutorials", () => {
   });
 });
 
-/** @returns {string[]} 2 players, 1 item each, a Final Answer Set of 1, 3 items. */
-function smallest() {
+/** @returns 2 players, 1 item each, a Final Answer Set of 1, 3 items. */
+function smallest(): readonly string[] {
   return sizes(2, 1, 1, 3);
 }
 
-/** @returns {string[]} A Final Answer Set of 4 and 1 item each: nothing left over. */
-function everyItemDealt() {
+/** @returns A Final Answer Set of 4 and 1 item each: nothing left over. */
+function everyItemDealt(): readonly string[] {
   return sizes(2, 1, 4, 6);
 }
 
-/** @returns {string[]} 4 players with 2 items, a Final Answer Set of 3, 15 items. */
-function withSpare() {
+/** @returns 4 players with 2 items, a Final Answer Set of 3, 15 items. */
+function withSpare(): readonly string[] {
   return sizes(4, 2, 3, 15);
 }
 
-/**
- * @param {number} players
- * @param {number} playerSet
- * @param {number} finalAnswerSet
- * @param {number} global
- * @returns {string[]}
- */
-function sizes(players, playerSet, finalAnswerSet, global) {
+function sizes(
+  players: number,
+  playerSet: number,
+  finalAnswerSet: number,
+  global: number,
+): readonly string[] {
   return [
     ...["--players", String(players), "--player-set", String(playerSet)],
     ...["--final-answer-set", String(finalAnswerSet)],

@@ -2,36 +2,37 @@
 // the arrow-key menu at /, and the typed shell at /?mode=shell.
 import { expect, test } from "@playwright/test";
 
-import { openTerminal, typeLine } from "./terminal-page.js";
+import { openTerminal, typeLine } from "./terminal-page.ts";
+import type { Page } from "@playwright/test";
 
-/**
- * @param {import("@playwright/test").Page} page
- * @param {...string} keys Key names, pressed one after the other.
- */
-async function pressKeys(page, ...keys) {
+/** @param keys Key names, pressed one after the other. */
+async function pressKeys(
+  page: Page,
+  ...keys: readonly string[]
+): Promise<void> {
   for (const key of keys) {
     await page.keyboard.press(key);
   }
 }
 
-/**
- * @param {import("@playwright/test").Page} page
- * @param {string | RegExp} text
- */
-/**
- * Types a play-match command, then presses Enter after its welcome.
- *
- * @param {import("@playwright/test").Page} page
- * @param {string} command
- */
-async function startMatch(page, command) {
+/** Types a play-match command, then presses Enter after its welcome. */
+async function startMatch(page: Page, command: string): Promise<void> {
   await typeLine(page, command);
   await expectTranscript(page, "Press Enter to start.");
   await page.keyboard.press("Enter");
 }
 
-function expectTranscript(page, text, options) {
+function expectTranscript(
+  page: Page,
+  text: string | RegExp,
+  options?: { readonly timeout?: number },
+): Promise<void> {
   return expect(page.locator("#transcript")).toContainText(text, options);
+}
+
+/** Everything the terminal shows. */
+async function shownText(page: Page): Promise<string> {
+  return (await page.locator("#transcript").textContent()) ?? "";
 }
 
 test.describe("typed shell", () => {
@@ -136,7 +137,7 @@ test.describe("animation", () => {
     // Player 1 guesses 2 4 6 and player 2 skips; then you, at 3, respond.
     await startMatch(page, "play-match --seed 1 --players 3 --position 3");
     await expectTranscript(page, "Your response");
-    const transcript = await page.locator("#transcript").textContent();
+    const transcript = await shownText(page);
     const prompt = transcript.lastIndexOf("Your response");
     const before = transcript.slice(0, prompt);
     expect(before).toContain("Player 1 guesses 2 4 6\n\n");
@@ -155,7 +156,7 @@ test.describe("animation", () => {
     await expectTranscript(page, "Player 1 guesses 1 2 3");
     await expectTranscript(page, "\u{1F0CF} Player 2 shows 3");
     await expectTranscript(page, "\u{1F4A5} Lost");
-    const shown = await page.locator("#transcript").textContent();
+    const shown = await shownText(page);
     expect(shown).not.toContain("is thinking");
     expect(shown).not.toContain("is deciding");
   });
@@ -333,17 +334,17 @@ test.describe("menu", () => {
     await pressKeys(page, "Escape", "Enter");
     const transcript = page.locator("#transcript");
     await expect(transcript).toContainText("Repeat: mystery play-match");
-    const lines = (await transcript.textContent()).split("\n");
+    const lines = (await shownText(page)).split("\n");
     const at = lines.findIndex((line) =>
       line.startsWith("Cannot play: at least 2 players are needed"),
     );
-    expect(lines[at - 1].trim()).toBe("");
-    expect(lines[at + 1].trim()).toBe("");
+    expect(lines[at - 1]?.trim()).toBe("");
+    expect(lines[at + 1]?.trim()).toBe("");
     expect(lines[at + 2]).toMatch(/^Repeat: mystery play-match/);
     // The Repeat line may wrap; the wait comes after a blank line.
     const wait = lines.indexOf("Press Enter to return to the menu.");
     expect(wait).toBeGreaterThan(at + 2);
-    expect(lines[wait - 1].trim()).toBe("");
+    expect(lines[wait - 1]?.trim()).toBe("");
   });
 
   test("after a game the menu waits for Enter", async ({ page }) => {
@@ -352,10 +353,9 @@ test.describe("menu", () => {
     await pressKeys(page, "Escape", "Enter");
     const wait = "Press Enter to return to the menu.";
     await expectTranscript(page, wait);
-    const transcript = page.locator("#transcript");
     // Is a menu drawn after the wait line?
     const menuBack = async () => {
-      const shown = await transcript.textContent();
+      const shown = await shownText(page);
       return shown.lastIndexOf("Back to main menu") > shown.lastIndexOf(wait);
     };
     await pressKeys(page, "ArrowDown");

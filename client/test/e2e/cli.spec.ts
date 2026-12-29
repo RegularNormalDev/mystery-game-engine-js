@@ -2,9 +2,10 @@
 // run repeatable.
 import { expect, test } from "@playwright/test";
 
-import { countLines, runCli } from "./run-cli.js";
+import { countLines, firstMatch, runCli } from "./run-cli.ts";
 
-const scenario = (...args) => runCli(["scenario", "--seed", "7", ...args]);
+const scenario = (...args: readonly string[]) =>
+  runCli(["scenario", "--seed", "7", ...args]);
 
 test.describe("scenario: game results", () => {
   test("a correct answer wins, with exactly one winner", async () => {
@@ -35,7 +36,10 @@ test.describe("scenario: game results", () => {
 });
 
 test.describe("scenario: invalid input", () => {
-  const invalidSettings = [
+  const invalidSettings: readonly (readonly [
+    args: readonly string[],
+    reason: string,
+  ])[] = [
     [["--global", "0"], "global item set must have at least 3 items"],
     [
       ["--global", "2", "--final-answer-set", "1"],
@@ -65,11 +69,12 @@ test.describe("scenario: invalid input", () => {
     });
   }
 
-  const invalidAnswers = [
-    ["empty", "empty answer"],
-    ["duplicate", "duplicate item"],
-    ["short", "size differs from the Final Answer Set"],
-  ];
+  const invalidAnswers: readonly (readonly [answer: string, reason: string])[] =
+    [
+      ["empty", "empty answer"],
+      ["duplicate", "duplicate item"],
+      ["short", "size differs from the Final Answer Set"],
+    ];
   for (const [answer, reason] of invalidAnswers) {
     test(`a ${answer} answer is invalid: ${reason}`, async () => {
       const { stdout } = await scenario("--answer", answer);
@@ -156,7 +161,7 @@ test.describe("menu", () => {
       ["menu"],
       `${DOWN}\r${DOWN}${DOWN}\r${DOWN}\r${DOWN}${DOWN}${DOWN}${DOWN}7${DOWN}\r1\r\u001b\u001b\u001b\u001b`,
     );
-    const repeat = first.stdout.match(/^Repeat: mystery (.+)$/m)[1];
+    const repeat = firstMatch(first.stdout, /^Repeat: mystery (.+)$/m);
     expect(repeat).toContain("--seed 7");
     const again = await runCli(repeat.split(" "), "1\n");
     expect(again.stdout).toContain("Your Player Set:");

@@ -20,12 +20,19 @@
 // P1 to P6 (asserts that a correct game never breaks).
 import { expect, test } from "@playwright/test";
 
-import { attachOutput } from "./evidence.js";
-import { dealOf as dealOfGame, playGame } from "./games.js";
-import { countLines, runCli } from "./run-cli.js";
+import { attachOutput } from "./evidence.ts";
+import { dealOf as dealOfGame, firstHeld, playGame } from "./games.ts";
+import { countLines, firstMatch, runCli } from "./run-cli.ts";
+import type { Deal } from "./games.ts";
+import { itemAt } from "../support/item-at.ts";
 
 const SEED = "7";
-const sizes = (players, finalAnswerSet, global, playerSet = 2) => [
+const sizes = (
+  players: number,
+  finalAnswerSet: number,
+  global: number,
+  playerSet = 2,
+) => [
   ...["--players", String(players), "--player-set", String(playerSet)],
   ...["--final-answer-set", String(finalAnswerSet), "--global", String(global)],
 ];
@@ -37,13 +44,15 @@ const S = sizes(2, 1, 3, 1);
 const ELIMINATED = "answer 1 2\n";
 
 /**
- * @param {string} command play-guess or play-match.
- * @param {string[]} settings
- * @param {string} input Typed lines, each ending with a newline.
- * @param {string} [seed]
- * @returns {Promise<{ stdout: string, stderr: string }>}
+ * @param command play-guess or play-match.
+ * @param input Typed lines, each ending with a newline.
  */
-function play(command, settings, input, seed = SEED) {
+function play(
+  command: string,
+  settings: readonly string[],
+  input: string,
+  seed: string = SEED,
+): Promise<{ readonly stdout: string; readonly stderr: string }> {
   const args = [command, "--seed", seed, ...settings];
   return runCli(
     command === "play-match" ? [...args, "--position", "1"] : args,
@@ -51,23 +60,20 @@ function play(command, settings, input, seed = SEED) {
   );
 }
 
-/**
- * @param {string[]} settings
- * @returns {Promise<import("./games.js").Deal>}
- */
-function dealOf(settings) {
+function dealOf(settings: readonly string[]): Promise<Deal> {
   return dealOfGame(["play-guess", "--seed", SEED, ...settings]);
 }
 
 /**
  * Plays one guess as player 1, then attaches the output.
  *
- * @param {string} command
- * @param {string[]} settings
- * @param {number[]} guess
- * @returns {Promise<string>} What the game printed.
+ * @returns What the game printed.
  */
-async function guessAndAttach(command, settings, guess) {
+async function guessAndAttach(
+  command: string,
+  settings: readonly string[],
+  guess: readonly number[],
+): Promise<string> {
   const word = command === "play-match" ? "guess " : "";
   const { stdout } = await play(
     command,
@@ -81,24 +87,22 @@ async function guessAndAttach(command, settings, guess) {
 /**
  * Plays a fixed game of play-match and attaches the output.
  *
- * @param {string} seed
- * @param {string[]} settings Sizes and the client's position.
- * @param {string} input
- * @returns {Promise<string>}
+ * @param settings Sizes and the client's position.
  */
-function fixedGame(seed, settings, input) {
+function fixedGame(
+  seed: string,
+  settings: readonly string[],
+  input: string,
+): Promise<string> {
   return playGame(["play-match", "--seed", seed, ...settings], input);
 }
 
-const line = (text) => new RegExp(`^${text}$`, "m");
-const FIRST_GUESS = (items) => `Player 1 guesses ${items.join(" ")}`;
+const line = (text: string) => new RegExp(`^${text}$`, "m");
+const FIRST_GUESS = (items: readonly number[]) =>
+  `Player 1 guesses ${items.join(" ")}`;
 
-/**
- * Player 1 guesses the Final Answer Set in a match, which both others skip.
- *
- * @returns {Promise<string>}
- */
-async function guessTheFinalAnswerSet() {
+/** Player 1 guesses the Final Answer Set in a match, which both others skip. */
+async function guessTheFinalAnswerSet(): Promise<string> {
   const { finalAnswerSet } = await dealOf(P);
   const stdout = await guessAndAttach("play-match", P, finalAnswerSet);
   expect(stdout).toMatch(
@@ -111,16 +115,16 @@ test.describe("guess: results", () => {
   test("T1 a guess of items both other players hold is accepted", async () => {
     const { held } = await dealOf(P);
     const stdout = await guessAndAttach("play-guess", P, [
-      held[2][0],
-      held[3][0],
+      firstHeld(held, 2),
+      firstHeld(held, 3),
     ]);
     expect(stdout).not.toContain("Invalid guess");
-    expect(stdout).toContain(`Player 2 shows ${held[2][0]}`);
+    expect(stdout).toContain(`Player 2 shows ${firstHeld(held, 2)}`);
   });
 
   test("T2 a guess of the guesser's own items, a bluff, is accepted", async () => {
     const { held } = await dealOf(P);
-    const stdout = await guessAndAttach("play-guess", P, held[1]);
+    const stdout = await guessAndAttach("play-guess", P, itemAt(held, 1));
     expect(stdout).not.toContain("Invalid guess");
     expect(stdout).toContain("Shown: nothing, every player skipped");
   });
@@ -134,15 +138,19 @@ test.describe("guess: results", () => {
 
   test("T4 the size of a guess follows the Final Answer Set", async () => {
     const { held, remaining } = await dealOf(Q);
-    const guess = [held[2][0], held[3][0], remaining[0]];
+    const guess = [
+      firstHeld(held, 2),
+      firstHeld(held, 3),
+      itemAt(remaining, 0),
+    ];
     const stdout = await guessAndAttach("play-guess", Q, guess);
     expect(stdout).not.toContain("Invalid guess");
-    expect(stdout).toContain(`Player 2 shows ${held[2][0]}`);
+    expect(stdout).toContain(`Player 2 shows ${firstHeld(held, 2)}`);
   });
 
   test("T8 the first player with a match shows, and the next is not asked", async () => {
     const { held } = await dealOf(P);
-    const guess = [held[2][0], held[3][0]];
+    const guess = [firstHeld(held, 2), firstHeld(held, 3)];
     const stdout = await guessAndAttach("play-match", P, guess);
     expect(stdout).toMatch(
       line(`${FIRST_GUESS(guess)}: player 2 shows ${guess[0]}`),
@@ -151,7 +159,7 @@ test.describe("guess: results", () => {
 
   test("T9 a player without a match skips, and the next shows", async () => {
     const { held, remaining } = await dealOf(P);
-    const guess = [held[3][0], remaining[0]];
+    const guess = [firstHeld(held, 3), itemAt(remaining, 0)];
     const stdout = await guessAndAttach("play-match", P, guess);
     expect(stdout).toMatch(
       line(`${FIRST_GUESS(guess)}: player 2 skips, player 3 shows ${guess[0]}`),
@@ -173,7 +181,11 @@ test.describe("guess: results", () => {
 
   test("T12 own items, the Remaining Item Set or a mix: everyone skips", async () => {
     const { held, remaining, finalAnswerSet } = await dealOf(P);
-    const guesses = [held[1], remaining, [finalAnswerSet[0], held[1][0]]];
+    const guesses = [
+      itemAt(held, 1),
+      remaining,
+      [itemAt(finalAnswerSet, 0), firstHeld(held, 1)],
+    ];
     for (const guess of guesses) {
       const stdout = await guessAndAttach("play-match", P, guess);
       expect(stdout).toMatch(
@@ -184,7 +196,7 @@ test.describe("guess: results", () => {
 
   test("T13 the guesser sees the shown item", async () => {
     const { held, remaining } = await dealOf(P);
-    const guess = [held[3][0], remaining[0]];
+    const guess = [firstHeld(held, 3), itemAt(remaining, 0)];
     const stdout = await guessAndAttach("play-match", P, guess);
     expect(stdout).toContain(`player 3 shows ${guess[0]}`);
   });
@@ -233,10 +245,13 @@ test.describe("guess: results", () => {
   test("T19 in the smallest game, any one item is a guess", async () => {
     const { finalAnswerSet, held } = await dealOf(S);
     // Only the guess of player 2's own item is shown; the other two skip.
-    const expected = [
+    const expected: readonly (readonly [
+      guess: readonly number[],
+      response: string,
+    ])[] = [
       [finalAnswerSet, "Player 2 skips"],
-      [held[1], "Player 2 skips"],
-      [held[2], `Player 2 shows ${held[2][0]}`],
+      [itemAt(held, 1), "Player 2 skips"],
+      [itemAt(held, 2), `Player 2 shows ${firstHeld(held, 2)}`],
     ];
     for (const [guess, response] of expected) {
       const stdout = await guessAndAttach("play-guess", S, guess);
@@ -247,7 +262,8 @@ test.describe("guess: results", () => {
 
   test("T23 a bot's guess holds as many different items as the Final Answer Set", async () => {
     const stdout = await fixedGame(SEED, [...Q, "--position", "2"], "");
-    const [, items] = stdout.match(
+    const items = firstMatch(
+      stdout,
       /^Player 1 guesses ([\d ]+)\. You have to respond\.$/m,
     );
     expect(new Set(items.split(" ")).size).toBe(3);
@@ -255,7 +271,13 @@ test.describe("guess: results", () => {
 });
 
 /** The guess each invalid case types, its settings and the engine's reason. */
-const INVALID = [
+const INVALID: readonly (readonly [
+  id: string,
+  title: string,
+  settings: readonly string[],
+  guess: string,
+  reason: string,
+])[] = [
   ["I1", "an empty guess", P, "", "guess must not be empty"],
   ["I2", "a duplicate item", P, "3 3", "duplicate item"],
   [
@@ -385,17 +407,17 @@ test.describe("guess: match", () => {
 
   test("M16 in P4, the player after a show is not asked", async () => {
     const { held } = await dealOf(P4);
-    const stdout = await guessAndAttach("play-match", P4, held[3]);
+    const stdout = await guessAndAttach("play-match", P4, itemAt(held, 3));
     expect(stdout).toMatch(
       line(
-        `${FIRST_GUESS(held[3])}: player 2 skips, player 3 shows (${held[3].join("|")})`,
+        `${FIRST_GUESS(itemAt(held, 3))}: player 2 skips, player 3 shows (${itemAt(held, 3).join("|")})`,
       ),
     );
   });
 
   test("M17 in P4, the last player shows after two Skips", async () => {
     const { held, finalAnswerSet } = await dealOf(P4);
-    const guess = [held[4][0], finalAnswerSet[0]];
+    const guess = [firstHeld(held, 4), itemAt(finalAnswerSet, 0)];
     const stdout = await guessAndAttach("play-match", P4, guess);
     expect(stdout).toMatch(
       line(

@@ -10,7 +10,7 @@
 // made-up actions; the guess evidence shows the same rules with a real one.
 import { expect, test } from "@playwright/test";
 
-import { playGames, playOnTheClock, specMatch } from "./games.js";
+import { playGames, playOnTheClock, specMatch } from "./games.ts";
 
 test.describe("turn: play", () => {
   test("L2 L4 L5 a main turn and a response each have their time limit", async () => {

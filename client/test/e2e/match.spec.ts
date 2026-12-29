@@ -20,10 +20,12 @@ import {
   specMatch,
   specSizes,
   thirdShowsYourGuess,
-} from "./games.js";
+} from "./games.ts";
+import { firstMatch } from "./run-cli.ts";
+import { itemAt } from "../support/item-at.ts";
 
 const P = specSizes();
-const match = (seed, position) => specMatch(seed, position);
+const match = (seed: string, position: string) => specMatch(seed, position);
 
 test.describe("match: views", () => {
   test("F1 F12 V1 V10 a new match: your seat, your set, and the main actions", async () => {
@@ -65,7 +67,7 @@ test.describe("match: views", () => {
   test("V3 V4 V5 a Final Answer, seen by every player", async () => {
     const { finalAnswerSet, held } = await dealOf(match("7", "1"));
     const [lost, won] = await playGames([
-      { args: match("7", "1"), input: `answer ${held[1].join(" ")}\n` },
+      { args: match("7", "1"), input: `answer ${itemAt(held, 1).join(" ")}\n` },
       { args: match("7", "1"), input: `answer ${finalAnswerSet.join(" ")}\n` },
     ]);
     expect(lost).toMatch(/^Player 1 answers [\d ]+: Lost$/m);
@@ -85,7 +87,7 @@ test.describe("match: views", () => {
     const lost = "Player 1 ran out of time and lost the turn.\n";
     expect(stdout).toContain(lost);
     const next = stdout.slice(stdout.indexOf(lost) + lost.length);
-    expect(next.match(/^Player \d.*$/m)[0]).toBe(
+    expect(firstMatch(next, /^Player \d.*$/m)).toBe(
       "Player 2 guesses 2 4: player 3 shows an item",
     );
   });

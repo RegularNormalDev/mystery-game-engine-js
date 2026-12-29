@@ -19,14 +19,14 @@ export default defineConfig({
     {
       name: "cli",
       testMatch: [
-        "cli.spec.js",
-        "web-server.spec.js",
-        "guess.spec.js",
-        "game-settings.spec.js",
-        "game-session.spec.js",
-        "match.spec.js",
-        "turn.spec.js",
-        "sequential-main-turn.spec.js",
+        "cli.spec.ts",
+        "web-server.spec.ts",
+        "guess.spec.ts",
+        "game-settings.spec.ts",
+        "game-session.spec.ts",
+        "match.spec.ts",
+        "turn.spec.ts",
+        "sequential-main-turn.spec.ts",
       ],
     },
     {
@@ -38,10 +38,10 @@ export default defineConfig({
       // so a real failure is never hidden.
       expect: { timeout: 15_000 },
       testMatch: [
-        "web-terminal.spec.js",
-        "final-answer.spec.js",
-        "item-collection.spec.js",
-        "guessing-response.spec.js",
+        "web-terminal.spec.ts",
+        "final-answer.spec.ts",
+        "item-collection.spec.ts",
+        "guessing-response.spec.ts",
       ],
       use: {
         ...devices["Desktop Chrome"],

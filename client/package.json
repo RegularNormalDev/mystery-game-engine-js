@@ -14,8 +14,8 @@
     "web": "node web/server.ts",
     "test": "node --test \"test/unit/**/*.test.{js,ts}\"",
     "test:e2e": "playwright test",
-    "format": "prettier --write package.json bin src web test playwright.config.js",
-    "format:check": "prettier --check package.json bin src web test playwright.config.js",
+    "format": "prettier --write package.json bin src web test playwright.config.ts",
+    "format:check": "prettier --check package.json bin src web test playwright.config.ts",
     "test:ci": "mkdir -p results && node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.{js,ts}\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=results/client.xml --test-reporter=lcov --test-reporter-destination=results/client.lcov \"test/unit/**/*.test.{js,ts}\""
   },
   "dependencies": {

@@ -15,15 +15,16 @@
 // player 1 unless --responder says otherwise, so T11 and P1 use it.
 import { expect, test } from "@playwright/test";
 
-import { countLines, runCli } from "./run-cli.js";
-import { defineEvidence, oneRun } from "./evidence.js";
+import { countLines, runCli } from "./run-cli.ts";
+import { defineEvidence, oneRun } from "./evidence.ts";
+import type { EvidenceCase } from "./evidence.ts";
 
 const BASE = "--global 8 --correct 1,2 --held 3,4,5 --others 6";
 const NO_ACCEPTED = "Response accepted";
-const scenario = (...args) => runCli(["scenario", "--seed", "7", ...args]);
+const scenario = (...args: readonly string[]) =>
+  runCli(["scenario", "--seed", "7", ...args]);
 
-/** @type {Record<string, import("./evidence.js").EvidenceCase[]>} */
-const CASES = {
+const CASES: Record<string, readonly EvidenceCase[]> = {
   results: [
     oneRun(
       "T1",
@@ -143,7 +144,7 @@ const CASES = {
 defineEvidence("guessing-response", "respond", CASES);
 
 test.describe("guessing-response: scenario", () => {
-  const guessing = (...args) =>
+  const guessing = (...args: readonly string[]) =>
     scenario("--flow", "guessing-response", ...args);
 
   test("a valid response completes the game", async () => {
@@ -155,7 +156,10 @@ test.describe("guessing-response: scenario", () => {
     expect(countLines(stdout, /^Shown: /)).toBe(1);
   });
 
-  const invalidScenarios = [
+  const invalidScenarios: readonly (readonly [
+    args: readonly string[],
+    reason: string,
+  ])[] = [
     [["--player-set", "3"], "not enough items for every set"],
     [["--final-answer-set", "0"], "final answer set must not be empty"],
     [["--response", "outside"], "the response must be Skip"],
@@ -170,7 +174,7 @@ test.describe("guessing-response: scenario", () => {
 });
 
 test.describe("guessing-response: play", () => {
-  const play = (input) =>
+  const play = (input: string) =>
     runCli(["play-guessing-response", "--seed", "14"], input);
 
   test("a refused response is asked again, then the item is shown", async () => {

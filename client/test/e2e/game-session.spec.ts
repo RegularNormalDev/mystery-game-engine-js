@@ -21,15 +21,17 @@ import { expect, test } from "@playwright/test";
 
 import {
   dealOf,
+  firstHeld,
   playGame,
   playGames,
   playOnTheClock,
   specMatch,
   thirdShowsYourGuess,
-} from "./games.js";
-import { countLines } from "./run-cli.js";
+} from "./games.ts";
+import { countLines, firstMatch } from "./run-cli.ts";
+import { itemAt } from "../support/item-at.ts";
 
-const match = (seed, position) => specMatch(seed, position);
+const match = (seed: string, position: string) => specMatch(seed, position);
 
 test.describe("game-session: start", () => {
   test("S1 S5 S6 I1 I9 a session starts from the seed, at the chosen position", async () => {
@@ -55,7 +57,7 @@ test.describe("game-session: start", () => {
       { args: match("7", "1"), input: valid },
       { args: match("7", "1"), input: `guess\nguess 3 99\n${valid}` },
     ]);
-    const turns = (stdout) =>
+    const turns = (stdout: string) =>
       stdout.split("\n").filter((line) => line.startsWith("Player "));
     expect(refusedFirst).toContain(
       "Invalid move: item is not in the global item set. Try again.",
@@ -83,7 +85,7 @@ test.describe("game-session: moves and views", () => {
     expect(third).toContain(showed);
     // The turn is finished, and player 2 has the next main turn.
     const next = third.slice(third.indexOf(showed) + showed.length);
-    expect(next.match(/^Player \d/m)[0]).toBe("Player 2");
+    expect(firstMatch(next, /^Player \d/m)).toBe("Player 2");
     expect(guesser).toContain(`: player 2 skips, player 3 shows ${shown}`);
   });
 
@@ -91,7 +93,7 @@ test.describe("game-session: moves and views", () => {
     const { finalAnswerSet, held } = await dealOf(match("7", "1"));
     const [won, lost] = await playGames([
       { args: match("7", "1"), input: `answer ${finalAnswerSet.join(" ")}\n` },
-      { args: match("7", "1"), input: `answer ${held[1].join(" ")}\n` },
+      { args: match("7", "1"), input: `answer ${itemAt(held, 1).join(" ")}\n` },
     ]);
     expect(won).toMatch(/^Player 1 answers [\d ]+: Won$/m);
     expect(won).toContain("Winner: player 1");
@@ -114,15 +116,15 @@ test.describe("game-session: tutorials", () => {
     ];
     const { finalAnswerSet, held } = await dealOf(smallest);
     const [shown, skipped] = await playGames([
-      { args: smallest, input: `${held[2][0]}\n` },
+      { args: smallest, input: `${firstHeld(held, 2)}\n` },
       { args: smallest, input: `${finalAnswerSet[0]}\n` },
     ]);
     expect(shown).toContain("You are player 1 of 2.");
-    expect(shown).toContain(`Player 2 shows ${held[2][0]}`);
+    expect(shown).toContain(`Player 2 shows ${firstHeld(held, 2)}`);
     // The sets are hidden while you guess, and shown once the game is over.
-    expect(shown.indexOf(`Player 2 set: ${held[2][0]}`)).toBeGreaterThan(
-      shown.indexOf("Your guess"),
-    );
+    expect(
+      shown.indexOf(`Player 2 set: ${firstHeld(held, 2)}`),
+    ).toBeGreaterThan(shown.indexOf("Your guess"));
     expect(shown.slice(0, shown.indexOf("Your guess"))).not.toContain(
       "Player 2 set:",
     );

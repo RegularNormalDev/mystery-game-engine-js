@@ -3,42 +3,52 @@
 // attached to the Playwright report.
 import { expect, test } from "@playwright/test";
 
-import { openTerminal, typeLine } from "./terminal-page.js";
+import { openTerminal, typeLine } from "./terminal-page.ts";
+import type { Page } from "@playwright/test";
 
-/**
- * @typedef {object} Run
- * @property {string} args Typed after the command.
- * @property {(string | RegExp)[]} expected Lines the terminal must show.
- * @property {string} [absent] Text that must not appear.
- */
-/**
- * @typedef {object} EvidenceCase
- * @property {string} id Case ID in the prototype.
- * @property {string} title
- * @property {Run[]} runs One command each, typed in order.
- */
+export type Run = {
+  /** Typed after the command. */
+  readonly args: string;
+  /** Lines the terminal must show. */
+  readonly expected: readonly (string | RegExp)[];
+  /** Text that must not appear. */
+  readonly absent?: string;
+};
 
-/**
- * @param {string} id
- * @param {string} title
- * @param {string} args
- * @param {(string | RegExp)[]} expected
- * @param {string} [absent]
- * @returns {EvidenceCase}
- */
-export function oneRun(id, title, args, expected, absent) {
-  return { id, title, runs: [{ args, expected, absent }] };
+export type EvidenceCase = {
+  /** Case ID in the prototype. */
+  readonly id: string;
+  readonly title: string;
+  /** One command each, typed in order. */
+  readonly runs: readonly Run[];
+};
+
+export function oneRun(
+  id: string,
+  title: string,
+  args: string,
+  expected: readonly (string | RegExp)[],
+  absent?: string,
+): EvidenceCase {
+  return {
+    id,
+    title,
+    runs: [{ args, expected, ...(absent !== undefined && { absent }) }],
+  };
 }
 
 /**
  * Registers one describe per kind, named "<prefix>: <kind>", and one test per
  * case, named "<ID> <title>". The PR report reads these names.
  *
- * @param {string} prefix Module name, such as item-collection.
- * @param {string} command The client command that runs a case.
- * @param {Record<string, EvidenceCase[]>} casesByKind
+ * @param prefix Module name, such as item-collection.
+ * @param command The client command that runs a case.
  */
-export function defineEvidence(prefix, command, casesByKind) {
+export function defineEvidence(
+  prefix: string,
+  command: string,
+  casesByKind: Record<string, readonly EvidenceCase[]>,
+): void {
   for (const [kind, cases] of Object.entries(casesByKind)) {
     test.describe(`${prefix}: ${kind}`, () => {
       test.beforeEach(async ({ page }) => openTerminal(page));
@@ -59,12 +69,11 @@ export function defineEvidence(prefix, command, casesByKind) {
   }
 }
 
-/**
- * @param {import("@playwright/test").Page} page
- * @param {string} command
- * @param {Run} run
- */
-async function typeRun(page, command, { args, expected, absent }) {
+async function typeRun(
+  page: Page,
+  command: string,
+  { args, expected, absent }: Run,
+): Promise<void> {
   const transcript = page.locator("#transcript");
   await typeLine(page, `${command} ${args}`);
   for (const line of expected) {
@@ -78,10 +87,8 @@ async function typeRun(page, command, { args, expected, absent }) {
 /**
  * Attaches a game's output to the running test, named by its case ID: the
  * evidence of a case that ran as a game of the CLI, not as one command.
- *
- * @param {string} stdout
  */
-export async function attachOutput(stdout) {
+export async function attachOutput(stdout: string): Promise<void> {
   const testInfo = test.info();
   const [id] = testInfo.title.split(" ");
   await testInfo.attach(`${id} evidence`, {

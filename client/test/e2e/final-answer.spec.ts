@@ -20,34 +20,36 @@
 // F3, F5 to F10) are games of play-final-answer, at the end of this file.
 import { expect, test } from "@playwright/test";
 
-import { attachOutput } from "./evidence.js";
-import { countLines, runCli } from "./run-cli.js";
-import { openTerminal, typeLine } from "./terminal-page.js";
+import { attachOutput } from "./evidence.ts";
+import { countLines, firstMatch, runCli } from "./run-cli.ts";
+import { openTerminal, typeLine } from "./terminal-page.ts";
+import type { Page } from "@playwright/test";
 
 const GLOBAL_SIZE = 9;
 const NO_RESULT = /(Verdict|Outcome):/;
 
-/**
- * @typedef {object} FinalAnswerCase
- * @property {string} id Case ID in the prototype.
- * @property {string} title
- * @property {string} correct Typed as --correct: the items of the Final Answer Set.
- * @property {string} finalAnswer Typed as --final-answer; [] is empty.
- * @property {string[]} expected Lines the terminal must show.
- * @property {boolean} [noResult] True when no verdict or outcome may appear.
- */
+export type FinalAnswerCase = {
+  /** Case ID in the prototype. */
+  readonly id: string;
+  readonly title: string;
+  /** Typed as --correct: the items of the Final Answer Set. */
+  readonly correct: string;
+  /** Typed as --final-answer; [] is empty. */
+  readonly finalAnswer: string;
+  /** Lines the terminal must show. */
+  readonly expected: readonly string[];
+  /** True when no verdict or outcome may appear. */
+  readonly noResult?: boolean;
+};
 
-/**
- * An answer that cannot be judged shows the engine's reason and no result.
- *
- * @param {string} id
- * @param {string} title
- * @param {string} correct
- * @param {string} finalAnswer
- * @param {string} reason
- * @returns {FinalAnswerCase}
- */
-function invalidCase(id, title, correct, finalAnswer, reason) {
+/** An answer that cannot be judged shows the engine's reason and no result. */
+function invalidCase(
+  id: string,
+  title: string,
+  correct: string,
+  finalAnswer: string,
+  reason: string,
+): FinalAnswerCase {
   return {
     id,
     title,
@@ -58,8 +60,7 @@ function invalidCase(id, title, correct, finalAnswer, reason) {
   };
 }
 
-/** @type {Record<string, FinalAnswerCase[]>} */
-const CASES = {
+const CASES: Record<string, readonly FinalAnswerCase[]> = {
   "game results": [
     {
       id: "T1",
@@ -177,14 +178,10 @@ for (const [kind, cases] of Object.entries(CASES)) {
   });
 }
 
-/**
- * @param {import("@playwright/test").Page} page
- * @param {FinalAnswerCase} finalAnswerCase
- */
 async function judgeInTerminal(
-  page,
-  { correct, finalAnswer, expected, noResult },
-) {
+  page: Page,
+  { correct, finalAnswer, expected, noResult }: FinalAnswerCase,
+): Promise<void> {
   const transcript = page.locator("#transcript");
   await typeLine(
     page,
@@ -216,7 +213,7 @@ test.describe("final-answer: play", () => {
       ["play-final-answer", "--seed", "21", "--position", "1"],
       "1 2 3\n",
     );
-    const correct = first.stdout.match(/^Final Answer Set: (.+)$/m)[1];
+    const correct = firstMatch(first.stdout, /^Final Answer Set: (.+)$/m);
     const second = await runCli(
       ["play-final-answer", "--seed", "21", "--position", "1"],
       `${correct}\n`,
@@ -237,11 +234,14 @@ const ANY_SIZE = "1\n1 2\n1 2 3\n";
 const LAST_PLAYER = /is the last player left and wins without answering/;
 
 /**
- * @param {string[]} settings Options after the seed.
- * @param {string} answers Typed lines, each ending with a newline.
- * @returns {Promise<string>} What the game printed.
+ * @param settings Options after the seed.
+ * @param answers Typed lines, each ending with a newline.
+ * @returns What the game printed.
  */
-async function playFinalAnswer(settings, answers) {
+async function playFinalAnswer(
+  settings: readonly string[],
+  answers: string,
+): Promise<string> {
   const args = ["play-final-answer", "--seed", MATCH_SEED, ...settings];
   return (await runCli(args, answers)).stdout;
 }
@@ -249,14 +249,12 @@ async function playFinalAnswer(settings, answers) {
 /**
  * The Final Answer Set of the game these settings play, and an incorrect
  * answer of the same size: its first item swapped for one outside it.
- *
- * @param {string[]} settings
- * @returns {Promise<{ correct: string, incorrect: string }>}
  */
-async function answersOf(settings) {
-  const set = (await playFinalAnswer(settings, ANY_SIZE))
-    .match(/^Final Answer Set: (.+)$/m)[1]
-    .split(" ");
+async function answersOf(
+  settings: readonly string[],
+): Promise<{ readonly correct: string; readonly incorrect: string }> {
+  const stdout = await playFinalAnswer(settings, ANY_SIZE);
+  const set = firstMatch(stdout, /^Final Answer Set: (.+)$/m).split(" ");
   const outside = [...Array(GLOBAL_ITEMS).keys()]
     .map((index) => String(index + 1))
     .find((item) => !set.includes(item));

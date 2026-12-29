@@ -20,9 +20,11 @@ import {
   playOnTheClock,
   specMatch,
   thirdShowsYourGuess,
-} from "./games.js";
+} from "./games.ts";
+import { firstMatch } from "./run-cli.ts";
 
-const match = (seed, players, position) => specMatch(seed, position, players);
+const match = (seed: string, players: number, position: string) =>
+  specMatch(seed, position, players);
 const ELIMINATED = "answer 1 2\n";
 
 test.describe("sequential-main-turn: play", () => {
@@ -58,7 +60,7 @@ test.describe("sequential-main-turn: play", () => {
     const next = afterShow.slice(afterShow.indexOf(show) + show.length);
     expect(afterShow).toContain(show);
     expect(next).toMatch(/^Player 2 /m);
-    expect(next.match(/^Player \d/m)[0]).toBe("Player 2");
+    expect(firstMatch(next, /^Player \d/m)).toBe("Player 2");
   });
 
   test("F4 M10 M11 M19 S6 an eliminated player's turns are skipped", async () => {
