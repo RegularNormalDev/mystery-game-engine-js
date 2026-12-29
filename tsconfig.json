@@ -13,6 +13,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["engine", "scripts"],
+  "include": ["src", "test", "scripts"],
   "exclude": ["**/node_modules", "**/results"]
 }

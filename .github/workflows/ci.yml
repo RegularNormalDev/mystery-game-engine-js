@@ -63,18 +63,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            engine/package-lock.json
-      - run: npm ci --prefix engine
+      - run: npm ci
       - name: Engine
-        run: npm run test:ci --prefix engine
+        run: npm run test:engine:ci
       - name: Report script
         if: ${{ !cancelled() }}
         run: npm run test:scripts:ci
-      - name: Collect results
-        if: ${{ !cancelled() }}
-        run: mkdir -p results && cp engine/results/* results/ 2>/dev/null || true
       - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:

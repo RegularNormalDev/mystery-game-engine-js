@@ -22,8 +22,8 @@ describe("reportsEvidence", () => {
     "results/jscpd-report.json": JSON.stringify({
       statistics: { total: { clones: 0, percentage: 0 } },
     }),
-    "engine/results/engine.xml": UNIT_XML,
-    "engine/results/engine.lcov": "SF:a.js\nLF:10\nLH:9\nend_of_record\n",
+    "results/engine.xml": UNIT_XML,
+    "results/engine.lcov": "SF:a.js\nLF:10\nLH:9\nend_of_record\n",
   };
   const evidence = reportsEvidence(reader(files));
 
@@ -86,7 +86,7 @@ describe("checkPlan", () => {
   });
 
   test("every result file a check writes is listed, so old ones can be removed first", () => {
-    assert.ok(resultFiles().includes("engine/results/engine.xml"));
+    assert.ok(resultFiles().includes("results/engine.xml"));
     assert.ok(resultFiles().includes("results/eslint.json"));
   });
 });

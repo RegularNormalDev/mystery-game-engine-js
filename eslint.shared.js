@@ -1,6 +1,6 @@
 // The lint rules of every repository of the game: this one, and the ones that
 // link it and call lintRules from their own eslint.config.js. The size and
-// nesting limits are the code style rules of engine/CLAUDE.md, enforced instead
+// nesting limits are the code style rules of src/CLAUDE.md, enforced instead
 // of only written down.
 import js from "@eslint/js";
 import prettier from "eslint-config-prettier";
@@ -39,7 +39,7 @@ export function lintRules({ sourceFiles, testFiles, ignores }) {
       files: TYPESCRIPT_FILES,
     })),
     {
-      // The "Types" rules of engine/CLAUDE.md. `as const` is still allowed; any
+      // The "Types" rules of src/CLAUDE.md. `as const` is still allowed; any
       // other cast needs an eslint-disable-next-line that says why it is safe.
       files: TYPESCRIPT_FILES,
       rules: {

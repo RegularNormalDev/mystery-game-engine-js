@@ -1,9 +1,12 @@
 {
-  "name": "mystery-game-js",
+  "name": "mystery-game-engine",
   "version": "0.0.1",
   "private": true,
-  "description": "Repository tooling only: lint, duplication checks and git hooks for engine/ and scripts/.",
+  "description": "The mystery game as a Node library: TypeScript with no runtime dependencies and no I/O.",
   "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "engines": {
     "node": ">=22.18"
   },
@@ -14,13 +17,15 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "npm test --prefix engine && npm run test:scripts",
+    "test": "npm run test:engine && npm run test:scripts",
+    "test:engine": "node --test \"test/**/*.test.ts\"",
+    "test:engine:ci": "mkdir -p results && node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=results/engine.xml --test-reporter=lcov --test-reporter-destination=results/engine.lcov \"test/**/*.test.ts\"",
+    "test:scripts": "node --test \"scripts/test/*.test.ts\"",
+    "test:scripts:ci": "mkdir -p results && node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=results/scripts.xml \"scripts/test/*.test.ts\"",
     "check": "npm run format:check && npm run typecheck && npm run lint && npm run duplicates && npm test",
     "review": "node scripts/review.ts",
     "review:evidence": "node scripts/review-evidence.ts",
-    "review:status": "node scripts/review-status.ts",
-    "test:scripts": "node --test \"scripts/test/*.test.ts\"",
-    "test:scripts:ci": "mkdir -p results && node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=results/scripts.xml \"scripts/test/*.test.ts\""
+    "review:status": "node scripts/review-status.ts"
   },
   "lint-staged": {
     "*.{js,ts}": [

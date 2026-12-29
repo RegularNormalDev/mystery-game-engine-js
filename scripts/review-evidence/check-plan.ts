@@ -11,8 +11,8 @@ export type Check = {
 const RESULT_FILES = [
   "results/eslint.json",
   "results/jscpd-report.json",
-  "engine/results/engine.xml",
-  "engine/results/engine.lcov",
+  "results/engine.xml",
+  "results/engine.lcov",
   "results/scripts.xml",
 ];
 
@@ -46,7 +46,7 @@ export function checkPlan({
     {
       name: "unit engine",
       command: "npm",
-      args: ["run", "test:ci", "--prefix", "engine"],
+      args: ["run", "test:engine:ci"],
     },
     { name: "unit scripts", command: "npm", args: ["run", "test:scripts:ci"] },
   ];
