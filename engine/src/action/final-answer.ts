@@ -17,25 +17,27 @@ import type { MainAction, MainActionKind } from "./action.ts";
  * Giving a Final Answer: a main action that requires nothing next. main-turn,
  * match and bot use it only through canEndMatch and its five functions.
  */
-export const FinalAnswerAction: MainActionKind<readonly Item[], Outcome> =
-  Object.freeze({
-    origin: ActionOrigin.Main,
-    requires: null,
-    // Its player wins or is eliminated.
-    canEndMatch: true,
-    acceptMainMove: acceptFinalAnswer,
-    outcomeOf: outcomeOfFinalAnswerAction,
-    statusAfter: statusAfterFinalAnswer,
-    outcomeSeenBy: finalAnswerOutcomeSeenBy,
-    randomMainMove: randomFinalAnswer,
-  });
+export const FinalAnswerAction: MainActionKind<
+  readonly Item[],
+  FinalAnswerOutcome
+> = Object.freeze({
+  origin: ActionOrigin.Main,
+  requires: null,
+  // Its player wins or is eliminated.
+  canEndMatch: true,
+  acceptMainMove: acceptFinalAnswer,
+  outcomeOf: outcomeOfFinalAnswerAction,
+  statusAfter: statusAfterFinalAnswer,
+  outcomeSeenBy: finalAnswerOutcomeSeenBy,
+  randomMainMove: randomFinalAnswer,
+});
 
 /** What a final answer means for the player who gives it. */
 export const FinalAnswerOutcome = Object.freeze({
   Won: "Won",
   Lost: "Lost",
 } as const);
-export type Outcome =
+export type FinalAnswerOutcome =
   (typeof FinalAnswerOutcome)[keyof typeof FinalAnswerOutcome];
 
 /**
@@ -66,7 +68,7 @@ export const FinalAnswerCorrectness = Object.freeze({
   Correct: "Correct",
   Incorrect: "Incorrect",
 } as const);
-export type Correctness =
+export type FinalAnswerCorrectness =
   (typeof FinalAnswerCorrectness)[keyof typeof FinalAnswerCorrectness];
 
 /**
@@ -84,7 +86,7 @@ export type Correctness =
 export function evaluateFinalAnswer(
   partition: Partition,
   finalAnswer: readonly Item[],
-): Correctness {
+): FinalAnswerCorrectness {
   acceptFinalAnswer(partition, finalAnswer);
   const { items } = finalAnswerSetOf(partition);
   const answered = new Set(finalAnswer);
@@ -127,7 +129,7 @@ export function acceptFinalAnswer(
 export function outcomeOfFinalAnswer(
   partition: Partition,
   finalAnswer: readonly Item[],
-): Outcome {
+): FinalAnswerOutcome {
   const correctness = evaluateFinalAnswer(partition, finalAnswer);
   if (correctness === FinalAnswerCorrectness.Correct) {
     return FinalAnswerOutcome.Won;
@@ -149,7 +151,7 @@ export function outcomeOfFinalAnswerAction(
   partition: Partition,
   action: MainAction,
   finalAnswer: readonly Item[],
-): Outcome {
+): FinalAnswerOutcome {
   return outcomeOfFinalAnswer(partition, finalAnswer);
 }
 
@@ -160,7 +162,7 @@ export function outcomeOfFinalAnswerAction(
  * @example
  * statusAfterFinalAnswer("Lost"); // "Eliminated"
  */
-export function statusAfterFinalAnswer(outcome: Outcome): Status {
+export function statusAfterFinalAnswer(outcome: FinalAnswerOutcome): Status {
   if (outcome === FinalAnswerOutcome.Won) {
     return PlayerStatus.Winner;
   }
@@ -176,7 +178,9 @@ export function statusAfterFinalAnswer(outcome: Outcome): Status {
  * @param outcome The viewer that every outcomeSeenBy receives is
  *   left out: everyone sees the same.
  */
-export function finalAnswerOutcomeSeenBy(outcome: Outcome): Outcome {
+export function finalAnswerOutcomeSeenBy(
+  outcome: FinalAnswerOutcome,
+): FinalAnswerOutcome {
   return outcome;
 }
 

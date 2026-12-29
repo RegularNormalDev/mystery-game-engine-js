@@ -26,7 +26,6 @@ import {
 import { PlayerStatus } from "../../src/shared/player-status.ts";
 import { isMatchOver } from "../../src/match/match.ts";
 import { neverInvalid } from "../../src/shared/verdict.ts";
-import type { Correctness } from "../../src/action/final-answer.ts";
 import type { Item, Partition } from "../../src/item/item-collection.ts";
 import type { MatchState } from "../../src/match/match.ts";
 import type { Status } from "../../src/shared/player-status.ts";
@@ -72,7 +71,12 @@ function assertPreconditionFails(call: () => unknown, message: RegExp): void {
 
 describe("game results", () => {
   const correctnessCases: Cases<
-    [name: string, items: Item[], finalAnswer: Item[], correctness: Correctness]
+    [
+      name: string,
+      items: Item[],
+      finalAnswer: Item[],
+      correctness: FinalAnswerCorrectness,
+    ]
   > = [
     ["T1 the same items are correct", [1, 3, 9], [1, 3, 9], Correct],
     ["T2 order is ignored", [1, 3, 9], [9, 1, 3], Correct],
