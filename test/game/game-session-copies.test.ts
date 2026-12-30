@@ -1,4 +1,4 @@
-// Cases C: prototype/deliverable4/interaction5/game/game-session
+// Cases C: prototype/deliverable5/interaction1/game/game-session
 // Going on from a copy: a session has everything the game needs to go on,
 // also the random state, so a copy goes on exactly like the original (D111).
 import assert from "node:assert/strict";
@@ -14,6 +14,7 @@ import {
 import { completeGame } from "../../src/game/game-settings.ts";
 import { copyOf } from "../../src/shared/copy.ts";
 import { createTimeLimits } from "../../src/turn/turn.ts";
+import { shortSeed, stateOfSeed } from "../support/random-states.ts";
 import { START, answer, guess, start, viewOf } from "../support/sessions.ts";
 import type { GameSession, SessionView } from "../../src/game/game-session.ts";
 import type { MatchState } from "../../src/match/match.ts";
@@ -74,7 +75,7 @@ function playWithCopy(
   seed: number,
   changeCopy: (copy: GameSession) => GameSession = (copy) => copy,
 ) {
-  const original = start(settings, seed);
+  const original = start(settings, shortSeed(seed));
   let copy: GameSession | null = null;
   let now = START;
   const answers: Record<"original" | "copy", (SessionView | Invalid)[]> = {
@@ -121,7 +122,7 @@ describe("going on from a copy", () => {
 
   test("C2 a call to the copy does not change the original", () => {
     for (let seed = 1; seed <= GAMES; seed += 1) {
-      const original = start(settings, seed);
+      const original = start(settings, shortSeed(seed));
       const before = copyOf(original);
       const copy = copyOf(original);
       let now = START;
@@ -139,7 +140,7 @@ describe("going on from a copy", () => {
     for (let seed = 1; seed <= GAMES; seed += 1) {
       const { original, copy } = playWithCopy(seed, (made) => ({
         ...made,
-        match: { ...made.match, randomState: seed + 1000 },
+        match: { ...made.match, randomState: stateOfSeed(seed + 1000) },
       }));
       // Without the random state itself, which differs from the start.
       const played = (match: MatchState) =>

@@ -1,4 +1,4 @@
-// Cases O, F, W, V, U and P: prototype/deliverable4/interaction5/match
+// Cases O, F, W, V, U and P: prototype/deliverable5/interaction1/match
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -32,6 +32,7 @@ import {
   AlwaysHighest,
   AlwaysLowest,
   manyCalls,
+  stateOfSeed,
 } from "../support/random-states.ts";
 import { copyOf } from "../../src/shared/copy.ts";
 import {
@@ -92,7 +93,8 @@ describe("the match", () => {
     assert.equal(match.subTurn, null);
     assert.equal(isMatchOver(match), false);
     assert.deepEqual(match.mainActions, mainActions);
-    assert.equal(startMatch(3, mainActions, 5).randomState, 5);
+    const state = stateOfSeed(5);
+    assert.deepEqual(startMatch(3, mainActions, state).randomState, state);
   });
 
   test("F9 only that player gets the status", () => {
@@ -352,7 +354,7 @@ describe("while the others respond", () => {
   });
 
   test("V19 the random state is in no view, not even when the match is over", () => {
-    const given = withRandomState(newMatch(), 123456789);
+    const given = withRandomState(newMatch(), stateOfSeed(123456789));
     const respondedTo = submitAll(given, P, guessOf([7, 9]));
     const over = submitAll(given, P, answerOf([1, 2]));
     for (const match of [given, respondedTo, over]) {
@@ -360,6 +362,7 @@ describe("while the others respond", () => {
         const seen = JSON.stringify(view);
         assert.ok(!seen.includes("123456789"), seen);
         assert.ok(!seen.includes("randomState"), seen);
+        assert.ok(!seen.includes("counter"), seen);
       }
     }
     assert.equal(isMatchOver(over), true);

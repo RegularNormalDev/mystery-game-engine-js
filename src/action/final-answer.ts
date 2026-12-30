@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction5/action/final-answer
+// Spec: prototype/deliverable5/interaction1/action/final-answer
 import { ActionOrigin, InvalidMove } from "./action.ts";
 import { PlayerStatus } from "../shared/player-status.ts";
 import { pickRandomItems } from "../randomness/randomness.ts";

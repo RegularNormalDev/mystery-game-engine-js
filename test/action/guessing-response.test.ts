@@ -1,4 +1,4 @@
-// Cases T, I, P and A: prototype/deliverable4/interaction5/action/guessing-response
+// Cases T, I, P and A: prototype/deliverable5/interaction1/action/guessing-response
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -23,7 +23,11 @@ import type { Item } from "../../src/item/item-collection.ts";
 import type { RandomState } from "../../src/randomness/randomness.ts";
 import type { Cases } from "../support/cases.ts";
 import { show, skip, withPlayerSets } from "../support/player-sets.ts";
-import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
+import {
+  AlwaysHighest,
+  AlwaysLowest,
+  stateOfSeed,
+} from "../support/random-states.ts";
 
 const P = withPlayerSets([3, 4, 5], [6]);
 const allowedFor = (guess: readonly Item[]): readonly Response[] =>
@@ -139,13 +143,13 @@ describe("as an action", () => {
   });
 
   test("A4 the engine skips for an eliminated player with no match, with any random state", () => {
-    for (const randomState of [AlwaysLowest, AlwaysHighest, 5]) {
+    for (const randomState of [AlwaysLowest, AlwaysHighest, stateOfSeed(5)]) {
       assert.deepEqual(submitted([1, 7], randomState), skip);
     }
   });
 
   test("A5 the engine shows the only match, with any random state", () => {
-    for (const randomState of [AlwaysLowest, AlwaysHighest, 5]) {
+    for (const randomState of [AlwaysLowest, AlwaysHighest, stateOfSeed(5)]) {
       assert.deepEqual(submitted([1, 4], randomState), show(4));
     }
   });

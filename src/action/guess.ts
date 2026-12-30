@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction5/action/guess
+// Spec: prototype/deliverable5/interaction1/action/guess
 // Checks a player's guess, asks the others to respond and says who may know
 // what. It never reads the items of the Final Answer Set or of a Player Set,
 // so an outcome cannot reveal them.

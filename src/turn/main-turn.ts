@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction5/turn/main-turn
+// Spec: prototype/deliverable5/interaction1/turn/main-turn
 // Plays one main action of any kind: checks its move, waits for its sub turn
 // if it has one, and applies its outcome to the match. It knows no action by
 // name: each kind says how its move is checked, what it leads to and what it

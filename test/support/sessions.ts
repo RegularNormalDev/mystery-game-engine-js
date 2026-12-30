@@ -1,5 +1,5 @@
 // Shared steps of the game-session cases
-// (prototype/deliverable4/interaction5/game/game-session).
+// (prototype/deliverable5/interaction1/game/game-session).
 import { FinalAnswerAction } from "../../src/action/final-answer.ts";
 import { GuessAction } from "../../src/action/guess.ts";
 import {
@@ -12,7 +12,6 @@ import { PlayerStatus } from "../../src/shared/player-status.ts";
 import { neverInvalid } from "../../src/shared/verdict.ts";
 import type { GameSettings } from "../../src/game/game-settings.ts";
 import type { PlayedTurn } from "../../src/match/match.ts";
-import type { RandomState } from "../../src/randomness/randomness.ts";
 import type { Status } from "../../src/shared/player-status.ts";
 import type { ChosenAction } from "../../src/turn/main-turn.ts";
 import { lastTurnIn } from "./outcomes.ts";
@@ -40,7 +39,7 @@ export const ask: ChosenAction = { kind: Ask, move: "m" };
 /** A session that starts at time 100. */
 export function start(
   settings = threePlayers,
-  seed: RandomState = AlwaysLowest,
+  seed: string = AlwaysLowest,
 ): GameSession {
   return neverInvalid(startGameSession(settings, START, seed));
 }

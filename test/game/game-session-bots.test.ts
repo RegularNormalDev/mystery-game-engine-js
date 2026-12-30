@@ -1,4 +1,4 @@
-// Cases G and B: prototype/deliverable4/interaction5/game/game-session
+// Cases G and B: prototype/deliverable5/interaction1/game/game-session
 // Games with bots. The other cases are in game-session.test.ts.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -22,6 +22,7 @@ import { createTimeLimits } from "../../src/turn/turn.ts";
 import { Guess1 } from "../support/games.ts";
 import { Ask } from "../support/made-up-actions.ts";
 import { show, skip } from "../support/player-sets.ts";
+import { shortSeed, stateOfSeed } from "../support/random-states.ts";
 import {
   START,
   answer,
@@ -85,7 +86,7 @@ describe("one main turn, against a bot", () => {
   });
 
   test("G6 the bot may guess an item of the client", () => {
-    const session = start(responding, 72);
+    const session = start(responding, shortSeed(20));
     assert.deepEqual(session.partition, start(responding).partition);
     const [view] = play(session, ["a", show(3)]);
     assert.equal(guessOutcomeOf(lastTurn(view)).shownItem, 3);
@@ -290,12 +291,12 @@ function randomAnswer(
  */
 function playOut(
   settings: GameSettings,
-  seed: RandomState,
+  seed: number,
   mainMoveOf: typeof guessFirstItems,
 ): SessionView {
-  const session = start(settings, seed);
+  const session = start(settings, shortSeed(seed));
   let view = viewOf(session, "a");
-  let clientRandomState = seed;
+  let clientRandomState = stateOfSeed(seed);
   while (!isGameOver(session)) {
     let move = view.player.allowedMoves?.[0];
     if (move === undefined) {

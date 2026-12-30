@@ -1,5 +1,5 @@
 // Settings shared by the cases of game-settings and game-session
-// (prototype/deliverable4/interaction5/game).
+// (prototype/deliverable5/interaction1/game).
 import { GuessAction } from "../../src/action/guess.ts";
 import { completeGame } from "../../src/game/game-settings.ts";
 import type { GameSettings } from "../../src/game/game-settings.ts";

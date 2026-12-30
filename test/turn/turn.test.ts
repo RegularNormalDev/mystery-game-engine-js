@@ -1,4 +1,4 @@
-// Cases T, L, I and P: prototype/deliverable4/interaction5/turn/turn
+// Cases T, L, I and P: prototype/deliverable5/interaction1/turn/turn
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -24,7 +24,11 @@ import {
 import { InvalidMove } from "../support/made-up-actions.ts";
 import { Together, Waiting } from "../support/made-up-turn-types.ts";
 import { threePlayerPartition } from "../support/partitions.ts";
-import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
+import {
+  AlwaysHighest,
+  AlwaysLowest,
+  stateOfSeed,
+} from "../support/random-states.ts";
 import { show, skip } from "../support/player-sets.ts";
 import { copyOf } from "../../src/shared/copy.ts";
 import type { Item } from "../../src/item/item-collection.ts";
@@ -139,13 +143,13 @@ describe("while a sub turn is open", () => {
   });
 
   test("T13 the same match gives the same response, and the same next random state", () => {
-    const given = { ...withGuess([5, 6]), randomState: 5 };
+    const given = { ...withGuess([5, 6]), randomState: stateOfSeed(5) };
     const first = runOutOfTime(Together, given, P);
     const second = runOutOfTime(Together, given, P);
     assert.equal(guessOutcomeOf(entryAt(first.playedTurns, 0)).shownItem, 6);
     assert.deepEqual(second, first);
-    assert.notEqual(first.randomState, 5);
-    assert.equal(given.randomState, 5);
+    assert.notDeepEqual(first.randomState, stateOfSeed(5));
+    assert.deepEqual(given.randomState, stateOfSeed(5));
   });
 });
 

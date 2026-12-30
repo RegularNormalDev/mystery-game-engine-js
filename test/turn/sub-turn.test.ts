@@ -1,4 +1,4 @@
-// Cases G, A, R, E, U, I and P: prototype/deliverable4/interaction5/turn/sub-turn
+// Cases G, A, R, E, U, I and P: prototype/deliverable5/interaction1/turn/sub-turn
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -15,7 +15,11 @@ import {
 } from "../../src/turn/sub-turn.ts";
 import { Ask, InvalidMove } from "../support/made-up-actions.ts";
 import { partitionOf, tenItems } from "../support/partitions.ts";
-import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
+import {
+  AlwaysHighest,
+  AlwaysLowest,
+  stateOfSeed,
+} from "../support/random-states.ts";
 import { copyOf } from "../../src/shared/copy.ts";
 import type { SubTurn } from "../../src/turn/sub-turn.ts";
 
@@ -140,9 +144,9 @@ describe("eliminated players", () => {
 
   test("E4 it waits for a player who is still in the match, with the same random state", () => {
     const subTurn = start();
-    assert.deepEqual(playForEliminated(subTurn, P, [3], 5), {
+    assert.deepEqual(playForEliminated(subTurn, P, [3], stateOfSeed(5)), {
       chosen: subTurn,
-      randomState: 5,
+      randomState: stateOfSeed(5),
     });
   });
 
@@ -157,23 +161,23 @@ describe("eliminated players", () => {
 
   test("E6 with nobody eliminated nothing changes, not even the random state", () => {
     const subTurn = start();
-    assert.deepEqual(playForEliminated(subTurn, P, [], 5), {
+    assert.deepEqual(playForEliminated(subTurn, P, [], stateOfSeed(5)), {
       chosen: subTurn,
-      randomState: 5,
+      randomState: stateOfSeed(5),
     });
   });
 
   test("E7 the second move uses the random state that the first one returned", () => {
-    const played = playForEliminated(start(), P, [2, 3], 1);
+    const played = playForEliminated(start(), P, [2, 3], stateOfSeed(2));
     assert.deepEqual(movesOf(played.chosen), [
       [2, "b"],
       [3, "a"],
     ]);
     assert.equal(currentActor(played.chosen), 4);
-    const first = randomChainedMove(start(), P, 1);
+    const first = randomChainedMove(start(), P, stateOfSeed(2));
     const afterFirst = playChainedAction(start(), P, first.chosen);
     const second = randomChainedMove(afterFirst, P, first.randomState);
-    assert.equal(played.randomState, second.randomState);
+    assert.deepEqual(played.randomState, second.randomState);
   });
 });
 

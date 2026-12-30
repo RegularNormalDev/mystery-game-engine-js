@@ -1,4 +1,4 @@
-// Cases T, I and P: prototype/deliverable4/interaction5/action/action
+// Cases T, I and P: prototype/deliverable5/interaction1/action/action
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -14,7 +14,11 @@ import {
 } from "../../src/action/action.ts";
 import type { ChainedAction, UncheckedKind } from "../../src/action/action.ts";
 import * as complete from "../support/made-up-actions.ts";
-import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
+import {
+  AlwaysHighest,
+  AlwaysLowest,
+  stateOfSeed,
+} from "../support/random-states.ts";
 import { invalidReason } from "../support/verdicts.ts";
 
 // Made-up kinds, so no case depends on a real action.
@@ -81,7 +85,7 @@ describe("who submits the move", () => {
   });
 
   test("T10 the engine submits the only allowed move, with any random state", () => {
-    for (const randomState of [AlwaysLowest, AlwaysHighest, 5]) {
+    for (const randomState of [AlwaysLowest, AlwaysHighest, stateOfSeed(5)]) {
       assert.equal(automaticMove(["a"], randomState).chosen, "a");
     }
   });
@@ -98,9 +102,9 @@ describe("who submits the move", () => {
 
   test("T12 one move or several, the next random state is the same", () => {
     const [one, several] = [["a"], ["a", "b", "c"]].map(
-      (moves) => automaticMove(moves, 5).randomState,
+      (moves) => automaticMove(moves, stateOfSeed(5)).randomState,
     );
-    assert.equal(one, several);
+    assert.deepEqual(one, several);
   });
 });
 

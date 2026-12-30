@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction5/match
+// Spec: prototype/deliverable5/interaction1/match
 // The players and the finished turns of a match, when it is over, and what each
 // player may know of it. It knows no action by name: each kind says what the
 // others may see (D82), and main-turn decides what a move does.

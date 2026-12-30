@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction5/game/game-session
+// Spec: prototype/deliverable5/interaction1/game/game-session
 // Plays one game for a client (D86): starts it from the settings, keeps its
 // state, applies the moves and the time limits, lets the bots play (D99), and
 // gives each player only their own view. It is the imperative shell around the pure rules, and the
@@ -16,7 +16,7 @@ import {
   matchSeenBy,
   startMatch,
 } from "../match/match.ts";
-import { randomStateFrom } from "../randomness/randomness.ts";
+import { firstRandomState, validateSeed } from "../randomness/randomness.ts";
 import { copyOf } from "../shared/copy.ts";
 import { entryAt } from "../shared/entry-at.ts";
 import { Hidden } from "../shared/hidden.ts";
@@ -43,8 +43,8 @@ export type GameSession = {
   readonly settings: GameSettings;
   readonly partition: Partition;
   /**
-   * The latest state of the match. The random state is in it; the session does
-   * not keep the seed (D115).
+   * The latest state of the match. The random state is in it, and so the seed
+   * too: the session has no other field for it (D115, D126).
    */
   match: MatchState;
   /** One for each player of the client. The position of a bot has none. */
@@ -76,39 +76,39 @@ export type SessionView = {
  *
  * @param settings A later change of them does nothing.
  * @param now In the unit of the time limits.
- * @param seed A whole number from 1 to 2147483646, that the client
- *   picks at random and keeps secret (D114).
+ * @param seed 64 characters, each one from 0 to 9 or from a to f. The client
+ *   takes it from a secure random source and keeps it secret (D114, D124).
  * @returns Invalid with a reason: there is no session.
  */
 export function startGameSession(
   settings: GameSettings,
   now: number,
-  seed: unknown,
+  seed: string,
 ): GameSession | Invalid {
   const verdict = validateGameSettings(settings);
   if (isInvalid(verdict)) {
     return verdict;
   }
-  const randomState = randomStateFrom(seed);
-  if (isInvalid(randomState)) {
-    return randomState;
+  const seedVerdict = validateSeed(seed);
+  if (isInvalid(seedVerdict)) {
+    return seedVerdict;
   }
-  const session = newSession(copyOf(settings), now, randomState);
+  const session = newSession(copyOf(settings), now, firstRandomState(seed));
   playForBots(session, now);
   return session;
 }
 
 /**
- * The seed is the first random state: the items, then the seats, then the
- * match, each with the random state that the one before returned.
+ * The items, then the seats, then the match, each with the random state that
+ * the one before returned.
  */
 function newSession(
   ownSettings: GameSettings,
   now: number,
-  seed: RandomState,
+  randomState: RandomState,
 ): GameSession {
   const sizes = setSizesOf(ownSettings);
-  const items = distributeItems(sizes, seed);
+  const items = distributeItems(sizes, randomState);
   const seats = drawSeats(ownSettings, items.randomState);
   const { playerCount } = sizes;
   return {

@@ -96,7 +96,7 @@ Link this repository as a git submodule, here in `engine/`, and install it from 
 { "dependencies": { "mystery-game-engine": "file:./engine" } }
 ```
 
-A client provides the input, the output, the time and the seed. The seed is a whole number from 1 to 2147483646, and every random choice of the game follows from it, so the same seed and the same moves give the same game (`validateSeed` checks one). The time is a number in the unit of the time limits.
+A client provides the input, the output, the time and the seed. The seed is a text of 64 characters, each one from `0` to `9` or from `a` to `f`, and every random choice of the game follows from it, so the same seed and the same moves give the same game (`validateSeed` checks one). Take it from the secure random source of your platform and keep it secret: whoever knows it knows every set. The time is a number in the unit of the time limits.
 
 The door is a game session (D86):
 
@@ -117,8 +117,10 @@ import {
   viewFor,
 } from "mystery-game-engine";
 
-// Any whole number from 1 to 2147483646; the same seed repeats the game.
-const seed = 7;
+// 32 bytes from a secure random source; the same seed repeats the game.
+const seed = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) =>
+  byte.toString(16).padStart(2, "0"),
+).join("");
 const settings = { ...completeGame(["you"]), botCount: 2 };
 
 // Replace this with your user's input.

@@ -1,4 +1,4 @@
-// Cases M, L, U, I and P: prototype/deliverable4/interaction5/turn/main-turn
+// Cases M, L, U, I and P: prototype/deliverable5/interaction1/turn/main-turn
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -30,7 +30,7 @@ import {
   Reply,
 } from "../support/made-up-actions.ts";
 import { threePlayerPartition } from "../support/partitions.ts";
-import { AlwaysLowest } from "../support/random-states.ts";
+import { AlwaysLowest, stateOfSeed } from "../support/random-states.ts";
 import type { MainActionKind } from "../../src/action/action.ts";
 import type { MatchState, Player } from "../../src/match/match.ts";
 
@@ -170,18 +170,18 @@ describe("with a sub turn", () => {
   });
 
   test("M14 the same match gives the same new match, with the next random state", () => {
-    const given = { ...newMatch(3, 2), randomState: 5 };
+    const given = { ...newMatch(3, 2), randomState: stateOfSeed(5) };
     const [first, second] = [given, given].map((match) => act(match, Ask, "m"));
     assert.deepEqual(second, first);
-    assert.notEqual(first?.randomState, 5);
-    assert.equal(given.randomState, 5);
+    assert.notDeepEqual(first?.randomState, stateOfSeed(5));
+    assert.deepEqual(given.randomState, stateOfSeed(5));
   });
 
   test("M15 the random state stays when the players chose every move", () => {
-    const given = { ...newMatch(), randomState: 5 };
+    const given = { ...newMatch(), randomState: stateOfSeed(5) };
     const match = submit(act(given, Ask, "m"), "a", "b");
     assert.equal(match.subTurn, null);
-    assert.equal(match.randomState, 5);
+    assert.deepEqual(match.randomState, stateOfSeed(5));
   });
 });
 

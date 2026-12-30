@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction5/action/guessing-response
+// Spec: prototype/deliverable5/interaction1/action/guessing-response
 // How a player may respond to a guess. Who responds, and when, is decided
 // elsewhere.
 import { ActionOrigin, InvalidMove } from "./action.ts";

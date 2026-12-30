@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction5/scale-run
+// Spec: prototype/deliverable5/interaction1/scale-run
 // Only for testing: the same game, played once for each combination of sizes
 // (D107). It is one more client of game-session, like an app; only its report
 // looks inside the session, to have every set and every full outcome. No rule
@@ -92,16 +92,16 @@ const NOW = 0;
  *
  * @example
  * runScale(settings, { globalSizes: [null], finalAnswerSetSizes: [2],
- *   playerCounts: [2, 3], playerSetSizes: [2] }, clientMoveFor, 5);
+ *   playerCounts: [2, 3], playerSetSizes: [2] }, clientMoveFor, seed);
  *
- * @param seed The first random state of every game of the run.
+ * @param seed Of every game of the run.
  * @returns In the order of the lists, the first one outermost.
  */
 export function runScale(
   settings: GameSettings,
   sizesToTry: SizesToTry,
   clientMoveFor: ClientMoveFor,
-  seed: unknown,
+  seed: string,
 ): readonly GameReport[] {
   return combinationsOf(sizesToTry).map((sizes) =>
     runGame(sizedSettings(settings, sizes), clientMoveFor, seed),
@@ -112,14 +112,14 @@ export function runScale(
  * One game, played to its end. An invalid move of the client stops it there.
  *
  * @example
- * runGame(completeGame(["a"]), clientMoveFor, 5).status; // "Completed"
+ * runGame(completeGame(["a"]), clientMoveFor, seed).status; // "Completed"
  *
- * @param seed The first random state of the game.
+ * @param seed Of the game: one that validateSeed accepts.
  */
 export function runGame(
   settings: GameSettings,
   clientMoveFor: ClientMoveFor,
-  seed: unknown,
+  seed: string,
 ): GameReport {
   const session = startGameSession(settings, NOW, seed);
   if (isInvalid(session)) {

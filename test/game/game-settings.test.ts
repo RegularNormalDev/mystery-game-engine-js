@@ -1,4 +1,4 @@
-// Cases C, V and I: prototype/deliverable4/interaction5/game/game-settings
+// Cases C, V and I: prototype/deliverable5/interaction1/game/game-settings
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 

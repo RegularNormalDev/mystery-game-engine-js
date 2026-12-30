@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction5/turn/turn
+// Spec: prototype/deliverable5/interaction1/turn/turn
 // What every turn has in common: who must act now, what happens with a move,
 // what happens when the time runs out, and what comes next. A turn type gives
 // the answers for the main turns (D66); the sub turn is the same in all of

@@ -1,4 +1,4 @@
-// Cases T, B and P: prototype/deliverable4/interaction5/bot
+// Cases T, B and P: prototype/deliverable5/interaction1/bot
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -25,6 +25,7 @@ import {
   AlwaysLowest,
   countsOf,
   manyCalls,
+  stateOfSeed,
 } from "../support/random-states.ts";
 import { copyOf } from "../../src/shared/copy.ts";
 import type { MainActionKind } from "../../src/action/action.ts";
@@ -141,7 +142,7 @@ describe("which move", () => {
 
   test("B4 every move is one that the rules accept, in 300 matches with the seeds 1 to 300", () => {
     for (let seed = 1; seed <= 300; seed += 1) {
-      const match = newMatch(seed);
+      const match = newMatch(stateOfSeed(seed));
       const move = botMove(match, P);
       const afterChoice = { ...match, randomState: move.randomState };
       submitMove(SequentialMainTurn, afterChoice, P, 1, move.chosen);
@@ -149,14 +150,15 @@ describe("which move", () => {
   });
 
   test("B5 the only allowed move, with any random state", () => {
-    for (const state of [AlwaysLowest, AlwaysHighest, 5]) {
+    for (const state of [AlwaysLowest, AlwaysHighest, stateOfSeed(5)]) {
       const match = { ...guessed(), randomState: state };
       assert.deepEqual(botMove(match, P).chosen, show(5));
     }
   });
 
   test("B6 the match and the partition stay as they were", () => {
-    for (const match of [newMatch(5), asked(5), guessed()]) {
+    const state = stateOfSeed(5);
+    for (const match of [newMatch(state), asked(state), guessed()]) {
       const before = copyOf({ match, P });
       botMove(match, P);
       assert.deepEqual({ match, P }, before);
@@ -164,10 +166,12 @@ describe("which move", () => {
   });
 
   test("B7 a bot always does the same in the same match", () => {
-    const [first, second] = [5, 5].map((seed) => botMove(newMatch(seed), P));
+    const [first, second] = [5, 5].map((seed) =>
+      botMove(newMatch(stateOfSeed(seed)), P),
+    );
     assert.deepEqual(first?.chosen, {
-      kind: FinalAnswerAction,
-      move: [10, 9],
+      kind: GuessAction,
+      move: [2, 10],
     });
     assert.deepEqual(second, first);
   });
