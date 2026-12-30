@@ -164,14 +164,18 @@ export function outcomeOfGuess(
  * @example
  * guessOutcomeSeenBy(outcome, 1).shownItem; // "Hidden" when 2 asked and 3 showed
  *
- * @returns A copy with the item hidden, or the outcome itself.
+ * @returns A copy, with the item hidden from the others, or the outcome itself.
  */
 export function guessOutcomeSeenBy(
   outcome: GuessOutcome,
   viewerPosition: number,
 ): GuessOutcome {
-  const { shownBy, guesserPosition } = outcome;
-  if (shownBy === null || [guesserPosition, shownBy].includes(viewerPosition)) {
+  // A saved game can leave out what is null.
+  const shownBy = outcome.shownBy ?? null;
+  if (shownBy === null) {
+    return { ...outcome, shownBy, shownItem: null };
+  }
+  if ([outcome.guesserPosition, shownBy].includes(viewerPosition)) {
     return outcome;
   }
   return { ...outcome, shownItem: Hidden };

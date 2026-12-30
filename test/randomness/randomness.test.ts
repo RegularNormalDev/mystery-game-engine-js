@@ -488,7 +488,7 @@ describe("a random state that comes from outside", () => {
   });
 
   test("I7 something that is not a seed with a counter", () => {
-    const wrong = [
+    const refused = [
       S,
       { seed: S },
       { seed: S, counter: 0, step: 1 },
@@ -497,7 +497,7 @@ describe("a random state that comes from outside", () => {
       5,
       null,
     ];
-    for (const randomState of wrong) {
+    for (const randomState of refused) {
       assert.equal(
         reasonFor(randomState),
         "the random state must have a seed and a counter",

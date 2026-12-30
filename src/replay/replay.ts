@@ -20,7 +20,12 @@ import {
   snapshotOf,
 } from "../game/snapshot.ts";
 import { VALID, invalid, isInvalid } from "../shared/verdict.ts";
-import { EventType, validateLog } from "./replay-log.ts";
+import {
+  EventType,
+  eventWithNulls,
+  logWithNulls,
+  validateLog,
+} from "./replay-log.ts";
 import type { GameSession } from "../game/game-session.ts";
 import type { Registry } from "../game/game-settings.ts";
 import type { Check, Invalid } from "../shared/verdict.ts";
@@ -35,17 +40,18 @@ import type { ReplayEvent, ReplayLog, SeatEventType } from "./replay-log.ts";
  * @example
  * viewFor(replay(log, engineRegistry(), 3), 1, log.events[2].now);
  *
- * @param log Not changed. Only for the client until the game is over (D161).
+ * @param givenLog Not changed. Only for the client until the game is over (D161).
  * @param registry What each name in the log means.
  * @param eventCount Null or left out: all of them.
  * @returns Invalid with a reason, which says which event the game refused.
  *   Nothing is skipped or fixed.
  */
 export function replay(
-  log: ReplayLog,
+  givenLog: ReplayLog,
   registry: Registry,
   eventCount: number | null = null,
 ): GameSession | Invalid {
+  const log = logWithNulls(givenLog);
   const verdict = validateLog(log, registry);
   if (isInvalid(verdict)) {
     return verdict;
@@ -95,9 +101,10 @@ function sessionAfterEvents(
  */
 export function sessionAfterEvent(
   session: GameSession,
-  event: ReplayEvent,
+  givenEvent: ReplayEvent,
   registry: Registry,
 ): GameSession | Invalid {
+  const event = eventWithNulls(givenEvent);
   // The game was saved and came back, so the same happens here (D158).
   if (event.type === EventType.Restored) {
     const snapshot = snapshotOf(session, event.remainingTime);

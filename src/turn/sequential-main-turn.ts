@@ -28,7 +28,7 @@ export const SequentialMainTurn: TurnType = Object.freeze({
  * Only the player at the current position must act.
  *
  * @example
- * positionsToActInSequentialMainTurn(startMatch(3, mainActions, 5)); // [1]
+ * positionsToActInSequentialMainTurn(startMatch(3, mainActions, AlwaysLowest)); // [1]
  */
 export function positionsToActInSequentialMainTurn(
   match: MatchState,
@@ -91,7 +91,7 @@ export function nextTurnInSequentialMainTurn(match: MatchState): MatchState {
  * Moves the turn to the next active player, going around (D5).
  *
  * @example
- * advanceTurn(startMatch(3, mainActions, 5)).currentPosition; // 2
+ * advanceTurn(startMatch(3, mainActions, AlwaysLowest)).currentPosition; // 2
  *
  * @param match Not changed. It is not over.
  * @returns A new match.

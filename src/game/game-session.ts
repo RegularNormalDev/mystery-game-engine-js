@@ -32,6 +32,7 @@ import {
   matchWithKinds,
   settingsWithKinds,
   snapshotOf,
+  snapshotWithNulls,
   validateSnapshot,
 } from "./snapshot.ts";
 import { distributeItems } from "../item/item-distribution.ts";
@@ -40,6 +41,7 @@ import { firstRandomState, validateSeed } from "../randomness/randomness.ts";
 import {
   EventType,
   logUpTo,
+  logWithNulls,
   logWithEvent,
   moveEvent,
   newLog,
@@ -475,6 +477,19 @@ export function restoreSession(
   snapshot: Snapshot,
   registry: Registry,
   log: ReplayLog | null = null,
+): GameSession | Invalid {
+  return restoreFrom(
+    snapshotWithNulls(snapshot),
+    registry,
+    log && logWithNulls(log),
+  );
+}
+
+/** With every field: nothing is left out. */
+function restoreFrom(
+  snapshot: Snapshot,
+  registry: Registry,
+  log: ReplayLog | null,
 ): GameSession | Invalid {
   const verdict = validateSaved(snapshot, registry, log);
   if (isInvalid(verdict)) {

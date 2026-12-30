@@ -25,7 +25,7 @@ import {
   playWithCopy,
 } from "../support/copied-games.ts";
 import { Guess1 } from "../support/games.ts";
-import { Ask } from "../support/made-up-actions.ts";
+import { Ask, Reply } from "../support/made-up-actions.ts";
 import { guessOutcomeOf } from "../support/outcomes.ts";
 import { show, skip } from "../support/player-sets.ts";
 import { changeable } from "../support/changeable.ts";
@@ -36,6 +36,7 @@ import {
   ask,
   guess,
   lastTurn,
+  matchStays,
   play,
   start,
   threePlayers,
@@ -44,6 +45,7 @@ import {
   winnersIn,
 } from "../support/sessions.ts";
 import { invalidReason } from "../support/verdicts.ts";
+import { withoutNulls } from "../support/without-nulls.ts";
 import type { GameSession } from "../../src/game/game-session.ts";
 import type { Snapshot } from "../../src/game/snapshot.ts";
 import type { ReplayLog } from "../../src/replay/replay-log.ts";
@@ -53,6 +55,19 @@ const comesBack = (
   registry = engineRegistry(),
   log: ReplayLog | null = null,
 ): GameSession => neverInvalid(restoreSession(snapshot, registry, log));
+/** An action of a client: its move is null, and so is each response to it. */
+const Nod = {
+  ...Ask,
+  name: "Nod",
+  acceptMainMove: () => null,
+  requires: {
+    ...Reply,
+    name: "NodBack",
+    allowedMoves: () => [null],
+    acceptChainedMove: () => null,
+    endsSubTurn: () => false,
+  },
+};
 /** The snapshot, written down as text and read again. */
 const writtenDown = (snapshot: Snapshot): Snapshot =>
   JSON.parse(JSON.stringify(snapshot));
@@ -259,6 +274,43 @@ describe("saving a game and bringing it back", () => {
     assert.deepEqual(snapshot, before);
   });
 
+  test("a field that is left out is null, in the snapshot and in the log", () => {
+    const withBot = { ...completeGame(["a", "b"]), botCount: 1 };
+    const guessed = start(timed);
+    play(guessed, ["a", guess([7, 9]), 105]);
+    const lost = start(timed);
+    viewOf(lost, "a", 130);
+    const mainActions = [...threePlayers.mainActions, Nod];
+    const nodded = start({ ...threePlayers, mainActions });
+    play(nodded, ["a", { kind: Nod, move: null }], ["b", null]);
+    const registry = registryWith(Nod);
+    const restoredBefore = start();
+    pause(restoredBefore, START);
+    const again = comesBack(
+      exportSession(restoredBefore, START),
+      registry,
+      exportLog(restoredBefore),
+    );
+    for (const session of [start(withBot), guessed, lost, nodded, again]) {
+      const snapshot = exportSession(session, 130);
+      const log = exportLog(session);
+      assert.deepEqual(
+        comesBack(withoutNulls(snapshot), registry, withoutNulls(log)),
+        comesBack(snapshot, registry, log),
+      );
+    }
+  });
+
+  test("a guess that everyone skipped looks the same when nulls are left out", () => {
+    const session = start();
+    play(session, ["a", guess([9, 10])], ["b", skip], ["c", skip]);
+    const snapshot = exportSession(session, START);
+    const [full, short] = [snapshot, withoutNulls(snapshot)].map((given) =>
+      ["a", "b", "c"].map((id) => viewOf(comesBack(given), id)),
+    );
+    assert.deepEqual(short, full);
+  });
+
   describe("invalid input", () => {
     const refusal = (snapshot: Snapshot): string =>
       invalidReason(restoreSession(snapshot, engineRegistry()));
@@ -267,8 +319,31 @@ describe("saving a game and bringing it back", () => {
     test("I13 a finished game that came back can be neither paused nor resumed", () => {
       const session = comesBack(exportSession(wonGame(), START));
       for (const call of [pause, resume]) {
-        assert.equal(invalidReason(call(session, START)), "this game is over");
+        const answered = matchStays(session, () => call(session, START));
+        assert.equal(invalidReason(answered), "this game is over");
       }
+    });
+
+    test("I15 a remaining time that is not a number", () => {
+      const snapshot = exportSession(start(timed), 110);
+      for (const remainingTime of ["5", true, NaN]) {
+        // @ts-expect-error -- a snapshot comes from outside, so it can be damaged
+        assert.equal(refusal({ ...snapshot, remainingTime }), doesNotFit);
+      }
+    });
+
+    test("a snapshot with no number of events cannot go on with a log", () => {
+      const session = start(timed);
+      const { eventCount, ...others } = exportSession(session, 110);
+      assert.equal(eventCount, 0);
+      const refused = restoreSession(
+        // @ts-expect-error -- another program can leave out what is null
+        others,
+        engineRegistry(),
+        exportLog(session),
+      );
+      const reason = "this snapshot is of a game with no log";
+      assert.equal(invalidReason(refused), reason);
     });
 
     test("I15 a remaining time that is not from 0 to the time limit", () => {

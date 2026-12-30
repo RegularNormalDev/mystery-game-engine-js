@@ -217,9 +217,13 @@ describe("moves that use up no random number", () => {
     const settings = { ...completeGame(["a"]), globalSize: 10, botCount: 2 };
     const seed = shortSeed(5);
     const [plain, tried] = [start(settings, seed), start(settings, seed)];
-    for (const refusedGuess of [guess([]), guess([3, 99])]) {
-      assert.ok(isInvalid(sendMove(tried, "a", refusedGuess, START)));
-    }
+    const reasons = [guess([]), guess([3, 99])].map((refusedGuess) =>
+      invalidReason(sendMove(tried, "a", refusedGuess, START)),
+    );
+    assert.deepEqual(reasons, [
+      "guess must not be empty",
+      "item is not in the global item set",
+    ]);
     const [plainView] = play(plain, ["a", guess([1, 2])]);
     const [triedView] = play(tried, ["a", guess([1, 2])]);
     assert.deepEqual(triedView, plainView);
@@ -359,7 +363,7 @@ describe("time limits", () => {
   test("T4 an invalid move does not start the time again", () => {
     const session = start(timed);
     const result = sendMove(session, "a", guess([]), 110);
-    assert.equal(isInvalid(result), true);
+    assert.equal(invalidReason(result), "guess must not be empty");
     assert.equal(viewOf(session, "a", 111).timeEndsAt, 130);
   });
 
@@ -447,7 +451,8 @@ describe("invalid input", () => {
     const session = start();
     const reason = "this player is not in the game";
     assert.equal(reasonOf(session, "z", guess([7, 9])), reason);
-    assert.equal(invalidReason(viewFor(session, "z", START)), reason);
+    const view = matchStays(session, () => viewFor(session, "z", START));
+    assert.equal(invalidReason(view), reason);
   });
 
   test("I6 no move once the game is over", () => {

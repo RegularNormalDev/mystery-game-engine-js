@@ -117,7 +117,8 @@ export function remainingTimeAt(
 }
 
 /**
- * Of a session that comes back: more than 0, and not more than the limit.
+ * Of a session that comes back: more than 0, and not more than the limit. A
+ * snapshot comes from outside, so it can also be something else than a number.
  *
  * @example
  * validateRemainingTime(session).status; // "Valid"
@@ -126,9 +127,11 @@ export function validateRemainingTime(session: GameSession): Check {
   const limit = timeLimitNow(session);
   const { remainingTime } = session;
   const fits =
-    limit === null || remainingTime === null
-      ? limit === remainingTime
-      : remainingTime > 0 && remainingTime <= limit;
+    limit === null
+      ? remainingTime === null
+      : typeof remainingTime === "number" &&
+        remainingTime > 0 &&
+        remainingTime <= limit;
   return fits
     ? VALID
     : invalid("the remaining time does not fit the time limit");

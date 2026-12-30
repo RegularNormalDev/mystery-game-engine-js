@@ -12,7 +12,7 @@ import {
 } from "../../src/game/game-session.ts";
 import { isGameOver } from "../../src/game/session-view.ts";
 import { completeGame, engineRegistry } from "../../src/game/game-settings.ts";
-import { replay } from "../../src/replay/replay.ts";
+import { replay, sessionAfterEvent } from "../../src/replay/replay.ts";
 import { copyOf } from "../../src/shared/copy.ts";
 import { neverInvalid } from "../../src/shared/verdict.ts";
 import { createTimeLimits } from "../../src/turn/turn.ts";
@@ -25,12 +25,14 @@ import {
 import { Example, logOf, playedExample } from "../support/example-log.ts";
 import { Ask } from "../support/made-up-actions.ts";
 import { guessOutcomeOf } from "../support/outcomes.ts";
+import { skip } from "../support/player-sets.ts";
 import { shortSeed } from "../support/random-states.ts";
 import { registryWith } from "../support/registries.ts";
 import {
   START,
   answer,
   ask,
+  guess,
   lastTurn,
   play,
   start,
@@ -40,6 +42,7 @@ import {
   viewOf,
 } from "../support/sessions.ts";
 import { invalidReason } from "../support/verdicts.ts";
+import { withoutNulls } from "../support/without-nulls.ts";
 import type { GameSession } from "../../src/game/game-session.ts";
 import type { SessionView } from "../../src/game/session-view.ts";
 import type { ReplayEvent, ReplayLog } from "../../src/replay/replay-log.ts";
@@ -198,6 +201,22 @@ describe("any game", () => {
     }
   });
 
+  test("a field that the log leaves out is null", () => {
+    const session = start();
+    play(session, ["a", guess([7, 9])], ["b", skip]);
+    const log = logOf(savedWithLog(session, START));
+    assert.deepEqual(replayed(withoutNulls(log)), replayed(log));
+    const last = log.events.length - 1;
+    for (const index of [1, last]) {
+      const [event] = log.events.slice(index);
+      assert.ok(event);
+      const [one, other] = [event, withoutNulls(event)].map((given) =>
+        sessionAfterEvent(replayed(log, index), given, registry),
+      );
+      assert.deepEqual(other, one);
+    }
+  });
+
   test("R9 two replays share nothing, neither with each other nor with the log", () => {
     const before = copyOf(Example);
     const [one, other] = [replayed(Example, 4), replayed(Example, 4)];
@@ -296,7 +315,10 @@ describe("invalid input", () => {
   test("I7 a seed or settings that no game can start with", () => {
     const seed = shortSeed(5).slice(1);
     const settings = { ...Example.settings, botCount: -1 };
-    assert.match(reasonOf({ ...Example, seed }), /^the seed must be a text/);
+    assert.equal(
+      reasonOf({ ...Example, seed }),
+      "the seed must be a text of 64 characters, each one from 0 to 9 or from a to f",
+    );
     assert.equal(
       reasonOf({ ...Example, settings }),
       "the number of bots must be 0 or more",

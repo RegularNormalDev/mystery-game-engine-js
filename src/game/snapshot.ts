@@ -141,6 +141,85 @@ function nameOf({ name }: { readonly name: string }): string {
 }
 
 /**
+ * The snapshot with null in every field that is left out: another program can
+ * write down what is null in either way. It does not look inside a move or an
+ * outcome: the action that made them does.
+ *
+ * @example
+ * snapshotWithNulls(snapshot).eventCount; // null when the snapshot has none
+ *
+ * @param snapshot Not changed. One of another version comes back as it is,
+ *   because its fields are not known.
+ */
+export function snapshotWithNulls(snapshot: Snapshot): Snapshot {
+  if (snapshot.version !== SnapshotVersion) {
+    return snapshot;
+  }
+  return {
+    ...snapshot,
+    settings: settingsWithNulls(snapshot.settings),
+    partition: partitionWithNulls(snapshot.partition),
+    match: matchWithNulls(snapshot.match),
+    seats: snapshot.seats.map((seat) => ({
+      ...seat,
+      playerId: seat.playerId ?? null,
+    })),
+    remainingTime: snapshot.remainingTime ?? null,
+    eventCount: snapshot.eventCount ?? null,
+  };
+}
+
+/**
+ * The same for the settings, which a replay log has too.
+ *
+ * @example
+ * settingsWithNulls(log.settings).globalSize; // null when the log has none
+ */
+export function settingsWithNulls(settings: NamedSettings): NamedSettings {
+  const { chosenPositions, globalSize, mainTurnLimit, timeLimits } = settings;
+  return {
+    ...settings,
+    chosenPositions: chosenPositions ?? null,
+    globalSize: globalSize ?? null,
+    mainTurnLimit: mainTurnLimit ?? null,
+    timeLimits: {
+      mainTurn: timeLimits.mainTurn ?? null,
+      response: timeLimits.response ?? null,
+    },
+  };
+}
+
+function partitionWithNulls(partition: Partition): Partition {
+  return {
+    ...partition,
+    subsets: partition.subsets.map((subset) => ({
+      ...subset,
+      ownerPosition: subset.ownerPosition ?? null,
+    })),
+  };
+}
+
+function matchWithNulls(match: NamedMatch): NamedMatch {
+  return {
+    ...match,
+    subTurn: match.subTurn ? subTurnWithNulls(match.subTurn) : null,
+    playedTurns: match.playedTurns.map((turn) => ({
+      ...turn,
+      action: turn.action ?? null,
+      move: turn.move ?? null,
+    })),
+  };
+}
+
+function subTurnWithNulls(subTurn: NamedSubTurn): NamedSubTurn {
+  return {
+    ...subTurn,
+    mainMove: subTurn.mainMove ?? null,
+    moves: subTurn.moves.map((each) => ({ ...each, move: each.move ?? null })),
+  };
+}
+
+/**
  * The settings with the real actions and turn type.
  *
  * @example
@@ -331,8 +410,12 @@ function validateRequiredNames(
 ): Check {
   const kind = mainActionWithName(registry, subTurn.mainAction.kind);
   const required = kind?.requires?.name;
-  const wrong = subTurn.required.find((action) => action.kind !== required);
-  return wrong === undefined
+  const unknownAction = subTurn.required.find(
+    (action) => action.kind !== required,
+  );
+  return unknownAction === undefined
     ? VALID
-    : invalid(`the chained action ${wrong.kind} is not in the registry`);
+    : invalid(
+        `the chained action ${unknownAction.kind} is not in the registry`,
+      );
 }

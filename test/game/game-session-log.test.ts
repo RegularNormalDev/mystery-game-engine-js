@@ -29,6 +29,7 @@ import {
   START,
   answer,
   guess,
+  matchStays,
   play,
   start,
   timed,
@@ -269,14 +270,20 @@ describe("the log of a game that comes back", () => {
   test("I28 no refused call is an event", () => {
     const session = start();
     play(session, ["a", guess([7, 9])]);
-    const refused = [
+    const refused = matchStays(session, () => [
       sendMove(session, "z", guess([7, 9]), 101),
       sendMove(session, "c", guess([7, 9]), 101),
       sendMove(session, "b", show(7), 101),
       resume(session, 101),
       reclaimSeat(session, "b", 101),
-    ];
-    assert.equal(refused.every(isInvalid), true);
+    ]);
+    assert.deepEqual(refused.map(invalidReason), [
+      "this player is not in the game",
+      "this player does not have to act now",
+      "no matching item: the response must be Skip",
+      "this game is not paused",
+      "this player is present",
+    ]);
     assert.equal(eventsOf(session).length, 1);
   });
 });

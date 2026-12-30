@@ -4,7 +4,11 @@
 // log of its game with it, and replay plays a log again (D164). A log has the
 // seed, so until the game is over it is only for the client (D161).
 import { validateRegistry } from "../game/game-settings.ts";
-import { settingsWithNames, validateNames } from "../game/snapshot.ts";
+import {
+  settingsWithNames,
+  settingsWithNulls,
+  validateNames,
+} from "../game/snapshot.ts";
 import { seedOf } from "../randomness/randomness.ts";
 import { copyOf } from "../shared/copy.ts";
 import { isSameData } from "../shared/same-data.ts";
@@ -204,6 +208,43 @@ export function logUpTo(
   eventCount: number,
 ): ReplayLog | null {
   return log && { ...log, events: log.events.slice(0, eventCount) };
+}
+
+/**
+ * The log with null in every field that is left out. The prototype leaves out
+ * what an event does not have, and so can another program.
+ *
+ * @example
+ * logWithNulls(log).settings.globalSize; // null when the log has none
+ *
+ * @param log Not changed. One of another version comes back as it is, because
+ *   its fields are not known.
+ */
+export function logWithNulls(log: ReplayLog): ReplayLog {
+  if (log.version !== LogVersion) {
+    return log;
+  }
+  return {
+    ...log,
+    settings: settingsWithNulls(log.settings),
+    events: log.events.map(eventWithNulls),
+  };
+}
+
+/**
+ * The same for one event. Only the fields that its type has are filled in.
+ *
+ * @example
+ * eventWithNulls({ type: "MoveSent", now: 106, player: 2, move }).action; // null
+ */
+export function eventWithNulls(event: ReplayEvent): ReplayEvent {
+  if (event.type === EventType.MoveSent) {
+    return { ...event, action: event.action ?? null, move: event.move ?? null };
+  }
+  if (event.type === EventType.Restored) {
+    return { ...event, remainingTime: event.remainingTime ?? null };
+  }
+  return event;
 }
 
 /**

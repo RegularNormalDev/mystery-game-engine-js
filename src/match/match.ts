@@ -135,7 +135,7 @@ export function drawPositions(
  * choice.
  *
  * @example
- * startMatch(3, [GuessAction, FinalAnswerAction], 5).currentPosition; // 1
+ * startMatch(3, [GuessAction, FinalAnswerAction], AlwaysLowest).currentPosition; // 1
  *
  * @param playerCount At least 2.
  * @param mainActions At least one, each of origin Main.
@@ -166,7 +166,7 @@ export function startMatch(
  * A match is over exactly when its one winner exists.
  *
  * @example
- * isMatchOver(startMatch(3, mainActions, 5)); // false
+ * isMatchOver(startMatch(3, mainActions, AlwaysLowest)); // false
  */
 export function isMatchOver(match: MatchState): boolean {
   return match.players.some((player) => player.status === PlayerStatus.Winner);
@@ -199,7 +199,7 @@ export function outcomeForRemainingPlayers(
 
 /**
  * @example
- * playerAt(startMatch(3, mainActions, 5), 2).status; // "Active"
+ * playerAt(startMatch(3, mainActions, AlwaysLowest), 2).status; // "Active"
  */
 export function playerAt(match: MatchState, position: number): Player {
   return entryAt(match.players, position - 1);
@@ -210,7 +210,7 @@ export function playerAt(match: MatchState, position: number): Player {
  * who did the main action.
  *
  * @example
- * currentPlayer(startMatch(3, mainActions, 5)).position; // 1
+ * currentPlayer(startMatch(3, mainActions, AlwaysLowest)).position; // 1
  */
 export function currentPlayer(match: MatchState): Player {
   return playerAt(match, match.currentPosition);
@@ -267,7 +267,7 @@ export function matchWithPlayedTurn(
  * change the match through it.
  *
  * @example
- * matchSeenBy(startMatch(3, mainActions, 5), partition, 1).finalAnswerSet; // "Hidden"
+ * matchSeenBy(startMatch(3, mainActions, AlwaysLowest), partition, 1).finalAnswerSet; // "Hidden"
  *
  * @throws {Error} When the viewer has no Player Set.
  */
@@ -298,7 +298,7 @@ export function matchSeenBy(
  * condition can leave one out, and the main turn stays the same (D70).
  *
  * @example
- * availableMainActions(startMatch(3, [GuessAction], 5)); // [GuessAction]
+ * availableMainActions(startMatch(3, [GuessAction], AlwaysLowest)); // [GuessAction]
  */
 export function availableMainActions(
   match: MatchState,

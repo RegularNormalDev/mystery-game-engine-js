@@ -508,7 +508,9 @@ describe("invalid input", () => {
 
   test("I24 a move does not bring an away player back", () => {
     const session = withAway(timed, "b");
-    const move = sendMove(session, "b", guess([7, 9]), START);
+    const move = matchStays(session, () =>
+      sendMove(session, "b", guess([7, 9]), START),
+    );
     assert.equal(invalidReason(move), doesNotHaveToAct);
     assert.equal(viewOf(session, "b").seatStates[1]?.state, "Away");
   });
@@ -516,7 +518,9 @@ describe("invalid input", () => {
   test("I25 nor does it take a seat back from a bot", () => {
     const session = start(onlyGuesses);
     accepts(replaceWithBot, session, "a");
-    const move = sendMove(session, "a", guess([7, 9]), START);
+    const move = matchStays(session, () =>
+      sendMove(session, "a", guess([7, 9]), START),
+    );
     assert.equal(invalidReason(move), doesNotHaveToAct);
     assert.equal(viewOf(session, "a").seatStates[0]?.state, "Bot");
   });
