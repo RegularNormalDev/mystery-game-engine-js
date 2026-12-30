@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable5/interaction1/action/action
+// Spec: prototype/deliverable5/interaction2/action/action
 // What every action has in common: who must act, who submits the move, whether
 // there is a choice and what is required next. It never looks inside a move, so
 // a new kind of action needs no change here. Each kind gives its own functions,
@@ -37,6 +37,11 @@ export type ActionKind = MainActionKind | ChainedActionKind;
  * that a kind with its own types can be used where they are unknown.
  */
 export type MainActionKind<Move = unknown, Outcome = unknown> = {
+  /**
+   * A text that is not empty. It stands for this kind in a saved game, so it
+   * never changes (D134).
+   */
+  readonly name: string;
   readonly origin: typeof ActionOrigin.Main;
   /** The chained kind it requires next. */
   readonly requires?: ChainedActionKind | null;
@@ -68,6 +73,8 @@ export type MainActionKind<Move = unknown, Outcome = unknown> = {
  * of that main action. Its functions are methods for the same reason.
  */
 export type ChainedActionKind<MainMove = unknown, Move = unknown> = {
+  /** As in a main kind. Two main kinds can require the same chained one. */
+  readonly name: string;
   readonly origin: typeof ActionOrigin.Chained;
   /** A chained kind cannot require another one yet. */
   readonly requires?: null;
@@ -93,6 +100,7 @@ export type ChainedActionKind<MainMove = unknown, Move = unknown> = {
  * may lack anything.
  */
 export type UncheckedKind = {
+  readonly name?: unknown;
   readonly origin?: unknown;
   readonly requires?: UncheckedKind | null;
   readonly [property: string]: unknown;
@@ -319,7 +327,16 @@ function isNothing(required: unknown): required is null | undefined {
   return required === null || required === undefined;
 }
 
-/** `false` is an answer, so only a property that is not there is missing. */
-function lacksAnyOf(kind: UncheckedKind, names: readonly string[]): boolean {
-  return names.some((name) => kind[name] === undefined);
+/**
+ * `false` is an answer, so only a property that is not there is missing. A
+ * name that is empty, or not a text, is not a name.
+ */
+function lacksAnyOf(
+  kind: UncheckedKind,
+  properties: readonly string[],
+): boolean {
+  if (typeof kind.name !== "string" || kind.name === "") {
+    return true;
+  }
+  return properties.some((property) => kind[property] === undefined);
 }

@@ -1,5 +1,5 @@
 // Made-up turn types, so the cases of turn do not depend on a real one
-// (prototype/deliverable5/interaction1/turn/turn).
+// (prototype/deliverable5/interaction2/turn/turn).
 import { GuessAction } from "../../src/action/guess.ts";
 import { loseMainTurn, playMainAction } from "../../src/turn/main-turn.ts";
 import { InvalidMove } from "./made-up-actions.ts";
@@ -22,6 +22,7 @@ export type WaitingMatch = MatchState & {
  * fields: `waiting`, who must act, and `moves`, the moves kept so far.
  */
 export const Together: TurnType = Object.freeze({
+  name: "Together",
   positionsToAct: (match: TogetherMatch) => match.waiting,
   playMove: (
     match: TogetherMatch,
@@ -53,6 +54,7 @@ export const Together: TurnType = Object.freeze({
  * a time that ran out, play it. With 3 players, 3 and then 1 respond to it.
  */
 export const Waiting: TurnType = Object.freeze({
+  name: "Waiting",
   positionsToAct: (match: WaitingMatch) => [match.currentPosition],
   playMove: (
     match: WaitingMatch,

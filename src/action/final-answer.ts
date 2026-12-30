@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable5/interaction1/action/final-answer
+// Spec: prototype/deliverable5/interaction2/action/final-answer
 import { ActionOrigin, InvalidMove } from "./action.ts";
 import { PlayerStatus } from "../shared/player-status.ts";
 import { pickRandomItems } from "../randomness/randomness.ts";
@@ -21,6 +21,7 @@ export const FinalAnswerAction: MainActionKind<
   readonly Item[],
   FinalAnswerOutcome
 > = Object.freeze({
+  name: "FinalAnswerAction",
   origin: ActionOrigin.Main,
   requires: null,
   // Its player wins or is eliminated.

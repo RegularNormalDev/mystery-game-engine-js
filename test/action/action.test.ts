@@ -1,4 +1,4 @@
-// Cases T, I and P: prototype/deliverable5/interaction1/action/action
+// Cases T, I and P: prototype/deliverable5/interaction2/action/action
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -142,6 +142,7 @@ describe("a kind that a client wrote", () => {
 
   test("I2 a main action without one of its properties is incomplete", () => {
     const names = [
+      "name",
       "canEndMatch",
       "acceptMainMove",
       "outcomeOf",
@@ -161,7 +162,8 @@ describe("a kind that a client wrote", () => {
   });
 
   test("I4 a chained action without one of its functions is incomplete", () => {
-    for (const name of ["allowedMoves", "acceptChainedMove", "endsSubTurn"]) {
+    const names = ["name", "allowedMoves", "acceptChainedMove", "endsSubTurn"];
+    for (const name of names) {
       const kind = { ...complete.Ask, requires: without(complete.Reply, name) };
       assert.equal(reasonFor(kind), "the chained action is incomplete", name);
     }
@@ -174,6 +176,13 @@ describe("a kind that a client wrote", () => {
       reasonFor(kind),
       "a chained action cannot require another one yet",
     );
+  });
+
+  test("I6 an empty text and a number are not a name", () => {
+    for (const name of ["", 7]) {
+      const reason = reasonFor({ ...complete.Declare, name });
+      assert.equal(reason, "the main action is incomplete", `${name}`);
+    }
   });
 });
 

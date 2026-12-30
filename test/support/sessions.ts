@@ -1,5 +1,9 @@
 // Shared steps of the game-session cases
-// (prototype/deliverable5/interaction1/game/game-session).
+// (prototype/deliverable5/interaction2/game/game-session).
+import assert from "node:assert/strict";
+
+import { copyOf } from "../../src/shared/copy.ts";
+import type { Item } from "../../src/item/item-collection.ts";
 import { FinalAnswerAction } from "../../src/action/final-answer.ts";
 import { GuessAction } from "../../src/action/guess.ts";
 import {
@@ -9,6 +13,7 @@ import {
 } from "../../src/game/game-session.ts";
 import { completeGame } from "../../src/game/game-settings.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
+import { createTimeLimits } from "../../src/turn/turn.ts";
 import { neverInvalid } from "../../src/shared/verdict.ts";
 import type { GameSettings } from "../../src/game/game-settings.ts";
 import type { PlayedTurn } from "../../src/match/match.ts";
@@ -25,6 +30,11 @@ export const START = 100;
 export const threePlayers: GameSettings = {
   ...completeGame(["a", "b", "c"]),
   globalSize: 10,
+};
+/** The same, with 30 for the main turn and 10 for a response. */
+export const timed: GameSettings = {
+  ...threePlayers,
+  timeLimits: createTimeLimits(30, 10),
 };
 export const guess = (move: unknown): ChosenAction => ({
   kind: GuessAction,
@@ -59,6 +69,18 @@ export function play<const Steps extends readonly Step[]>(
   );
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- map keeps the length of the steps, which its type does not say
   return views as { readonly [Index in keyof Steps]: SessionView };
+}
+
+/** The items of the Final Answer Set, and then of each Player Set. */
+export const setsOf = (session: GameSession): readonly (readonly Item[])[] =>
+  session.partition.subsets.map((subset) => subset.items);
+
+/** The match, as it was before `send`; the result of `send` is given back. */
+export function matchStays<T>(session: GameSession, send: () => T): T {
+  const before = copyOf(session.match);
+  const result = send();
+  assert.deepEqual(session.match, before);
+  return result;
 }
 
 export const viewOf = (

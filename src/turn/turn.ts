@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable5/interaction1/turn/turn
+// Spec: prototype/deliverable5/interaction2/turn/turn
 // What every turn has in common: who must act now, what happens with a move,
 // what happens when the time runs out, and what comes next. A turn type gives
 // the answers for the main turns (D66); the sub turn is the same in all of
@@ -12,11 +12,16 @@ import type { Partition } from "../item/item-collection.ts";
 import type { MatchState } from "../match/match.ts";
 
 /**
- * Four functions about the main turns. Each turn type gives its own. They are
+ * A name, and four functions about the main turns. Each turn type gives its own. They are
  * methods, not function properties, so that a turn type can say which move it
  * expects, and which extra fields its match has.
  */
 export type TurnType = {
+  /**
+   * A text that is not empty. It stands for this turn type in a saved game, so
+   * it never changes (D134).
+   */
+  readonly name: string;
   /** Who must act now. */
   positionsToAct(match: MatchState): readonly number[];
   /** The new match, after this move. */

@@ -6,11 +6,18 @@ import * as engine from "mystery-game-engine";
 
 const publicApi = [
   "completeGame",
+  "engineRegistry",
   "setSizesOf",
   "validateGameSettings",
+  "validateRegistry",
+  "exportSession",
+  "pause",
   "positionOfPlayer",
+  "restoreSession",
+  "resume",
   "sendMove",
   "startGameSession",
+  "tick",
   "viewFor",
   "createTimeLimits",
   "PlayerStatus",

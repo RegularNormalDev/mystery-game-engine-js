@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable5/interaction1/randomness
+// Spec: prototype/deliverable5/interaction2/randomness
 import { hasDuplicate } from "../item/item-collection.ts";
 import { entryAt } from "../shared/entry-at.ts";
 import { VALID, invalid } from "../shared/verdict.ts";
@@ -36,6 +36,8 @@ export const AlwaysHighest = "AlwaysHighest" as const;
 const RandomValueCount = 4294967296;
 const SeedBytes = 32;
 const CounterBytes = 8;
+/** 2^53 - 1: the largest whole number that is exact in every language. */
+const MaxCounter = 9007199254740991;
 
 /**
  * Says whether the client gave a seed: 256 bits, written in hexadecimal, so
@@ -51,11 +53,55 @@ export function validateSeed(seed: unknown): Check {
   if (seed === AlwaysLowest || seed === AlwaysHighest) {
     return VALID;
   }
-  if (typeof seed === "string" && /^[0-9a-f]{64}$/.test(seed)) {
+  if (isSeedText(seed)) {
     return VALID;
   }
   return invalid(
     "the seed must be a text of 64 characters, each one from 0 to 9 or from a to f",
+  );
+}
+
+function isSeedText(seed: unknown): seed is string {
+  return typeof seed === "string" && /^[0-9a-f]{64}$/.test(seed);
+}
+
+/**
+ * Checks a random state that comes from outside, in a saved game (D138). A
+ * game that starts has its first one from firstRandomState, which needs no
+ * check.
+ *
+ * @example
+ * validateRandomState({ seed, counter: -1 }).reason; // "the counter must be a whole number from 0 to 9007199254740991"
+ */
+export function validateRandomState(randomState: unknown): Check {
+  if (randomState === AlwaysLowest || randomState === AlwaysHighest) {
+    return VALID;
+  }
+  if (!hasSeedAndCounter(randomState) || !isSeedText(randomState.seed)) {
+    return invalid("the random state must have a seed and a counter");
+  }
+  return isCounter(randomState.counter)
+    ? VALID
+    : invalid(`the counter must be a whole number from 0 to ${MaxCounter}`);
+}
+
+function isCounter(value: unknown): value is number {
+  if (typeof value !== "number" || !Number.isInteger(value)) {
+    return false;
+  }
+  return value >= 0 && value <= MaxCounter;
+}
+
+/** A record with exactly these two fields, whatever is in them. */
+function hasSeedAndCounter(
+  value: unknown,
+): value is { readonly seed: unknown; readonly counter: unknown } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "seed" in value &&
+    "counter" in value &&
+    Object.keys(value).length === 2
   );
 }
 

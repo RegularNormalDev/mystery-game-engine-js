@@ -12,17 +12,17 @@ The mystery game as the Node library `mystery-game-engine`: TypeScript (ES modul
 
 ## Layout
 
-| Folder of `src/` | Contents                                                                                      |
-| ---------------- | --------------------------------------------------------------------------------------------- |
-| `game/`          | What a client uses: `game-settings` (the blocks of a game) and `game-session` (the one shell) |
-| `item/`          | Item sets and partitions, and the distribution of the items                                   |
-| `action/`        | What a player does: see "Actions"                                                             |
-| `turn/`          | The main turns of a match, and the sub turn of the responses to a main action                 |
-| `match/`         | The players, the played turns, and what each player may see                                   |
-| `randomness/`    | Every random choice                                                                           |
-| `bot/`           | The moves of a player that the engine plays                                                   |
-| `scale-run/`     | Only for testing: the same game, played with many sizes                                       |
-| `shared/`        | Small helpers: verdicts, player statuses, `Hidden`, copies                                    |
+| Folder of `src/` | Contents                                                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `game/`          | What a client uses: `game-settings` (the blocks of a game), `game-session` (the one shell) and `snapshot` (a saved game) |
+| `item/`          | Item sets and partitions, and the distribution of the items                                                              |
+| `action/`        | What a player does: see "Actions"                                                                                        |
+| `turn/`          | The main turns of a match, and the sub turn of the responses to a main action                                            |
+| `match/`         | The players, the played turns, and what each player may see                                                              |
+| `randomness/`    | Every random choice                                                                                                      |
+| `bot/`           | The moves of a player that the engine plays                                                                              |
+| `scale-run/`     | Only for testing: the same game, played with many sizes                                                                  |
+| `shared/`        | Small helpers: verdicts, player statuses, `Hidden`, copies                                                               |
 
 `src/index.ts` is the only entry. Tests in `test/` use the same folders.
 
@@ -40,7 +40,7 @@ A **main** action is picked by a player on their turn. A **chained** action is o
 
 ### `action/action.ts`: what every action shares
 
-It never looks inside a move, so a new kind of action needs no change here. A kind is a frozen object that carries its own functions: `acceptMainMove`, `outcomeOf`, `statusAfter`, `outcomeSeenBy` and `randomMainMove` for a main kind, with `canEndMatch`; `allowedMoves`, `acceptChainedMove` and `endsSubTurn` for a chained one. A client can add its own main action to the settings: `validateMainAction` says whether it is complete, and its functions must be pure. A refused move throws an `InvalidMove`, or an error that extends it.
+It never looks inside a move, so a new kind of action needs no change here. A kind is a frozen object that carries its name and its own functions: `acceptMainMove`, `outcomeOf`, `statusAfter`, `outcomeSeenBy` and `randomMainMove` for a main kind, with `canEndMatch`; `allowedMoves`, `acceptChainedMove` and `endsSubTurn` for a chained one. A client can add its own main action to the settings: `validateMainAction` says whether it is complete, and its functions must be pure. A refused move throws an `InvalidMove`, or an error that extends it.
 
 ### `action/final-answer.ts`
 
@@ -145,7 +145,21 @@ while (!view.isGameOver) {
 console.log(view.player.players);
 ```
 
+The client may also need these:
+
+- `tick(session, now)` applies a time limit that has ended when no player asks for anything, so a client can use its own timer. It returns `true` when the session changed: ask for the views again.
+- `pause(session, now)` stops the time, and `resume(session, now)` goes on from what was left. Meanwhile the views say `isPaused` and `remainingTime`, and every move is refused. Who may pause, and for how long, is up to the client.
+- `exportSession(session, now)` gives a snapshot: the whole session as plain data, which `JSON.stringify` can write down. `restoreSession(snapshot, registry)` gives a new session from it, or `Invalid` with a reason. An unfinished game comes back paused, so call `resume` when everybody is ready.
+- The registry says what each name in a snapshot means. `engineRegistry()` is enough for the actions of the engine; add your own main actions to a copy of it. Never change the name of an action, or the games already saved cannot come back.
+
+```js
+const savedText = JSON.stringify(exportSession(session, now));
+const restored = restoreSession(JSON.parse(savedText), engineRegistry());
+```
+
 Things to know:
+
+- A snapshot holds every set and the seed, so never show it to a player. Keep only the last one: an older one takes the game back to that moment.
 
 - The session is the only state, and only the engine changes it. A view is a copy: changing it changes nothing.
 - A view shows positions, never the ID of another player. `positionOfPlayer` gives a player's own position.

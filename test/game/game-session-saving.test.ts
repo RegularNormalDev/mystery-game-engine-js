@@ -1,0 +1,217 @@
+// Cases E, I13 and I15 to I17: prototype/deliverable5/interaction2/game/game-session
+// Saving a game and bringing it back.
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+
+import {
+  exportSession,
+  pause,
+  restoreSession,
+  resume,
+} from "../../src/game/game-session.ts";
+import { engineRegistry } from "../../src/game/game-settings.ts";
+import { copyOf } from "../../src/shared/copy.ts";
+import { Hidden } from "../../src/shared/hidden.ts";
+import { neverInvalid } from "../../src/shared/verdict.ts";
+import { GAMES, playWithCopy } from "../support/copied-games.ts";
+import { Guess1 } from "../support/games.ts";
+import { Ask } from "../support/made-up-actions.ts";
+import { guessOutcomeOf } from "../support/outcomes.ts";
+import { show, skip } from "../support/player-sets.ts";
+import { changeable } from "../support/changeable.ts";
+import { registryWith } from "../support/registries.ts";
+import {
+  START,
+  answer,
+  ask,
+  guess,
+  lastTurn,
+  play,
+  start,
+  threePlayers,
+  timed,
+  viewOf,
+  winnersIn,
+} from "../support/sessions.ts";
+import { invalidReason } from "../support/verdicts.ts";
+import type { GameSession } from "../../src/game/game-session.ts";
+import type { Snapshot } from "../../src/game/snapshot.ts";
+
+const comesBack = (
+  snapshot: Snapshot,
+  registry = engineRegistry(),
+): GameSession => neverInvalid(restoreSession(snapshot, registry));
+/** The snapshot, written down as text and read again. */
+const writtenDown = (snapshot: Snapshot): Snapshot =>
+  JSON.parse(JSON.stringify(snapshot));
+
+/** M3: `a` won. */
+function wonGame(): GameSession {
+  const session = start(timed);
+  play(session, ["a", answer([1, 2])]);
+  return session;
+}
+
+describe("saving a game and bringing it back", () => {
+  test("E1 it comes back paused, and goes on from the remaining time", () => {
+    const first = start(timed);
+    const session = comesBack(exportSession(first, 110));
+    const paused = viewOf(session, "a", 110);
+    assert.deepEqual([paused.isPaused, paused.remainingTime], [true, 20]);
+    assert.deepEqual(session.partition, first.partition);
+    assert.deepEqual(session.seats, first.seats);
+    assert.deepEqual(resume(session, 500), { status: "Valid" });
+    const view = viewOf(session, "a", 500);
+    assert.deepEqual([view.positionsToAct, view.timeEndsAt], [[1], 520]);
+  });
+
+  test("E2 saving does not pause the first session", () => {
+    const first = start(timed);
+    comesBack(exportSession(first, 110));
+    const view = viewOf(first, "a", 129);
+    assert.equal(view.isPaused, false);
+    assert.deepEqual([view.positionsToAct, view.timeEndsAt], [[1], 130]);
+  });
+
+  test("E3 a paused game gives the same snapshot at any time", () => {
+    const paused = start(timed);
+    pause(paused, 110);
+    const running = exportSession(start(timed), 110);
+    assert.deepEqual(exportSession(paused, 1000), running);
+    assert.equal(running.remainingTime, 20);
+  });
+
+  test("E4 a time that has ended is applied before saving", () => {
+    const snapshot = exportSession(start(timed), 130);
+    assert.equal(snapshot.match.playedTurns[0]?.outcome, "OutOfTime");
+    assert.equal(snapshot.match.currentPosition, 2);
+    assert.equal(snapshot.remainingTime, 30);
+  });
+
+  test("E5 a finished game comes back finished", () => {
+    const snapshot = exportSession(wonGame(), START);
+    assert.equal(snapshot.remainingTime, null);
+    const session = comesBack(snapshot);
+    for (const id of ["a", "b", "c"]) {
+      const view = viewOf(session, id);
+      assert.deepEqual([view.isGameOver, view.isPaused], [true, false]);
+      assert.deepEqual(view.player.finalAnswerSet, [1, 2]);
+    }
+  });
+
+  test("E6 so does one that ended with no Winner", () => {
+    const first = start(Guess1);
+    play(first, ["a", guess([1])]);
+    const view = viewOf(comesBack(exportSession(first, START)), "a");
+    assert.deepEqual([view.isGameOver, view.isPaused], [true, false]);
+    assert.deepEqual(winnersIn(view), []);
+    assert.notEqual(view.partition, Hidden);
+  });
+
+  test("E7 an open sub turn comes back too", () => {
+    const first = start(timed);
+    play(first, ["a", guess([7, 9])]);
+    const snapshot = exportSession(first, 104);
+    assert.equal(snapshot.remainingTime, 6);
+    const session = comesBack(snapshot);
+    resume(session, 500);
+    const [skipped, shown] = play(
+      session,
+      ["b", skip, 500],
+      ["c", show(7), 500],
+    );
+    assert.deepEqual(skipped.positionsToAct, [3]);
+    assert.equal(guessOutcomeOf(lastTurn(shown)).shownItem, 7);
+    assert.deepEqual(shown.positionsToAct, [2]);
+  });
+
+  const withAsk = {
+    ...threePlayers,
+    mainActions: [...threePlayers.mainActions, Ask],
+  };
+
+  test("E8 an action of the client comes back too", () => {
+    const first = start(withAsk);
+    play(first, ["a", ask]);
+    const session = comesBack(exportSession(first, START), registryWith(Ask));
+    resume(session, START);
+    const [, view] = play(session, ["b", "a"], ["c", "b"]);
+    assert.deepEqual(lastTurn(view).outcome, ["a", "b"]);
+  });
+
+  test("E9 and E10 a game that comes back goes on exactly like the original", () => {
+    for (let seed = 1; seed <= GAMES; seed += 1) {
+      const { original, copy, answers } = playWithCopy(seed, (given, now) => {
+        const snapshot = writtenDown(exportSession(given, now));
+        const session = comesBack(snapshot);
+        // E10
+        assert.deepEqual(exportSession(session, now), snapshot, `${seed}`);
+        if (session.isPaused) {
+          neverInvalid(resume(session, now));
+        }
+        return session;
+      });
+      assert.deepEqual(answers.copy, answers.originalAfterCopy, `${seed}`);
+      assert.deepEqual(copy.match, original.match, `${seed}`);
+    }
+  });
+
+  test("E11 two sessions from one snapshot share nothing", () => {
+    const snapshot = exportSession(start(timed), 110);
+    const before = copyOf(snapshot);
+    const [played, other] = [comesBack(snapshot), comesBack(snapshot)];
+    const otherBefore = copyOf(other);
+    resume(played, 110);
+    play(played, ["a", guess([7, 9]), 110], ["b", skip, 110]);
+    assert.deepEqual(other, otherBefore);
+    assert.deepEqual(snapshot, before);
+    // No move changes a list, so this shows that the lists are not shared.
+    changeable(played.partition.globalItemSet).reverse();
+    changeable(played.seats).reverse();
+    assert.deepEqual(other, otherBefore);
+    assert.deepEqual(snapshot, before);
+  });
+
+  describe("invalid input", () => {
+    const refusal = (snapshot: Snapshot): string =>
+      invalidReason(restoreSession(snapshot, engineRegistry()));
+    const doesNotFit = "the remaining time does not fit the time limit";
+
+    test("I13 a finished game that came back can be neither paused nor resumed", () => {
+      const session = comesBack(exportSession(wonGame(), START));
+      for (const call of [pause, resume]) {
+        assert.equal(invalidReason(call(session, START)), "this game is over");
+      }
+    });
+
+    test("I15 a remaining time that is not from 0 to the time limit", () => {
+      const snapshot = exportSession(start(timed), 110);
+      for (const remainingTime of [0, -5, 31, null]) {
+        const reason = refusal({ ...snapshot, remainingTime });
+        assert.equal(reason, doesNotFit, `${remainingTime}`);
+      }
+    });
+
+    test("I16 a remaining time when no time can run", () => {
+      for (const session of [wonGame(), start()]) {
+        const snapshot = exportSession(session, START);
+        assert.equal(refusal({ ...snapshot, remainingTime: 5 }), doesNotFit);
+      }
+    });
+
+    test("I17 a snapshot that cannot be used", () => {
+      const snapshot = exportSession(start(timed), 110);
+      const { version } = snapshot;
+      assert.equal(
+        refusal({ ...snapshot, version: version + 1 }),
+        "this snapshot has another version",
+      );
+      const asked = start(withAsk);
+      play(asked, ["a", ask]);
+      assert.equal(
+        refusal(exportSession(asked, START)),
+        "the main action Ask is not in the registry",
+      );
+    });
+  });
+});

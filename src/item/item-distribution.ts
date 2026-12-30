@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable5/interaction1/item/item-distribution
+// Spec: prototype/deliverable5/interaction2/item/item-distribution
 // Checks the set sizes, draws the Final Answer Set and gives each player a
 // Player Set. It moved out of the configs, because a real match needs it (D58).
 import {

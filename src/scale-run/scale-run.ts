@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable5/interaction1/scale-run
+// Spec: prototype/deliverable5/interaction2/scale-run
 // Only for testing: the same game, played once for each combination of sizes
 // (D107). It is one more client of game-session, like an app; only its report
 // looks inside the session, to have every set and every full outcome. No rule

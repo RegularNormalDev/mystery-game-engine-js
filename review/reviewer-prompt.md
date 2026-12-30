@@ -30,7 +30,7 @@ Judge three things:
    - `checks` and `reports`: exit codes and counts of formatting, lint, duplication and unit tests.
 2. `review/decisions.md`: what the human already decided.
 3. `CLAUDE.md` and `src/CLAUDE.md`: the rules the code must follow.
-4. `prototype/vocabulary.md` and the module files in `prototype/deliverable5/interaction1/`. The delivery is built one interaction at a time, and the vocabulary describes its last one. A name that only a later interaction introduces is missing on purpose, and is not a gap.
+4. `prototype/vocabulary.md` and the module files in `prototype/deliverable5/interaction2/`. The delivery is built one interaction at a time, and the vocabulary describes its last one. A name that only a later interaction introduces is missing on purpose, and is not a gap.
 5. The code in `src/`, and the tests in `test/`.
 
 ## How to work

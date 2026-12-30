@@ -4,13 +4,20 @@
 // A game: its settings, and the session that plays it (the one door, D86).
 export {
   completeGame,
+  engineRegistry,
   setSizesOf,
   validateGameSettings,
+  validateRegistry,
 } from "./game/game-settings.ts";
 export {
+  exportSession,
+  pause,
   positionOfPlayer,
+  restoreSession,
+  resume,
   sendMove,
   startGameSession,
+  tick,
   viewFor,
 } from "./game/game-session.ts";
 export { createTimeLimits } from "./turn/turn.ts";
@@ -69,7 +76,8 @@ export type {
 export type { GuessOutcome } from "./action/guess.ts";
 export type { Response } from "./action/guessing-response.ts";
 export type { GameSession, SessionView } from "./game/game-session.ts";
-export type { GameSettings } from "./game/game-settings.ts";
+export type { GameSettings, Registry } from "./game/game-settings.ts";
+export type { Snapshot } from "./game/snapshot.ts";
 export type { Item, ItemSubset, Partition } from "./item/item-collection.ts";
 export type { SetSizes } from "./item/item-distribution.ts";
 export type {

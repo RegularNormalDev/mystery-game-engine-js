@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable5/interaction1/bot
+// Spec: prototype/deliverable5/interaction2/bot
 import { availableMainActions } from "../match/match.ts";
 import { isOneTimeIn, pickOneOf } from "../randomness/randomness.ts";
 import { randomChainedMove } from "../turn/sub-turn.ts";

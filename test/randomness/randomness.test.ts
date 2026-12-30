@@ -1,4 +1,4 @@
-// Cases T, H, N, I and P: prototype/deliverable5/interaction1/randomness
+// Cases T, H, N, I and P: prototype/deliverable5/interaction2/randomness
 // Case H1 is in sha256.test.ts.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -12,6 +12,7 @@ import {
   pickRandomItems,
   randomOrderOf,
   randomValueOf,
+  validateRandomState,
   validateSeed,
 } from "../../src/randomness/randomness.ts";
 import {
@@ -23,6 +24,7 @@ import {
   shortSeed,
   stateOfSeed,
 } from "../support/random-states.ts";
+import { invalidReason } from "../support/verdicts.ts";
 import { sha256 } from "../../src/randomness/sha256.ts";
 import { neverInvalid } from "../../src/shared/verdict.ts";
 import type { Invalid } from "../../src/shared/verdict.ts";
@@ -259,6 +261,21 @@ describe("the random state", () => {
     });
   });
 
+  test("T25 a seed with a counter, and the fixed ones, are random states", () => {
+    const states = [
+      ...[0, 258, 9007199254740991].map((counter) => ({ seed: S, counter })),
+      AlwaysLowest,
+      AlwaysHighest,
+    ];
+    for (const state of states) {
+      assert.deepEqual(
+        validateRandomState(state),
+        { status: "Valid" },
+        JSON.stringify(state),
+      );
+    }
+  });
+
   test("the random state passed in stays as it was", () => {
     const given = stateOfSeed(5);
     nextRandomInteger(1, 10, given);
@@ -446,6 +463,40 @@ describe("invalid input", () => {
     const bytes = Array.from({ length: 32 }, () => 0);
     for (const seed of [5, bytes, null, undefined]) {
       assert.deepEqual(validateSeed(seed), notASeed, JSON.stringify(seed));
+    }
+  });
+});
+
+describe("a random state that comes from outside", () => {
+  const reasonFor = (randomState: unknown): string =>
+    invalidReason(validateRandomState(randomState));
+
+  test("I6 a counter that is not a whole number from 0 to 2^53 - 1", () => {
+    for (const counter of [-1, 1.5, 9007199254740992, null, "3"]) {
+      assert.equal(
+        reasonFor({ seed: S, counter }),
+        "the counter must be a whole number from 0 to 9007199254740991",
+        JSON.stringify(counter),
+      );
+    }
+  });
+
+  test("I7 something that is not a seed with a counter", () => {
+    const wrong = [
+      S,
+      { seed: S },
+      { seed: S, counter: 0, step: 1 },
+      { seed: S.toUpperCase(), counter: 0 },
+      { seed: AlwaysLowest, counter: 0 },
+      5,
+      null,
+    ];
+    for (const randomState of wrong) {
+      assert.equal(
+        reasonFor(randomState),
+        "the random state must have a seed and a counter",
+        JSON.stringify(randomState),
+      );
     }
   });
 });

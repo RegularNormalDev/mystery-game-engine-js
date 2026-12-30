@@ -1,4 +1,4 @@
-// Cases S, M, V, T and I: prototype/deliverable5/interaction1/game/game-session
+// Cases S, M, V, T and I: prototype/deliverable5/interaction2/game/game-session
 // The cases of games with bots (G and B) are in game-session-bots.test.ts.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -16,7 +16,6 @@ import {
 import { completeGame } from "../../src/game/game-settings.ts";
 import { Hidden } from "../../src/shared/hidden.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
-import { createTimeLimits } from "../../src/turn/turn.ts";
 import { Guess1 } from "../support/games.ts";
 import { Ask, Reply } from "../support/made-up-actions.ts";
 import { show, skip } from "../support/player-sets.ts";
@@ -27,10 +26,13 @@ import {
   ask,
   guess,
   lastTurn,
+  matchStays,
   play,
+  setsOf,
   start,
   statusesIn,
   threePlayers,
+  timed,
   viewOf,
 } from "../support/sessions.ts";
 import { copyOf } from "../../src/shared/copy.ts";
@@ -38,11 +40,7 @@ import { invalidReason } from "../support/verdicts.ts";
 import type { GameSession } from "../../src/game/game-session.ts";
 
 const { Active, Eliminated, Winner } = PlayerStatus;
-const timed = { ...threePlayers, timeLimits: createTimeLimits(30, 10) };
 
-/** The items of the Final Answer Set, and then of each Player Set. */
-const setsOf = (session: GameSession) =>
-  session.partition.subsets.map((subset) => subset.items);
 /** The positions of a, b and c. */
 const positionsOf = (session: GameSession) =>
   ["a", "b", "c"].map((id) => positionOfPlayer(session, id));
@@ -402,16 +400,9 @@ describe("time limits", () => {
 });
 
 describe("invalid input", () => {
-  /** Calls `send`, checks that the match did not change, and returns its result. */
-  function refused<T>(session: GameSession, send: () => T): T {
-    const before = copyOf(session.match);
-    const result = send();
-    assert.deepEqual(session.match, before);
-    return result;
-  }
   const reasonOf = (session: GameSession, playerId: string, move: unknown) =>
     invalidReason(
-      refused(session, () => sendMove(session, playerId, move, START)),
+      matchStays(session, () => sendMove(session, playerId, move, START)),
     );
 
   test("I1 invalid settings start no session: 1 player and no bots", () => {
@@ -491,7 +482,7 @@ describe("invalid input", () => {
       mainActions: [...threePlayers.mainActions, Broken],
     };
     const session = start(settings);
-    refused(session, () =>
+    matchStays(session, () =>
       assert.throws(
         () => sendMove(session, "a", { kind: Broken, move: "m" }, START),
         TypeError,
