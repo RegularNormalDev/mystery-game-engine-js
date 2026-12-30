@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable5/interaction3/game/snapshot
+// Spec: prototype/deliverable5/interaction4/game/snapshot
 // A whole session as plain data, with names instead of functions, so a client
 // can write it down and bring the game back (D136). It is pure: it turns a
 // session into data and back, and checks it. game-session keeps the state
@@ -24,10 +24,10 @@ import type { Seat } from "./seats.ts";
 
 /**
  * It goes up when the form of a snapshot changes, or the meaning of something
- * in it, also the generator (D136). In version 1 the seats had no state, and
- * the bots had no seat.
+ * in it, also the generator (D136). Version 2 had no number of events, and in
+ * version 1 the seats had no state.
  */
-const SnapshotVersion = 2;
+const SnapshotVersion = 3;
 
 /** An action, with the name of its kind. */
 type NamedAction = { readonly kind: string; readonly actorPosition: number };
@@ -50,7 +50,8 @@ type NamedMatch = Omit<
   readonly playedTurns: readonly NamedTurn[];
 };
 
-type NamedSettings = Omit<GameSettings, "mainActions" | "turnType"> & {
+/** The settings, with names instead of functions. A replay log has them too. */
+export type NamedSettings = Omit<GameSettings, "mainActions" | "turnType"> & {
   readonly mainActions: readonly string[];
   readonly turnType: string;
 };
@@ -67,6 +68,11 @@ export type Snapshot = {
   readonly seats: readonly Seat[];
   /** Of whoever must act now, or null. */
   readonly remainingTime: number | null;
+  /**
+   * How many events the replay log had, or null when the game has no log. The
+   * log itself is not here: the client keeps both (D157).
+   */
+  readonly eventCount: number | null;
 };
 
 /**
@@ -87,10 +93,15 @@ export function snapshotOf(
     match: matchWithNames(session.match),
     seats: session.seats,
     remainingTime,
+    eventCount: session.log && session.log.events.length,
   });
 }
 
-function settingsWithNames(settings: GameSettings): NamedSettings {
+/**
+ * @example
+ * settingsWithNames(completeGame(["a", "b"])).turnType; // "SequentialMainTurn"
+ */
+export function settingsWithNames(settings: GameSettings): NamedSettings {
   return {
     ...settings,
     mainActions: settings.mainActions.map(nameOf),
@@ -201,7 +212,13 @@ function mainActionsWithNames(
   return names.map((name) => found(mainActionWithName(registry, name), name));
 }
 
-function mainActionWithName(
+/**
+ * @example
+ * mainActionWithName(engineRegistry(), "GuessAction"); // GuessAction
+ *
+ * @returns Undefined when the registry does not have it.
+ */
+export function mainActionWithName(
   registry: Registry,
   name: string,
 ): MainActionKind | undefined {
@@ -241,7 +258,7 @@ export function validateSnapshot(
   const checks: readonly (() => Check)[] = [
     () => validateVersion(snapshot),
     () => validateRegistry(registry),
-    () => validateNames(snapshot, registry),
+    () => validateSnapshotNames(snapshot, registry),
     () => validateGameSettings(settingsWithKinds(snapshot.settings, registry)),
     () => validateRandomState(snapshot.match.randomState),
   ];
@@ -260,19 +277,38 @@ function validateVersion(snapshot: Snapshot): Check {
     : invalid("this snapshot has another version");
 }
 
-function validateNames(snapshot: Snapshot, registry: Registry): Check {
-  const { turnType } = snapshot.settings;
+function validateSnapshotNames(snapshot: Snapshot, registry: Registry): Check {
+  const names = mainActionNamesIn(snapshot);
+  const verdict = validateNames(snapshot.settings.turnType, names, registry);
+  if (isInvalid(verdict)) {
+    return verdict;
+  }
+  const { subTurn } = snapshot.match;
+  return subTurn === null ? VALID : validateRequiredNames(subTurn, registry);
+}
+
+/**
+ * Says whether the registry has this turn type and all these main actions, in
+ * a saved game or in a replay log.
+ *
+ * @example
+ * validateNames("SequentialMainTurn", ["Ask"], engineRegistry()).reason; // "the main action Ask is not in the registry"
+ */
+export function validateNames(
+  turnType: string,
+  mainActions: readonly string[],
+  registry: Registry,
+): Check {
   if (turnTypeWithName(registry, turnType) === undefined) {
     return invalid(`the turn type ${turnType} is not in the registry`);
   }
-  const unknownName = mainActionNamesIn(snapshot).find(
+  const unknownName = mainActions.find(
     (name) => mainActionWithName(registry, name) === undefined,
   );
   if (unknownName !== undefined) {
     return invalid(`the main action ${unknownName} is not in the registry`);
   }
-  const { subTurn } = snapshot.match;
-  return subTurn === null ? VALID : validateRequiredNames(subTurn, registry);
+  return VALID;
 }
 
 /** Every place where a main action is. */

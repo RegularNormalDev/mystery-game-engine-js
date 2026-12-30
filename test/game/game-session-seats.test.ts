@@ -1,4 +1,4 @@
-// Cases A, W, L, V8, V9 and I18 to I26: prototype/deliverable5/interaction3/game/game-session
+// Cases A, W, L, V8, V9 and I18 to I26: prototype/deliverable5/interaction4/game/game-session
 // Who plays each position: players who are away, bots that take a seat, and
 // the pause when everyone is away.
 import assert from "node:assert/strict";
@@ -6,7 +6,6 @@ import { describe, test } from "node:test";
 
 import { GuessAction } from "../../src/action/guess.ts";
 import {
-  isGameOver,
   markAway,
   markPresent,
   pause,
@@ -15,6 +14,7 @@ import {
   resume,
   sendMove,
 } from "../../src/game/game-session.ts";
+import { isGameOver } from "../../src/game/session-view.ts";
 import { completeGame } from "../../src/game/game-settings.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
 import { guessOutcomeOf } from "../support/outcomes.ts";
@@ -35,7 +35,8 @@ import {
   winnersIn,
 } from "../support/sessions.ts";
 import { invalidReason } from "../support/verdicts.ts";
-import type { GameSession, SessionView } from "../../src/game/game-session.ts";
+import type { GameSession } from "../../src/game/game-session.ts";
+import type { SessionView } from "../../src/game/session-view.ts";
 import type { GameSettings } from "../../src/game/game-settings.ts";
 import type { Check } from "../../src/shared/verdict.ts";
 

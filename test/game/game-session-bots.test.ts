@@ -1,4 +1,4 @@
-// Cases G and B: prototype/deliverable5/interaction3/game/game-session
+// Cases G and B: prototype/deliverable5/interaction4/game/game-session
 // Games with bots. The other cases are in game-session.test.ts.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -9,11 +9,8 @@ import { guessOutcomeOf } from "../support/outcomes.ts";
 import { entryAt } from "../../src/shared/entry-at.ts";
 import { FinalAnswerAction } from "../../src/action/final-answer.ts";
 import { GuessAction } from "../../src/action/guess.ts";
-import {
-  isGameOver,
-  positionOfPlayer,
-  sendMove,
-} from "../../src/game/game-session.ts";
+import { positionOfPlayer, sendMove } from "../../src/game/game-session.ts";
+import { isGameOver } from "../../src/game/session-view.ts";
 import { completeGame } from "../../src/game/game-settings.ts";
 import { pickRandomItems } from "../../src/randomness/randomness.ts";
 import { Hidden } from "../../src/shared/hidden.ts";
@@ -35,7 +32,7 @@ import {
   viewOf,
   winnersIn,
 } from "../support/sessions.ts";
-import type { SessionView } from "../../src/game/game-session.ts";
+import type { SessionView } from "../../src/game/session-view.ts";
 import type { GameSettings } from "../../src/game/game-settings.ts";
 import type {
   RandomChoice,

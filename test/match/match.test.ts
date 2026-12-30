@@ -1,4 +1,4 @@
-// Cases O, F, W, V, U and P: prototype/deliverable5/interaction3/match
+// Cases O, F, W, V, U and P: prototype/deliverable5/interaction4/match
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 

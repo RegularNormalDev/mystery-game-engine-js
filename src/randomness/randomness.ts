@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable5/interaction3/randomness
+// Spec: prototype/deliverable5/interaction4/randomness
 import { hasDuplicate } from "../item/item-collection.ts";
 import { entryAt } from "../shared/entry-at.ts";
 import { VALID, invalid } from "../shared/verdict.ts";
@@ -90,6 +90,16 @@ function isCounter(value: unknown): value is number {
     return false;
   }
   return value >= 0 && value <= MaxCounter;
+}
+
+/**
+ * The seed of the game that this random state belongs to.
+ *
+ * @example
+ * seedOf({ seed, counter: 258 }) === seed; // true
+ */
+export function seedOf(randomState: RandomState): string {
+  return typeof randomState === "string" ? randomState : randomState.seed;
 }
 
 /** A record with exactly these two fields, whatever is in them. */

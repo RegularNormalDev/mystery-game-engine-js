@@ -1,4 +1,4 @@
-// Cases T, B and P: prototype/deliverable5/interaction3/bot
+// Cases T, B and P: prototype/deliverable5/interaction4/bot
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 

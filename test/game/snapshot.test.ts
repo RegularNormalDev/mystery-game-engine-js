@@ -1,4 +1,4 @@
-// Cases S, R, V and I: prototype/deliverable5/interaction3/game/snapshot
+// Cases S, R, V and I: prototype/deliverable5/interaction4/game/snapshot
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -30,6 +30,7 @@ import { Ask, Reply } from "../support/made-up-actions.ts";
 import { skip } from "../support/player-sets.ts";
 import { shortSeed } from "../support/random-states.ts";
 import { changeable } from "../support/changeable.ts";
+import { playedExample } from "../support/example-log.ts";
 import { registryWith } from "../support/registries.ts";
 import {
   START,
@@ -97,7 +98,8 @@ describe("from a session to a snapshot", () => {
 
   test("S1 a new session", () => {
     const { version, settings, match, seats, remainingTime } = saved(start());
-    assert.equal(version, 2);
+    assert.equal(version, 3);
+    assert.equal(saved(start()).eventCount, 0);
     assert.deepEqual(settings.mainActions, actionNames);
     assert.deepEqual(match.mainActions, actionNames);
     assert.equal(settings.turnType, "SequentialMainTurn");
@@ -184,19 +186,16 @@ describe("from a session to a snapshot", () => {
     assert.equal(turn.action, null);
   });
 
+  test("S10 how many events its replay log had, if it has one", () => {
+    const session = playedExample(4);
+    assert.equal(saved(session).eventCount, 4);
+    assert.equal(saved({ ...session, log: null }).eventCount, null);
+  });
+
   test("the example of the prototype, the whole snapshot", () => {
-    const session = start(
-      {
-        ...completeGame(["a", "b"]),
-        finalAnswerSetSize: 1,
-        playerSetSize: 1,
-        timeLimits: createTimeLimits(30, 10),
-      },
-      shortSeed(5),
-    );
-    play(session, ["b", guess([1]), 110]);
+    const session = playedExample(1);
     assert.deepEqual(exportSession(session, 114), {
-      version: 2,
+      version: 3,
       settings: {
         playerIds: ["a", "b"],
         botCount: 0,
@@ -240,6 +239,7 @@ describe("from a session to a snapshot", () => {
         { playerId: "b", position: 1, state: "Present" },
       ],
       remainingTime: 6,
+      eventCount: 1,
     });
   });
 });
@@ -307,7 +307,7 @@ describe("invalid input", () => {
     );
 
   test("I1 another version", () => {
-    for (const version of [1, 3, null]) {
+    for (const version of [2, 4, null]) {
       assert.equal(
         // @ts-expect-error -- a snapshot comes from outside, so the version can be missing
         reasonOf({ ...fresh, version }),

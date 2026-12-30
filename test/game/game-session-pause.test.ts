@@ -1,4 +1,4 @@
-// Cases K, R and I10 to I14: prototype/deliverable5/interaction3/game/game-session
+// Cases K, R and I10 to I14: prototype/deliverable5/interaction4/game/game-session
 // The time without a player who asks: tick, pause and resume.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -24,7 +24,8 @@ import {
   viewOf,
 } from "../support/sessions.ts";
 import { invalidReason } from "../support/verdicts.ts";
-import type { GameSession, SessionView } from "../../src/game/game-session.ts";
+import type { GameSession } from "../../src/game/game-session.ts";
+import type { SessionView } from "../../src/game/session-view.ts";
 
 const Accepted = { status: "Valid" };
 const LATE = 1000000;

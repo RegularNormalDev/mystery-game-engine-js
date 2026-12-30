@@ -1,10 +1,11 @@
-// Spec: prototype/deliverable5/interaction3/game/game-session
+// Spec: prototype/deliverable5/interaction4/game/game-session
 // Plays one game for a client (D86): starts it from the settings, keeps its
 // state, applies the moves and the time limits, plays for the bots and for the
-// players who are away (D152), pauses it, saves it and brings it back, and gives each player only their own
-// view. It is the imperative shell around the pure rules, and the only part of
-// the Engine that keeps state. It names no action and no turn type: both come
-// from the settings, so a new one needs no change here.
+// players who are away (D152), pauses it, saves it and brings it back, writes
+// its replay log (D156), and gives each player only their own view. It is the
+// imperative shell around the pure rules, and the only part of the Engine that
+// keeps state. It names no action and no turn type: both come from the settings,
+// so a new one needs no change here.
 // Nothing random comes from outside after the seed: the match keeps the random
 // state, so a copy of a session goes on exactly like the original (D111, D112).
 import { InvalidMove } from "../action/action.ts";
@@ -17,8 +18,16 @@ import {
   seatOfPlayer,
   seatStateReason,
   seatsWithState,
-  visibleSeatStates,
 } from "./seats.ts";
+import {
+  isGameOver,
+  positionsToActIn,
+  remainingTimeAt,
+  sessionSeenBy,
+  timeEndsAt,
+  timeLimitNow,
+  validateRemainingTime,
+} from "./session-view.ts";
 import {
   matchWithKinds,
   settingsWithKinds,
@@ -26,31 +35,38 @@ import {
   validateSnapshot,
 } from "./snapshot.ts";
 import { distributeItems } from "../item/item-distribution.ts";
-import {
-  isMatchOver,
-  matchSeenBy,
-  playerAt,
-  startMatch,
-} from "../match/match.ts";
+import { playerAt, startMatch } from "../match/match.ts";
 import { firstRandomState, validateSeed } from "../randomness/randomness.ts";
+import {
+  EventType,
+  logUpTo,
+  logWithEvent,
+  moveEvent,
+  newLog,
+  playerNumberOf,
+  validateLogFor,
+} from "../replay/replay-log.ts";
 import { copyOf } from "../shared/copy.ts";
-import { Hidden } from "../shared/hidden.ts";
 import { PlayerStatus } from "../shared/player-status.ts";
 import { VALID, invalid, isInvalid } from "../shared/verdict.ts";
 import {
   currentTimeLimit,
   playForAway,
-  positionsToAct,
   runOutOfTime,
   submitMove,
 } from "../turn/turn.ts";
 import type { Partition } from "../item/item-collection.ts";
-import type { MatchState, PlayerView } from "../match/match.ts";
-import type { RandomState } from "../randomness/randomness.ts";
+import type { MatchState } from "../match/match.ts";
 import type { Check, Invalid } from "../shared/verdict.ts";
-import type { GameSettings, Registry } from "./game-settings.ts";
-import type { Seat, SeatStateName, SeatView } from "./seats.ts";
+import type { GameSettings, PlayerId, Registry } from "./game-settings.ts";
+import type { Seat, SeatStateName } from "./seats.ts";
+import type { SessionView } from "./session-view.ts";
 import type { Snapshot } from "./snapshot.ts";
+import type {
+  ReplayEvent,
+  ReplayLog,
+  SeatEventType,
+} from "../replay/replay-log.ts";
 
 export type GameSession = {
   /** Its own copy. */
@@ -75,26 +91,11 @@ export type GameSession = {
    * while the game is paused, and null until a game that came back is resumed.
    */
   actingSince: number | null;
-};
-
-export type SessionView = {
-  /** What this player may know of the match. */
-  readonly player: PlayerView;
   /**
-   * Who must act now, or when a paused game goes on. Empty when the game is
-   * over.
+   * What happened in this game since it started (D156). Null when it came back
+   * without its log. It decides nothing in the game.
    */
-  readonly positionsToAct: readonly number[];
-  /** When their time ends. Null with no time limit, or while the game is paused. */
-  readonly timeEndsAt: number | null;
-  readonly isPaused: boolean;
-  /** Only while the game is paused, and only with a time limit. Null otherwise. */
-  readonly remainingTime: number | null;
-  readonly isGameOver: boolean;
-  /** Who plays each position now, in order: so also which ones are bots. */
-  readonly seatStates: readonly SeatView[];
-  /** Every set, when the game is over and the settings show them. */
-  readonly partition: Partition | typeof Hidden;
+  log: ReplayLog | null;
 };
 
 /**
@@ -125,7 +126,7 @@ export function startGameSession(
   if (isInvalid(seedVerdict)) {
     return seedVerdict;
   }
-  const session = newSession(copyOf(settings), now, firstRandomState(seed));
+  const session = newSession(copyOf(settings), newLog(settings, seed, now));
   playAutomatically(session, now);
   return session;
 }
@@ -133,17 +134,15 @@ export function startGameSession(
 /**
  * The items, then the seats, then the match, each with the random state that
  * the one before returned.
+ *
+ * @param log Of this game, with no events yet. It has the seed and the start.
  */
-function newSession(
-  ownSettings: GameSettings,
-  now: number,
-  randomState: RandomState,
-): GameSession {
-  const sizes = setSizesOf(ownSettings);
-  const items = distributeItems(sizes, randomState);
+function newSession(ownSettings: GameSettings, log: ReplayLog): GameSession {
+  const firstState = firstRandomState(log.seed);
+  const items = distributeItems(setSizesOf(ownSettings), firstState);
   const seats = drawSeats(ownSettings, items.randomState);
   const { mainActions, timeLimits } = ownSettings;
-  const match = startMatch(sizes.playerCount, mainActions, seats.randomState);
+  const match = startMatch(seats.chosen.length, mainActions, seats.randomState);
   return {
     settings: ownSettings,
     partition: items.chosen,
@@ -151,7 +150,8 @@ function newSession(
     seats: seats.chosen,
     isPaused: false,
     remainingTime: currentTimeLimit(match, timeLimits),
-    actingSince: now,
+    actingSince: log.startedAt,
+    log,
   };
 }
 
@@ -169,7 +169,7 @@ function newSession(
  */
 export function sendMove(
   session: GameSession,
-  playerId: string,
+  playerId: PlayerId,
   move: unknown,
   now: number,
 ): SessionView | Invalid {
@@ -182,9 +182,20 @@ export function sendMove(
   if (isInvalid(nextMatch)) {
     return nextMatch;
   }
-  replaceMatch(session, nextMatch, now);
-  playAutomatically(session, now);
+  const event = eventOfMove(session, playerId, move, now);
+  goOnFrom(session, nextMatch, event, now);
   return sessionSeenBy(session, position);
+}
+
+/** @param session Before the move: its match says whether this is a main one. */
+function eventOfMove(
+  session: GameSession,
+  playerId: PlayerId,
+  move: unknown,
+  now: number,
+): ReplayEvent {
+  const player = playerNumberOf(session.settings, playerId);
+  return moveEvent(player, session.match, move, now);
 }
 
 /**
@@ -196,7 +207,7 @@ export function sendMove(
  */
 export function viewFor(
   session: GameSession,
-  playerId: string,
+  playerId: PlayerId,
   now: number,
 ): SessionView | Invalid {
   const position = positionOfPlayer(session, playerId);
@@ -239,6 +250,7 @@ export function pause(session: GameSession, now: number): Check {
     return invalid("this game is already paused");
   }
   stopTime(session, now);
+  addEvent(session, { type: EventType.Paused, now });
   return VALID;
 }
 
@@ -264,6 +276,7 @@ export function resume(session: GameSession, now: number): Check {
   }
   session.isPaused = false;
   session.actingSince = now;
+  addEvent(session, { type: EventType.Resumed, now });
   playAutomatically(session, now);
   return VALID;
 }
@@ -280,7 +293,7 @@ export function resume(session: GameSession, now: number): Check {
  */
 export function markAway(
   session: GameSession,
-  playerId: string,
+  playerId: PlayerId,
   now: number,
 ): Check {
   return changeSeat(session, playerId, seatChanges.markAway, now);
@@ -297,7 +310,7 @@ export function markAway(
  */
 export function markPresent(
   session: GameSession,
-  playerId: string,
+  playerId: PlayerId,
   now: number,
 ): Check {
   return changeSeat(session, playerId, seatChanges.markPresent, now);
@@ -314,7 +327,7 @@ export function markPresent(
  */
 export function replaceWithBot(
   session: GameSession,
-  playerId: string,
+  playerId: PlayerId,
   now: number,
 ): Check {
   return changeSeat(session, playerId, seatChanges.replaceWithBot, now);
@@ -331,24 +344,29 @@ export function replaceWithBot(
  */
 export function reclaimSeat(
   session: GameSession,
-  playerId: string,
+  playerId: PlayerId,
   now: number,
 ): Check {
   return changeSeat(session, playerId, seatChanges.reclaimSeat, now);
 }
 
-/** From which states a seat call is accepted, and the state after it. */
+/** From which states a seat call is accepted, the state after it, and its event. */
 type SeatChange = {
   readonly from: readonly SeatStateName[];
   readonly to: SeatStateName;
+  readonly type: SeatEventType;
 };
 
 const { Present, Away, Bot } = SeatState;
 const seatChanges = {
-  markAway: { from: [Present], to: Away },
-  markPresent: { from: [Away], to: Present },
-  replaceWithBot: { from: [Present, Away], to: Bot },
-  reclaimSeat: { from: [Bot], to: Present },
+  markAway: { from: [Present], to: Away, type: EventType.MarkedAway },
+  markPresent: { from: [Away], to: Present, type: EventType.MarkedPresent },
+  replaceWithBot: {
+    from: [Present, Away],
+    to: Bot,
+    type: EventType.ReplacedWithBot,
+  },
+  reclaimSeat: { from: [Bot], to: Present, type: EventType.SeatReclaimed },
 } as const satisfies Readonly<Record<string, SeatChange>>;
 
 /**
@@ -358,8 +376,8 @@ const seatChanges = {
  */
 function changeSeat(
   session: GameSession,
-  playerId: string,
-  { from, to }: SeatChange,
+  playerId: PlayerId,
+  { from, to, type }: SeatChange,
   now: number,
 ): Check {
   const seat = seatOfPlayer(session.seats, playerId);
@@ -372,8 +390,19 @@ function changeSeat(
     return verdict;
   }
   session.seats = seatsWithState(session.seats, seat.position, to);
+  addSeatEvent(session, type, playerId, now);
   playAutomatically(session, now);
   return VALID;
+}
+
+function addSeatEvent(
+  session: GameSession,
+  type: SeatEventType,
+  playerId: PlayerId,
+  now: number,
+): void {
+  const player = playerNumberOf(session.settings, playerId);
+  addEvent(session, { type, now, player });
 }
 
 function validateSeatChange(
@@ -414,6 +443,21 @@ export function exportSession(session: GameSession, now: number): Snapshot {
 }
 
 /**
+ * The replay log of the game, to play it again with replay. It has the seed, so
+ * until the game is over it is only for the client, and that is up to the
+ * client (D161). To save a game, call exportSession first: it can notice a time
+ * limit that has ended.
+ *
+ * @example
+ * JSON.stringify(exportLog(session));
+ *
+ * @returns A copy, or null when the game came back without its log.
+ */
+export function exportLog(session: GameSession): ReplayLog | null {
+  return copyOf(session.log);
+}
+
+/**
  * A new session from a saved game. An unfinished game comes back paused, so
  * the client calls resume when everybody is ready (D137). A finished one comes
  * back finished.
@@ -423,22 +467,47 @@ export function exportSession(session: GameSession, now: number): Snapshot {
  *
  * @param snapshot Not changed, and nothing of it is shared.
  * @param registry What each name in the snapshot means.
+ * @param log Of the same game, from then or later: it goes on from the moment
+ *   of the snapshot (D157). Without it the game has no log from here on (D163).
  * @returns Invalid with a reason: there is no session.
  */
 export function restoreSession(
   snapshot: Snapshot,
   registry: Registry,
+  log: ReplayLog | null = null,
 ): GameSession | Invalid {
-  const verdict = validateSnapshot(snapshot, registry);
+  const verdict = validateSaved(snapshot, registry, log);
   if (isInvalid(verdict)) {
     return verdict;
   }
-  const session = sessionFrom(copyOf(snapshot), registry);
+  const session = sessionFrom(copyOf(snapshot), registry, copyOf(log));
   const timeVerdict = validateRemainingTime(session);
-  return isInvalid(timeVerdict) ? timeVerdict : session;
+  if (isInvalid(timeVerdict)) {
+    return timeVerdict;
+  }
+  if (session.isPaused) {
+    const { remainingTime } = session;
+    addEvent(session, { type: EventType.Restored, remainingTime });
+  }
+  return session;
 }
 
-function sessionFrom(ownSnapshot: Snapshot, registry: Registry): GameSession {
+function validateSaved(
+  snapshot: Snapshot,
+  registry: Registry,
+  log: ReplayLog | null,
+): Check {
+  const verdict = validateSnapshot(snapshot, registry);
+  return isInvalid(verdict) || log === null
+    ? verdict
+    : validateLogFor(snapshot, log, registry);
+}
+
+function sessionFrom(
+  ownSnapshot: Snapshot,
+  registry: Registry,
+  ownLog: ReplayLog | null,
+): GameSession {
   const { settings, partition, match, seats, remainingTime } = ownSnapshot;
   const session: GameSession = {
     settings: settingsWithKinds(settings, registry),
@@ -448,6 +517,7 @@ function sessionFrom(ownSnapshot: Snapshot, registry: Registry): GameSession {
     isPaused: true,
     remainingTime,
     actingSince: null,
+    log: logUpTo(ownLog, ownSnapshot.eventCount ?? 0),
   };
   // In a finished game there is nothing to resume.
   return { ...session, isPaused: !isGameOver(session) };
@@ -463,14 +533,14 @@ function sessionFrom(ownSnapshot: Snapshot, registry: Registry): GameSession {
  */
 export function positionOfPlayer(
   session: GameSession,
-  playerId: string,
+  playerId: PlayerId,
 ): number | null {
   return seatOfPlayer(session.seats, playerId)?.position ?? null;
 }
 
 /**
- * The only place where the match is replaced. Only stopTime, resume and
- * changeSeat change the session too.
+ * The only place where the match is replaced. Only stopTime, resume, changeSeat
+ * and addEvent change the session too.
  *
  * @param match One that a rule returned.
  * @param now The time of whoever must act next starts.
@@ -518,6 +588,27 @@ function validateMoment(session: GameSession): Check {
   return session.isPaused ? invalid("this game is paused") : VALID;
 }
 
+/** After a move, or after a time limit that ended. */
+function goOnFrom(
+  session: GameSession,
+  nextMatch: MatchState,
+  event: ReplayEvent,
+  now: number,
+): void {
+  replaceMatch(session, nextMatch, now);
+  addEvent(session, event);
+  playAutomatically(session, now);
+}
+
+/**
+ * The only place where the log changes. An event is added as soon as the
+ * session has changed, and before anything is played automatically: if a
+ * mistake in an action of the client stops a bot, the log still fits the match.
+ */
+function addEvent(session: GameSession, event: ReplayEvent): void {
+  session.log = logWithEvent(session.log, event);
+}
+
 /**
  * Does nothing while the time is still running. Otherwise the rules say what
  * happens, and the next player gets their full time from now.
@@ -531,8 +622,8 @@ function applyTime(session: GameSession, now: number): boolean {
   }
   const { settings, match, partition } = session;
   const nextMatch = runOutOfTime(settings.turnType, match, partition);
-  replaceMatch(session, nextMatch, now);
-  playAutomatically(session, now);
+  // Before the event of the call that noticed it.
+  goOnFrom(session, nextMatch, { type: EventType.TimeExpired, now }, now);
   return true;
 }
 
@@ -606,96 +697,4 @@ function playForBot(session: GameSession, position: number): MatchState {
     position,
     move.chosen,
   );
-}
-
-/**
- * As soon as somebody wins, or after the last main turn of a game with a
- * limit. The main turn being played always finishes first, since only
- * finished ones are counted.
- *
- * @example
- * isGameOver(session); // false while nobody has won and turns are left
- */
-export function isGameOver(session: GameSession): boolean {
-  const { match, settings } = session;
-  if (isMatchOver(match)) {
-    return true;
-  }
-  const limit = settings.mainTurnLimit;
-  return limit !== null && match.playedTurns.length >= limit;
-}
-
-/**
- * Who must act now.
- *
- * @example
- * positionsToActIn(session); // [1] at the start of a whole match
- *
- * @returns Empty when the game is over.
- */
-export function positionsToActIn(session: GameSession): readonly number[] {
-  // A game with a limit can be over before its match is.
-  if (isGameOver(session)) {
-    return [];
-  }
-  return positionsToAct(session.settings.turnType, session.match);
-}
-
-/** @returns Null with no time limit, or when the game is over. */
-function timeLimitNow(session: GameSession): number | null {
-  if (isGameOver(session)) {
-    return null;
-  }
-  return currentTimeLimit(session.match, session.settings.timeLimits);
-}
-
-/** @returns Null when no time is running. */
-function timeEndsAt(session: GameSession): number | null {
-  const { isPaused, remainingTime, actingSince } = session;
-  if (isPaused || remainingTime === null || actingSince === null) {
-    return null;
-  }
-  return actingSince + remainingTime;
-}
-
-/**
- * Of whoever must act now, or null. Never more than before, also when the
- * clock of the client went back (D131).
- */
-function remainingTimeAt(session: GameSession, now: number): number | null {
-  const endsAt = timeEndsAt(session);
-  const { remainingTime } = session;
-  if (endsAt === null || remainingTime === null) {
-    return remainingTime;
-  }
-  return Math.min(endsAt - now, remainingTime);
-}
-
-/** Of a session that comes back: more than 0, and not more than the limit. */
-function validateRemainingTime(session: GameSession): Check {
-  const limit = timeLimitNow(session);
-  const { remainingTime } = session;
-  const fits =
-    limit === null || remainingTime === null
-      ? limit === remainingTime
-      : remainingTime > 0 && remainingTime <= limit;
-  return fits
-    ? VALID
-    : invalid("the remaining time does not fit the time limit");
-}
-
-/** @returns Only copies. */
-function sessionSeenBy(session: GameSession, position: number): SessionView {
-  const isOver = isGameOver(session);
-  const showsSets = isOver && session.settings.showSetsAtEnd;
-  return {
-    player: matchSeenBy(session.match, session.partition, position),
-    positionsToAct: [...positionsToActIn(session)],
-    timeEndsAt: timeEndsAt(session),
-    isPaused: session.isPaused,
-    remainingTime: session.isPaused ? session.remainingTime : null,
-    isGameOver: isOver,
-    seatStates: visibleSeatStates(session.seats),
-    partition: showsSets ? copyOf(session.partition) : Hidden,
-  };
 }

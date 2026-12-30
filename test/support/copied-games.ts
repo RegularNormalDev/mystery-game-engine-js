@@ -1,9 +1,8 @@
 // Whole games played beside a copy of the session, for the cases C and E9
-// (prototype/deliverable5/interaction3/game/game-session).
+// (prototype/deliverable5/interaction4/game/game-session).
 import assert from "node:assert/strict";
 
 import {
-  isGameOver,
   markAway,
   markPresent,
   pause,
@@ -12,15 +11,17 @@ import {
   replaceWithBot,
   resume,
   sendMove,
+  tick,
   viewFor,
 } from "../../src/game/game-session.ts";
+import { isGameOver } from "../../src/game/session-view.ts";
 import { completeGame } from "../../src/game/game-settings.ts";
 import { createTimeLimits } from "../../src/turn/turn.ts";
 import { shortSeed } from "./random-states.ts";
 import { START, answer, guess, start, viewOf } from "./sessions.ts";
 import { randomValueOf } from "../../src/randomness/randomness.ts";
 import { entryAt } from "../../src/shared/entry-at.ts";
-import type { GameSettings } from "../../src/game/game-settings.ts";
+import type { GameSettings, PlayerId } from "../../src/game/game-settings.ts";
 import type { GameSession } from "../../src/game/game-session.ts";
 
 /** The settings of these games: 2 players of the client and 2 bots. */
@@ -31,9 +32,9 @@ export const settings = {
 };
 export const GAMES = 150;
 /** The session is copied after this many calls. */
-const CALLS_BEFORE_COPY = 3;
+export const CALLS_BEFORE_COPY = 3;
 /** Far more than a game needs: a game that never ends fails the case. */
-const MOST_CALLS = 500;
+export const MOST_CALLS = 500;
 
 /** One call of the client, which can be sent to the original and to the copy. */
 type Call = {
@@ -43,7 +44,7 @@ type Call = {
 /** Chooses the next call from what the original shows. */
 type NextCall = (session: GameSession, step: number, now: number) => Call;
 
-const isAt = (session: GameSession, playerId: string, position?: number) =>
+const isAt = (session: GameSession, playerId: PlayerId, position?: number) =>
   positionOfPlayer(session, playerId) === position;
 
 /**
@@ -74,17 +75,18 @@ export function nextCall(
 }
 
 const seatCalls = [markAway, markPresent, replaceWithBot, reclaimSeat];
-const pauseCalls = [pause, resume];
+const timeCalls = [pause, resume, tick];
 
 /**
- * The same calls, and between them the four seat calls, pause and resume, in
- * an order that depends only on the seed. Some of them are refused.
+ * The same calls, and between them the four seat calls, pause, resume and a
+ * late tick, in an order that depends only on the seed. Some are refused.
  */
 export function nextCallWithSeats(seed: number): NextCall {
   return (session, step, now) => {
     const value = randomValueOf({ seed: shortSeed(seed), counter: step });
     const seatCall = seatCalls[value % 12];
-    const pauseCall = pauseCalls[(value % 12) - seatCalls.length];
+    const timeCall = timeCalls[(value % 12) - seatCalls.length];
+    const callTime = timeCall === tick ? now + 40 : now;
     const playerId = entryAt(
       session.settings.playerIds,
       Math.floor(value / 12) % session.settings.playerIds.length,
@@ -92,8 +94,8 @@ export function nextCallWithSeats(seed: number): NextCall {
     if (seatCall) {
       return { now, send: (each) => seatCall(each, playerId, now) };
     }
-    return pauseCall
-      ? { now, send: (each) => pauseCall(each, now) }
+    return timeCall
+      ? { now: callTime, send: (each) => timeCall(each, callTime) }
       : nextCall(session, step, now);
   };
 }

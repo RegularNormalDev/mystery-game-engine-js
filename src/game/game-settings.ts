@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable5/interaction3/game/game-settings
+// Spec: prototype/deliverable5/interaction4/game/game-settings
 // What a client chooses before a game starts, like Lego blocks (D87): the
 // complete game, ready to play, and which settings are refused. This is the only file
 // of the Engine that names its main actions and its turn type, so a new one is
@@ -16,9 +16,15 @@ import type { SetSizes } from "../item/item-distribution.ts";
 import type { Check } from "../shared/verdict.ts";
 import type { TimeLimits, TurnType } from "../turn/turn.ts";
 
+/**
+ * What identifies a player for the client: any text or number. The rules only
+ * see positions. In a replay it is the player number (D160).
+ */
+export type PlayerId = string | number;
+
 export type GameSettings = {
   /** One for each player of the client, such as a UUID. */
-  readonly playerIds: readonly string[];
+  readonly playerIds: readonly PlayerId[];
   /** How many bots play too (D99). */
   readonly botCount: number;
   /** One for each ID, in the same order, or null for random positions. */
@@ -44,7 +50,7 @@ export type GameSettings = {
 };
 
 /**
- * What a saved game can have: where each name becomes the real action or turn
+ * What a saved game or a replay log can have: where each name becomes the real action or turn
  * type again (D135). It can have more than a game needs, so one is enough for
  * all the games of a client.
  */
@@ -77,7 +83,7 @@ export function engineRegistry(): Registry {
  * @example
  * ({ ...completeGame(["a"]), botCount: 3 }); // a whole match against 3 bots
  */
-export function completeGame(playerIds: readonly string[]): GameSettings {
+export function completeGame(playerIds: readonly PlayerId[]): GameSettings {
   return {
     playerIds: [...playerIds],
     botCount: 0,

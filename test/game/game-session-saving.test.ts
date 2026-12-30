@@ -1,9 +1,10 @@
-// Cases E, I13 and I15 to I17: prototype/deliverable5/interaction3/game/game-session
+// Cases E, I13 and I15 to I17: prototype/deliverable5/interaction4/game/game-session
 // Saving a game and bringing it back.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
+  exportLog,
   exportSession,
   markAway,
   markPresent,
@@ -45,27 +46,46 @@ import {
 import { invalidReason } from "../support/verdicts.ts";
 import type { GameSession } from "../../src/game/game-session.ts";
 import type { Snapshot } from "../../src/game/snapshot.ts";
+import type { ReplayLog } from "../../src/replay/replay-log.ts";
 
 const comesBack = (
   snapshot: Snapshot,
   registry = engineRegistry(),
-): GameSession => neverInvalid(restoreSession(snapshot, registry));
+  log: ReplayLog | null = null,
+): GameSession => neverInvalid(restoreSession(snapshot, registry, log));
 /** The snapshot, written down as text and read again. */
 const writtenDown = (snapshot: Snapshot): Snapshot =>
   JSON.parse(JSON.stringify(snapshot));
 
 /**
  * A session like this one, from its snapshot. It goes on at once, unless the
- * given one is paused too. E10: saved again, it gives the same snapshot.
+ * given one is paused too.
  */
 function savedAndRestored(given: GameSession, now: number): GameSession {
   const snapshot = writtenDown(exportSession(given, now));
   const session = comesBack(snapshot);
-  assert.deepEqual(exportSession(session, now), snapshot);
+  assertSavedAgain(snapshot, exportLog(given), now);
   if (session.isPaused && !given.isPaused) {
     neverInvalid(resume(session, now));
   }
   return session;
+}
+
+/**
+ * E10: a game that comes back with its log and is saved again gives the same
+ * snapshot, with one more event, because an unfinished one comes back paused.
+ */
+function assertSavedAgain(
+  snapshot: Snapshot,
+  log: ReplayLog | null,
+  now: number,
+): void {
+  const session = comesBack(snapshot, engineRegistry(), log);
+  const events = (snapshot.eventCount ?? 0) + (session.isPaused ? 1 : 0);
+  assert.deepEqual(exportSession(session, now), {
+    ...snapshot,
+    eventCount: events,
+  });
 }
 
 /** The answers and the matches at the end are the same, in every game. */
@@ -111,8 +131,11 @@ describe("saving a game and bringing it back", () => {
     const paused = start(timed);
     pause(paused, 110);
     const running = exportSession(start(timed), 110);
-    assert.deepEqual(exportSession(paused, 1000), running);
     assert.equal(running.remainingTime, 20);
+    assert.equal(running.eventCount, 0);
+    // The pause is an event.
+    const later = exportSession(paused, 1000);
+    assert.deepEqual(later, { ...running, eventCount: 1 });
   });
 
   test("E4 a time that has ended is applied before saving", () => {

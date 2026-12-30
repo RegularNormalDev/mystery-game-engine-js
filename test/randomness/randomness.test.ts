@@ -1,4 +1,4 @@
-// Cases T, H, N, I and P: prototype/deliverable5/interaction3/randomness
+// Cases T, H, N, I and P: prototype/deliverable5/interaction4/randomness
 // Case H1 is in sha256.test.ts.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -12,6 +12,7 @@ import {
   pickRandomItems,
   randomOrderOf,
   randomValueOf,
+  seedOf,
   validateRandomState,
   validateSeed,
 } from "../../src/randomness/randomness.ts";
@@ -274,6 +275,11 @@ describe("the random state", () => {
         JSON.stringify(state),
       );
     }
+  });
+
+  test("T26 the seed of the game that a random state belongs to", () => {
+    const states = [{ seed: S, counter: 258 }, AlwaysLowest, AlwaysHighest];
+    assert.deepEqual(states.map(seedOf), [S, AlwaysLowest, AlwaysHighest]);
   });
 
   test("the random state passed in stays as it was", () => {

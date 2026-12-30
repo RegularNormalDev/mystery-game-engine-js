@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable5/interaction3/game/game-session
+// Spec: prototype/deliverable5/interaction4/game/game-session
 // The seats of game-session: who plays each position now (D141). These are its
 // pure functions about them, in their own file because of its size. The rules
 // of the match do not know the seats.
@@ -6,7 +6,7 @@ import { setSizesOf } from "./game-settings.ts";
 import { drawPositions } from "../match/match.ts";
 import { entryAt } from "../shared/entry-at.ts";
 import type { RandomChoice, RandomState } from "../randomness/randomness.ts";
-import type { GameSettings } from "./game-settings.ts";
+import type { GameSettings, PlayerId } from "./game-settings.ts";
 
 /** Only the client changes it: the Engine knows nothing about connections (D142). */
 export const SeatState = Object.freeze({
@@ -25,7 +25,7 @@ export type Seat = {
    * Null for a bot of the settings. It never changes, also while a bot plays
    * for this player.
    */
-  readonly playerId: string | null;
+  readonly playerId: PlayerId | null;
   readonly position: number;
   readonly state: SeatStateName;
 };
@@ -97,7 +97,7 @@ export function seatAt(
  */
 export function seatOfPlayer(
   seats: readonly Seat[],
-  playerId: string,
+  playerId: PlayerId,
 ): Seat | undefined {
   return seats
     .filter((seat) => seat.playerId !== null)

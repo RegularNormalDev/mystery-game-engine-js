@@ -1,10 +1,10 @@
-// Cases C: prototype/deliverable5/interaction3/game/game-session
+// Cases C: prototype/deliverable5/interaction4/game/game-session
 // Going on from a copy: a session has everything the game needs to go on,
 // also the random state, so a copy goes on exactly like the original (D111).
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { isGameOver } from "../../src/game/game-session.ts";
+import { isGameOver } from "../../src/game/session-view.ts";
 import { copyOf } from "../../src/shared/copy.ts";
 import {
   GAMES,

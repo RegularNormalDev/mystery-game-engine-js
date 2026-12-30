@@ -1,4 +1,4 @@
-// Cases R and I: prototype/deliverable5/interaction3/scale-run
+// Cases R and I: prototype/deliverable5/interaction4/scale-run
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 

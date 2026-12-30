@@ -1,5 +1,5 @@
 // Shared steps of the game-session cases
-// (prototype/deliverable5/interaction3/game/game-session).
+// (prototype/deliverable5/interaction4/game/game-session).
 import assert from "node:assert/strict";
 
 import { copyOf } from "../../src/shared/copy.ts";
@@ -15,14 +15,15 @@ import { completeGame } from "../../src/game/game-settings.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
 import { createTimeLimits } from "../../src/turn/turn.ts";
 import { neverInvalid } from "../../src/shared/verdict.ts";
-import type { GameSettings } from "../../src/game/game-settings.ts";
+import type { GameSettings, PlayerId } from "../../src/game/game-settings.ts";
 import type { PlayedTurn } from "../../src/match/match.ts";
 import type { Status } from "../../src/shared/player-status.ts";
 import type { ChosenAction } from "../../src/turn/main-turn.ts";
 import { lastTurnIn } from "./outcomes.ts";
 import { Ask } from "./made-up-actions.ts";
 import { AlwaysLowest } from "./random-states.ts";
-import type { GameSession, SessionView } from "../../src/game/game-session.ts";
+import type { GameSession } from "../../src/game/game-session.ts";
+import type { SessionView } from "../../src/game/session-view.ts";
 
 /** Every call is at this time, unless a case says another one. */
 export const START = 100;
@@ -54,7 +55,7 @@ export function start(
   return neverInvalid(startGameSession(settings, START, seed));
 }
 
-type Step = readonly [playerId: string, move: unknown, now?: number];
+type Step = readonly [playerId: PlayerId, move: unknown, now?: number];
 
 /**
  * Each step is [playerId, move] or [playerId, move, now], on the same session.
@@ -85,7 +86,7 @@ export function matchStays<T>(session: GameSession, send: () => T): T {
 
 export const viewOf = (
   session: GameSession,
-  playerId: string,
+  playerId: PlayerId,
   now = START,
 ): SessionView => neverInvalid(viewFor(session, playerId, now));
 export const lastTurn = (view: SessionView): PlayedTurn =>

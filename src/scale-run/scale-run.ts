@@ -1,21 +1,21 @@
-// Spec: prototype/deliverable5/interaction3/scale-run
+// Spec: prototype/deliverable5/interaction4/scale-run
 // Only for testing: the same game, played once for each combination of sizes
 // (D107). It is one more client of game-session, like an app; only its report
 // looks inside the session, to have every set and every full outcome. No rule
 // of the game is here, and it names no action: the settings say what is played.
 import {
-  isGameOver,
   positionOfPlayer,
-  positionsToActIn,
   sendMove,
   startGameSession,
   viewFor,
 } from "../game/game-session.ts";
+import { isGameOver, positionsToActIn } from "../game/session-view.ts";
 import { setSizesOf } from "../game/game-settings.ts";
 import { copyOf } from "../shared/copy.ts";
 import { entryAt } from "../shared/entry-at.ts";
 import { isInvalid, neverInvalid } from "../shared/verdict.ts";
-import type { GameSession, SessionView } from "../game/game-session.ts";
+import type { GameSession } from "../game/game-session.ts";
+import type { SessionView } from "../game/session-view.ts";
 import type { GameSettings } from "../game/game-settings.ts";
 import type { Partition } from "../item/item-collection.ts";
 import type { SetSizes } from "../item/item-distribution.ts";

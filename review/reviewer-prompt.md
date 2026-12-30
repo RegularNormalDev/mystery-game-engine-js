@@ -30,7 +30,7 @@ Judge three things:
    - `checks` and `reports`: exit codes and counts of formatting, lint, duplication and unit tests.
 2. `review/decisions.md`: what the human already decided.
 3. `CLAUDE.md` and `src/CLAUDE.md`: the rules the code must follow.
-4. `prototype/vocabulary.md` and the module files in `prototype/deliverable5/interaction3/`. The delivery is built one interaction at a time, and the vocabulary describes its last one. A name that only a later interaction introduces is missing on purpose, and is not a gap.
+4. `prototype/vocabulary.md` and the module files in `prototype/deliverable5/interaction4/`. Interaction 4 is the last one of the delivery, so the vocabulary describes it. The pseudocode of `game-session` is in three engine files because of its size: `game-session.ts`, `session-view.ts` and `seats.ts`, all in `src/game/`.
 5. The code in `src/`, and the tests in `test/`.
 
 ## How to work

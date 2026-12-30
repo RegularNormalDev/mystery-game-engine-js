@@ -1,4 +1,4 @@
-// Case H1: prototype/deliverable5/interaction3/randomness
+// Case H1: prototype/deliverable5/interaction4/randomness
 // SHA-256 is a published standard, so Node's own one is the other check.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
