@@ -1,4 +1,4 @@
-// Cases K, R and I10 to I14: prototype/deliverable5/interaction2/game/game-session
+// Cases K, R and I10 to I14: prototype/deliverable5/interaction3/game/game-session
 // The time without a player who asks: tick, pause and resume.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";

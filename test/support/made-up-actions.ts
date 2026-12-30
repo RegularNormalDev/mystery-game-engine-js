@@ -1,5 +1,5 @@
 // Made-up action kinds, so the cases of match, sub-turn and main-turn do not
-// depend on a real action (prototype/deliverable5/interaction2).
+// depend on a real action (prototype/deliverable5/interaction3).
 import type {
   ChainedActionKind,
   MainActionKind,

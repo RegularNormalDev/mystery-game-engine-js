@@ -1,10 +1,11 @@
-// Spec: prototype/deliverable5/interaction2/scale-run
+// Spec: prototype/deliverable5/interaction3/scale-run
 // Only for testing: the same game, played once for each combination of sizes
 // (D107). It is one more client of game-session, like an app; only its report
 // looks inside the session, to have every set and every full outcome. No rule
 // of the game is here, and it names no action: the settings say what is played.
 import {
   isGameOver,
+  positionOfPlayer,
   positionsToActIn,
   sendMove,
   startGameSession,
@@ -164,8 +165,10 @@ function playClientTurn(
   clientMoveFor: ClientMoveFor,
 ): SessionView | Invalid {
   const position = entryAt(positionsToActIn(session), 0);
-  const seats = session.seats.filter((seat) => seat.position === position);
-  const { playerId } = entryAt(seats, 0);
+  const acting = session.settings.playerIds.filter(
+    (each) => positionOfPlayer(session, each) === position,
+  );
+  const playerId = entryAt(acting, 0);
   const view = neverInvalid(viewFor(session, playerId, NOW));
   const move = clientMoveFor(view, copyOf(session.partition));
   return sendMove(session, playerId, move, NOW);

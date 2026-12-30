@@ -1,4 +1,4 @@
-// Cases S, M, V, T and I: prototype/deliverable5/interaction2/game/game-session
+// Cases S, M, V, T and I: prototype/deliverable5/interaction3/game/game-session
 // The cases of games with bots (G and B) are in game-session-bots.test.ts.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";

@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable5/interaction2/turn/sub-turn
+// Spec: prototype/deliverable5/interaction3/turn/sub-turn
 // The other players do a chained action, one at a time, until a move ends it
 // or everyone has acted. It is the same for every chained action: the kind
 // says which moves are allowed and which end it (D80). It receives its order
@@ -147,7 +147,7 @@ export function allowedChainedMoves(
 
 /**
  * One allowed move of the current actor, for a player who does not choose:
- * a bot, an eliminated player, or one whose time ran out. The sub turn does
+ * a bot, or a player who is eliminated, away or out of time. The sub turn does
  * not change.
  *
  * @example

@@ -1,4 +1,4 @@
-// Cases C: prototype/deliverable5/interaction2/game/game-session
+// Cases C: prototype/deliverable5/interaction3/game/game-session
 // Going on from a copy: a session has everything the game needs to go on,
 // also the random state, so a copy goes on exactly like the original (D111).
 import assert from "node:assert/strict";
@@ -8,7 +8,6 @@ import { isGameOver } from "../../src/game/game-session.ts";
 import { copyOf } from "../../src/shared/copy.ts";
 import {
   GAMES,
-  apply,
   nextCall,
   playWithCopy,
   settings,
@@ -40,7 +39,7 @@ describe("going on from a copy", () => {
       for (let step = 0; step < 20 && !isGameOver(copy); step += 1) {
         const call = nextCall(copy, step, now);
         now = call.now;
-        apply(copy, call);
+        call.send(copy);
       }
       assert.deepEqual(original, before, `${seed}`);
     }

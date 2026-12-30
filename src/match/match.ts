@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable5/interaction2/match
+// Spec: prototype/deliverable5/interaction3/match
 // The players and the finished turns of a match, when it is over, and what each
 // player may know of it. It knows no action by name: each kind says what the
 // others may see (D82), and main-turn decides what a move does.
@@ -25,11 +25,11 @@ export type Player = { readonly position: number; readonly status: Status };
 export type PlayedTurn = {
   /** Whose main turn it was. */
   readonly position: number;
-  /** Null when the time ran out. */
+  /** Null when the turn was lost. */
   readonly action: MainAction | null;
-  /** Null when the time ran out. */
+  /** Null when the turn was lost. */
   readonly move: unknown;
-  /** What the kind of the action gives, or OutOfTime. */
+  /** What the kind of the action gives, or a LostTurnOutcome. */
   readonly outcome: unknown;
 };
 
@@ -96,6 +96,13 @@ export type SubTurnView = {
 
 /** The outcome of a main turn that was lost because the time ran out. */
 export const OutOfTime = "OutOfTime" as const;
+/**
+ * The outcome of a main turn that was lost because its player was away. It is
+ * not OutOfTime: a game with no time limit has away players too (D143).
+ */
+export const Away = "Away" as const;
+/** Why a main turn was lost. */
+export type LostTurnOutcome = typeof OutOfTime | typeof Away;
 
 /** Whether the players left after an elimination decide the match. */
 export const RemainingPlayersOutcome = Object.freeze({
@@ -236,8 +243,8 @@ export function matchWithStatus(
  * matchWithPlayedTurn(match, null, null, OutOfTime).playedTurns.length; // 1
  *
  * @param match Not changed.
- * @param action Null when the time ran out.
- * @param move Copied. Null when the time ran out.
+ * @param action Null when the turn was lost.
+ * @param move Copied. Null when the turn was lost.
  * @returns A new match.
  */
 export function matchWithPlayedTurn(

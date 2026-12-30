@@ -12,17 +12,17 @@ The mystery game as the Node library `mystery-game-engine`: TypeScript (ES modul
 
 ## Layout
 
-| Folder of `src/` | Contents                                                                                                                 |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `game/`          | What a client uses: `game-settings` (the blocks of a game), `game-session` (the one shell) and `snapshot` (a saved game) |
-| `item/`          | Item sets and partitions, and the distribution of the items                                                              |
-| `action/`        | What a player does: see "Actions"                                                                                        |
-| `turn/`          | The main turns of a match, and the sub turn of the responses to a main action                                            |
-| `match/`         | The players, the played turns, and what each player may see                                                              |
-| `randomness/`    | Every random choice                                                                                                      |
-| `bot/`           | The moves of a player that the engine plays                                                                              |
-| `scale-run/`     | Only for testing: the same game, played with many sizes                                                                  |
-| `shared/`        | Small helpers: verdicts, player statuses, `Hidden`, copies                                                               |
+| Folder of `src/` | Contents                                                                                                                                                    |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `game/`          | What a client uses: `game-settings` (the blocks of a game), `game-session` (the one shell), `seats` (who plays each position) and `snapshot` (a saved game) |
+| `item/`          | Item sets and partitions, and the distribution of the items                                                                                                 |
+| `action/`        | What a player does: see "Actions"                                                                                                                           |
+| `turn/`          | The main turns of a match, and the sub turn of the responses to a main action                                                                               |
+| `match/`         | The players, the played turns, and what each player may see                                                                                                 |
+| `randomness/`    | Every random choice                                                                                                                                         |
+| `bot/`           | The moves of a player that the engine plays                                                                                                                 |
+| `scale-run/`     | Only for testing: the same game, played with many sizes                                                                                                     |
+| `shared/`        | Small helpers: verdicts, player statuses, `Hidden`, copies                                                                                                  |
 
 `src/index.ts` is the only entry. Tests in `test/` use the same folders.
 
@@ -105,7 +105,7 @@ The door is a game session (D86):
 3. `viewFor(session, playerId, now)` gives what that player may know: their view of the match, who must act and until when, and whether the game is over.
 4. `sendMove(session, playerId, move, now)` sends a move: `{ kind, move }` on a main turn, or one of `view.player.allowedMoves` in a sub turn. It gives the new view, or `Invalid` with a reason; nothing has changed then, so ask again.
 
-The bots act inside the engine, at once, so whenever the game is not over a player of the client must act. This one runs as it is. Your input replaces `chooseMove`:
+The bots act inside the engine, at once, so whenever the game is not over or paused a player of the client must act. This one runs as it is. Your input replaces `chooseMove`:
 
 ```js
 import {
@@ -149,6 +149,8 @@ The client may also need these:
 
 - `tick(session, now)` applies a time limit that has ended when no player asks for anything, so a client can use its own timer. It returns `true` when the session changed: ask for the views again.
 - `pause(session, now)` stops the time, and `resume(session, now)` goes on from what was left. Meanwhile the views say `isPaused` and `remainingTime`, and every move is refused. Who may pause, and for how long, is up to the client.
+- `markAway(session, playerId, now)` says that a player does not play now, for any reason: the engine knows nothing about connections. Their main turns pass at once, and the engine responds for them. `markPresent` brings them back. When every player is away the game pauses by itself, and `markPresent` does not resume it: call `resume`.
+- `replaceWithBot(session, playerId, now)` lets a bot play for a player, and `reclaimSeat` gives them their seat back. Every view has `seatStates`, one for each position: `"Present"`, `"Away"` or `"Bot"`.
 - `exportSession(session, now)` gives a snapshot: the whole session as plain data, which `JSON.stringify` can write down. `restoreSession(snapshot, registry)` gives a new session from it, or `Invalid` with a reason. An unfinished game comes back paused, so call `resume` when everybody is ready.
 - The registry says what each name in a snapshot means. `engineRegistry()` is enough for the actions of the engine; add your own main actions to a copy of it. Never change the name of an action, or the games already saved cannot come back.
 

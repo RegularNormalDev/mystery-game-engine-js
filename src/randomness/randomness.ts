@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable5/interaction2/randomness
+// Spec: prototype/deliverable5/interaction3/randomness
 import { hasDuplicate } from "../item/item-collection.ts";
 import { entryAt } from "../shared/entry-at.ts";
 import { VALID, invalid } from "../shared/verdict.ts";

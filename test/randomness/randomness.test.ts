@@ -1,4 +1,4 @@
-// Cases T, H, N, I and P: prototype/deliverable5/interaction2/randomness
+// Cases T, H, N, I and P: prototype/deliverable5/interaction3/randomness
 // Case H1 is in sha256.test.ts.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";

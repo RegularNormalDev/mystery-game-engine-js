@@ -1,7 +1,7 @@
-// Spec: prototype/deliverable5/interaction2/game/game-session
+// Spec: prototype/deliverable5/interaction3/game/game-session
 // Plays one game for a client (D86): starts it from the settings, keeps its
-// state, applies the moves and the time limits, lets the bots play (D99),
-// pauses it, saves it and brings it back, and gives each player only their own
+// state, applies the moves and the time limits, plays for the bots and for the
+// players who are away (D152), pauses it, saves it and brings it back, and gives each player only their own
 // view. It is the imperative shell around the pure rules, and the only part of
 // the Engine that keeps state. It names no action and no turn type: both come
 // from the settings, so a new one needs no change here.
@@ -11,6 +11,15 @@ import { InvalidMove } from "../action/action.ts";
 import { botMove } from "../bot/bot.ts";
 import { setSizesOf, validateGameSettings } from "./game-settings.ts";
 import {
+  SeatState,
+  drawSeats,
+  seatAt,
+  seatOfPlayer,
+  seatStateReason,
+  seatsWithState,
+  visibleSeatStates,
+} from "./seats.ts";
+import {
   matchWithKinds,
   settingsWithKinds,
   snapshotOf,
@@ -18,33 +27,30 @@ import {
 } from "./snapshot.ts";
 import { distributeItems } from "../item/item-distribution.ts";
 import {
-  drawPositions,
   isMatchOver,
   matchSeenBy,
+  playerAt,
   startMatch,
 } from "../match/match.ts";
 import { firstRandomState, validateSeed } from "../randomness/randomness.ts";
 import { copyOf } from "../shared/copy.ts";
-import { entryAt } from "../shared/entry-at.ts";
 import { Hidden } from "../shared/hidden.ts";
+import { PlayerStatus } from "../shared/player-status.ts";
 import { VALID, invalid, isInvalid } from "../shared/verdict.ts";
 import {
   currentTimeLimit,
+  playForAway,
   positionsToAct,
   runOutOfTime,
   submitMove,
 } from "../turn/turn.ts";
 import type { Partition } from "../item/item-collection.ts";
 import type { MatchState, PlayerView } from "../match/match.ts";
-import type { RandomChoice, RandomState } from "../randomness/randomness.ts";
+import type { RandomState } from "../randomness/randomness.ts";
 import type { Check, Invalid } from "../shared/verdict.ts";
 import type { GameSettings, Registry } from "./game-settings.ts";
+import type { Seat, SeatStateName, SeatView } from "./seats.ts";
 import type { Snapshot } from "./snapshot.ts";
-
-export type Seat = {
-  readonly playerId: string;
-  readonly position: number;
-};
 
 export type GameSession = {
   /** Its own copy. */
@@ -55,8 +61,8 @@ export type GameSession = {
    * too: the session has no other field for it (D115, D126).
    */
   match: MatchState;
-  /** One for each player of the client. The position of a bot has none. */
-  readonly seats: readonly Seat[];
+  /** One for each position. A seat call replaces them. */
+  seats: readonly Seat[];
   /** The match does not say it: no rule has to know about a pause. */
   isPaused: boolean;
   /**
@@ -85,6 +91,8 @@ export type SessionView = {
   /** Only while the game is paused, and only with a time limit. Null otherwise. */
   readonly remainingTime: number | null;
   readonly isGameOver: boolean;
+  /** Who plays each position now, in order: so also which ones are bots. */
+  readonly seatStates: readonly SeatView[];
   /** Every set, when the game is over and the settings show them. */
   readonly partition: Partition | typeof Hidden;
 };
@@ -118,7 +126,7 @@ export function startGameSession(
     return seedVerdict;
   }
   const session = newSession(copyOf(settings), now, firstRandomState(seed));
-  playForBots(session, now);
+  playAutomatically(session, now);
   return session;
 }
 
@@ -175,7 +183,7 @@ export function sendMove(
     return nextMatch;
   }
   replaceMatch(session, nextMatch, now);
-  playForBots(session, now);
+  playAutomatically(session, now);
   return sessionSeenBy(session, position);
 }
 
@@ -230,8 +238,7 @@ export function pause(session: GameSession, now: number): Check {
   if (session.isPaused) {
     return invalid("this game is already paused");
   }
-  session.remainingTime = remainingTimeAt(session, now);
-  session.isPaused = true;
+  stopTime(session, now);
   return VALID;
 }
 
@@ -242,7 +249,8 @@ export function pause(session: GameSession, now: number): Check {
  * @example
  * resume(session, now).status; // "Valid"
  *
- * @returns Invalid with a reason when the game is over or not paused.
+ * @returns Invalid with a reason when the game is over or not paused, or when
+ *   every player is away: it would pause again at once.
  */
 export function resume(session: GameSession, now: number): Check {
   if (isGameOver(session)) {
@@ -251,10 +259,144 @@ export function resume(session: GameSession, now: number): Check {
   if (!session.isPaused) {
     return invalid("this game is not paused");
   }
+  if (isEveryoneAway(session)) {
+    return invalid("every player is away");
+  }
   session.isPaused = false;
   session.actingSince = now;
-  playForBots(session, now);
+  playAutomatically(session, now);
   return VALID;
+}
+
+/**
+ * This player does not play now, for any reason. Their main turns are lost at
+ * once, and the Engine responds for them (D143). When everyone is away, the
+ * game pauses (D145). A move or a view does not bring them back.
+ *
+ * @example
+ * markAway(session, "a", now).status; // "Valid"
+ *
+ * @returns Invalid with a reason when their seat is not Present.
+ */
+export function markAway(
+  session: GameSession,
+  playerId: string,
+  now: number,
+): Check {
+  return changeSeat(session, playerId, seatChanges.markAway, now);
+}
+
+/**
+ * This player is back. It does not resume a paused game (D147), and a lost
+ * turn does not come back.
+ *
+ * @example
+ * markPresent(session, "a", now).status; // "Valid"
+ *
+ * @returns Invalid with a reason when their seat is not Away.
+ */
+export function markPresent(
+  session: GameSession,
+  playerId: string,
+  now: number,
+): Check {
+  return changeSeat(session, playerId, seatChanges.markPresent, now);
+}
+
+/**
+ * A bot plays for this player, with real main turns, until they take their
+ * seat back (D144). It can win or be eliminated, and so do they.
+ *
+ * @example
+ * replaceWithBot(session, "a", now).status; // "Valid"
+ *
+ * @returns Invalid with a reason when a bot already plays their seat.
+ */
+export function replaceWithBot(
+  session: GameSession,
+  playerId: string,
+  now: number,
+): Check {
+  return changeSeat(session, playerId, seatChanges.replaceWithBot, now);
+}
+
+/**
+ * This player takes their seat back from a bot, and is present. What the bot
+ * did stays.
+ *
+ * @example
+ * reclaimSeat(session, "a", now).status; // "Valid"
+ *
+ * @returns Invalid with a reason when no bot plays their seat.
+ */
+export function reclaimSeat(
+  session: GameSession,
+  playerId: string,
+  now: number,
+): Check {
+  return changeSeat(session, playerId, seatChanges.reclaimSeat, now);
+}
+
+/** From which states a seat call is accepted, and the state after it. */
+type SeatChange = {
+  readonly from: readonly SeatStateName[];
+  readonly to: SeatStateName;
+};
+
+const { Present, Away, Bot } = SeatState;
+const seatChanges = {
+  markAway: { from: [Present], to: Away },
+  markPresent: { from: [Away], to: Present },
+  replaceWithBot: { from: [Present, Away], to: Bot },
+  reclaimSeat: { from: [Bot], to: Present },
+} as const satisfies Readonly<Record<string, SeatChange>>;
+
+/**
+ * Like a move, it first applies a time limit that has ended. During a pause
+ * only the state changes: what must be played for the seat waits until resume
+ * (D149).
+ */
+function changeSeat(
+  session: GameSession,
+  playerId: string,
+  { from, to }: SeatChange,
+  now: number,
+): Check {
+  const seat = seatOfPlayer(session.seats, playerId);
+  if (seat === undefined) {
+    return invalid("this player is not in the game");
+  }
+  applyTime(session, now);
+  const verdict = validateSeatChange(session, seat, from);
+  if (isInvalid(verdict)) {
+    return verdict;
+  }
+  session.seats = seatsWithState(session.seats, seat.position, to);
+  playAutomatically(session, now);
+  return VALID;
+}
+
+function validateSeatChange(
+  session: GameSession,
+  seat: Seat,
+  from: readonly SeatStateName[],
+): Check {
+  if (isGameOver(session)) {
+    return invalid("this game is over");
+  }
+  // Their seat does not change the game any more.
+  if (isEliminated(session.match, seat.position)) {
+    return invalid("this player is eliminated");
+  }
+  return from.includes(seat.state)
+    ? VALID
+    : invalid(seatStateReason(seat.state));
+}
+
+/** The game is paused from here. A time limit that ended was applied before. */
+function stopTime(session: GameSession, now: number): void {
+  session.remainingTime = remainingTimeAt(session, now);
+  session.isPaused = true;
 }
 
 /**
@@ -323,13 +465,12 @@ export function positionOfPlayer(
   session: GameSession,
   playerId: string,
 ): number | null {
-  const seat = session.seats.find((each) => each.playerId === playerId);
-  return seat === undefined ? null : seat.position;
+  return seatOfPlayer(session.seats, playerId)?.position ?? null;
 }
 
 /**
- * The only place where the match is replaced. Only pause and resume change
- * the session too.
+ * The only place where the match is replaced. Only stopTime, resume and
+ * changeSeat change the session too.
  *
  * @param match One that a rule returned.
  * @param now The time of whoever must act next starts.
@@ -391,61 +532,80 @@ function applyTime(session: GameSession, now: number): boolean {
   const { settings, match, partition } = session;
   const nextMatch = runOutOfTime(settings.turnType, match, partition);
   replaceMatch(session, nextMatch, now);
-  playForBots(session, now);
+  playAutomatically(session, now);
   return true;
 }
 
 /**
- * The bots act at once, until a player of the client must act or the game is
- * over. If all the players of the client are eliminated, the bots finish the
- * match here. It ends: without a limit of main turns, a bot gives an ending
- * action sooner or later. A random move that the action does not accept is a
- * mistake in that action, and is not caught. The next random state goes in
- * the match before the move is submitted.
+ * Everything that nobody sends (D152): the turns of the players who are away,
+ * and the moves of the bots, until a present player must act, the game pauses
+ * or it is over. If no player of the client is left, the bots finish the match
+ * here. It ends: without a limit of main turns, a bot gives an ending action
+ * sooner or later.
  */
-function playForBots(session: GameSession, now: number): void {
-  let position = botPositionToAct(session);
-  while (position !== undefined) {
-    const { settings, match, partition } = session;
-    const move = botMove(match, partition);
-    const afterChoice = { ...match, randomState: move.randomState };
-    const nextMatch = submitMove(
-      settings.turnType,
-      afterChoice,
-      partition,
-      position,
-      move.chosen,
-    );
-    replaceMatch(session, nextMatch, now);
-    position = botPositionToAct(session);
+function playAutomatically(session: GameSession, now: number): void {
+  while (!isGameOver(session) && !session.isPaused) {
+    // Before anything is played, so the last one to go away does not lose
+    // their turn (D146).
+    if (isEveryoneAway(session)) {
+      stopTime(session, now);
+      return;
+    }
+    const seat = seatToPlayFor(session);
+    if (seat === undefined) {
+      return;
+    }
+    replaceMatch(session, matchAfterSeat(session, seat), now);
   }
 }
 
-/** @returns The first position a bot must act for. */
-function botPositionToAct(session: GameSession): number | undefined {
-  const seated = session.seats.map((seat) => seat.position);
-  return positionsToActIn(session).find(
-    (position) => !seated.includes(position),
-  );
+/**
+ * Every player of the client who is still in the match. False when none is
+ * left, so that the bots can finish (D145).
+ */
+function isEveryoneAway({ seats, match }: GameSession): boolean {
+  const states = seats
+    .filter(({ state }) => state !== Bot)
+    .filter(({ position }) => !isEliminated(match, position))
+    .map(({ state }) => state);
+  return states.length > 0 && states.every((state) => state === Away);
+}
+
+function isEliminated(match: MatchState, position: number): boolean {
+  return playerAt(match, position).status === PlayerStatus.Eliminated;
+}
+
+/** @returns The first one that must act and whose player does not play it. */
+function seatToPlayFor(session: GameSession): Seat | undefined {
+  return positionsToActIn(session)
+    .map((position) => seatAt(session.seats, position))
+    .find((seat) => seat?.state !== Present);
+}
+
+/** @param seat Of a player who is away, or of a bot. */
+function matchAfterSeat(session: GameSession, seat: Seat): MatchState {
+  const { settings, match, partition } = session;
+  return seat.state === Away
+    ? playForAway(settings.turnType, match, partition)
+    : playForBot(session, seat.position);
 }
 
 /**
- * The chosen positions, or random ones for everybody: the positions left
- * over are for the bots. Chosen positions use up no random number.
+ * The next match, after the move of the bot. A random move that the action does
+ * not accept is a mistake in that action, and is not caught. The next random
+ * state goes in the match before the move is submitted.
  */
-function drawSeats(
-  settings: GameSettings,
-  randomState: RandomState,
-): RandomChoice<readonly Seat[]> {
-  const chosen = settings.chosenPositions;
-  const positions = chosen
-    ? { chosen, randomState }
-    : drawPositions(setSizesOf(settings).playerCount, randomState);
-  const seats = settings.playerIds.map((playerId, index) => ({
-    playerId,
-    position: entryAt(positions.chosen, index),
-  }));
-  return { chosen: seats, randomState: positions.randomState };
+function playForBot(session: GameSession, position: number): MatchState {
+  const { settings, match, partition } = session;
+  const move = botMove(match, partition);
+  const afterChoice = { ...match, randomState: move.randomState };
+  return submitMove(
+    settings.turnType,
+    afterChoice,
+    partition,
+    position,
+    move.chosen,
+  );
 }
 
 /**
@@ -535,6 +695,7 @@ function sessionSeenBy(session: GameSession, position: number): SessionView {
     isPaused: session.isPaused,
     remainingTime: session.isPaused ? session.remainingTime : null,
     isGameOver: isOver,
+    seatStates: visibleSeatStates(session.seats),
     partition: showsSets ? copyOf(session.partition) : Hidden,
   };
 }

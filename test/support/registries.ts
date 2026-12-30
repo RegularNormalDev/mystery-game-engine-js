@@ -1,5 +1,5 @@
 // Registries for the cases of a game that comes back
-// (prototype/deliverable5/interaction2/game/game-settings).
+// (prototype/deliverable5/interaction3/game/game-settings).
 import { engineRegistry } from "../../src/game/game-settings.ts";
 import type { MainActionKind } from "../../src/action/action.ts";
 import type { Registry } from "../../src/game/game-settings.ts";

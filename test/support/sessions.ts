@@ -1,5 +1,5 @@
 // Shared steps of the game-session cases
-// (prototype/deliverable5/interaction2/game/game-session).
+// (prototype/deliverable5/interaction3/game/game-session).
 import assert from "node:assert/strict";
 
 import { copyOf } from "../../src/shared/copy.ts";

@@ -2,32 +2,32 @@
   "modules": [
     {
       "name": "action",
-      "spec": "prototype/deliverable5/interaction2/action/action-pseudocode.md",
+      "spec": "prototype/deliverable5/interaction3/action/action-pseudocode.md",
       "engineTests": ["test/action/action.test.ts"]
     },
     {
       "name": "guess",
-      "spec": "prototype/deliverable5/interaction2/action/guess-pseudocode.md",
+      "spec": "prototype/deliverable5/interaction3/action/guess-pseudocode.md",
       "engineTests": ["test/action/guess.test.ts"]
     },
     {
       "name": "item-collection",
-      "spec": "prototype/deliverable5/interaction2/item/item-collection-pseudocode.md",
+      "spec": "prototype/deliverable5/interaction3/item/item-collection-pseudocode.md",
       "engineTests": ["test/item/item-collection.test.ts"]
     },
     {
       "name": "final-answer",
-      "spec": "prototype/deliverable5/interaction2/action/final-answer-pseudocode.md",
+      "spec": "prototype/deliverable5/interaction3/action/final-answer-pseudocode.md",
       "engineTests": ["test/action/final-answer.test.ts"]
     },
     {
       "name": "guessing-response",
-      "spec": "prototype/deliverable5/interaction2/action/guessing-response-pseudocode.md",
+      "spec": "prototype/deliverable5/interaction3/action/guessing-response-pseudocode.md",
       "engineTests": ["test/action/guessing-response.test.ts"]
     },
     {
       "name": "randomness",
-      "spec": "prototype/deliverable5/interaction2/randomness/randomness-pseudocode.md",
+      "spec": "prototype/deliverable5/interaction3/randomness/randomness-pseudocode.md",
       "engineTests": [
         "test/randomness/randomness.test.ts",
         "test/randomness/sha256.test.ts"
@@ -35,63 +35,64 @@
     },
     {
       "name": "match",
-      "spec": "prototype/deliverable5/interaction2/match/match-pseudocode.md",
+      "spec": "prototype/deliverable5/interaction3/match/match-pseudocode.md",
       "engineTests": ["test/match/match.test.ts"]
     },
     {
       "name": "turn",
-      "spec": "prototype/deliverable5/interaction2/turn/turn-pseudocode.md",
+      "spec": "prototype/deliverable5/interaction3/turn/turn-pseudocode.md",
       "engineTests": ["test/turn/turn.test.ts"]
     },
     {
       "name": "main-turn",
-      "spec": "prototype/deliverable5/interaction2/turn/main-turn-pseudocode.md",
+      "spec": "prototype/deliverable5/interaction3/turn/main-turn-pseudocode.md",
       "engineTests": ["test/turn/main-turn.test.ts"]
     },
     {
       "name": "sequential-main-turn",
-      "spec": "prototype/deliverable5/interaction2/turn/sequential-main-turn-pseudocode.md",
+      "spec": "prototype/deliverable5/interaction3/turn/sequential-main-turn-pseudocode.md",
       "engineTests": ["test/turn/sequential-main-turn.test.ts"]
     },
     {
       "name": "sub-turn",
-      "spec": "prototype/deliverable5/interaction2/turn/sub-turn-pseudocode.md",
+      "spec": "prototype/deliverable5/interaction3/turn/sub-turn-pseudocode.md",
       "engineTests": ["test/turn/sub-turn.test.ts"]
     },
     {
       "name": "game-settings",
-      "spec": "prototype/deliverable5/interaction2/game/game-settings-pseudocode.md",
+      "spec": "prototype/deliverable5/interaction3/game/game-settings-pseudocode.md",
       "engineTests": ["test/game/game-settings.test.ts"]
     },
     {
       "name": "game-session",
-      "spec": "prototype/deliverable5/interaction2/game/game-session-pseudocode.md",
+      "spec": "prototype/deliverable5/interaction3/game/game-session-pseudocode.md",
       "engineTests": [
         "test/game/game-session.test.ts",
         "test/game/game-session-bots.test.ts",
         "test/game/game-session-copies.test.ts",
         "test/game/game-session-pause.test.ts",
-        "test/game/game-session-saving.test.ts"
+        "test/game/game-session-saving.test.ts",
+        "test/game/game-session-seats.test.ts"
       ]
     },
     {
       "name": "snapshot",
-      "spec": "prototype/deliverable5/interaction2/game/snapshot-pseudocode.md",
+      "spec": "prototype/deliverable5/interaction3/game/snapshot-pseudocode.md",
       "engineTests": ["test/game/snapshot.test.ts"]
     },
     {
       "name": "item-distribution",
-      "spec": "prototype/deliverable5/interaction2/item/item-distribution-pseudocode.md",
+      "spec": "prototype/deliverable5/interaction3/item/item-distribution-pseudocode.md",
       "engineTests": ["test/item/item-distribution.test.ts"]
     },
     {
       "name": "bot",
-      "spec": "prototype/deliverable5/interaction2/bot/bot-pseudocode.md",
+      "spec": "prototype/deliverable5/interaction3/bot/bot-pseudocode.md",
       "engineTests": ["test/bot/bot.test.ts"]
     },
     {
       "name": "scale-run",
-      "spec": "prototype/deliverable5/interaction2/scale-run/scale-run-pseudocode.md",
+      "spec": "prototype/deliverable5/interaction3/scale-run/scale-run-pseudocode.md",
       "engineTests": ["test/scale-run/scale-run.test.ts"]
     }
   ],
@@ -101,7 +102,7 @@
       "folders": ["src"],
       "extensions": [".ts", ".json"]
     },
-    "prototype": "prototype/deliverable5/interaction2"
+    "prototype": "prototype/deliverable5/interaction3"
   },
   "drift": {
     "index": "src/index.ts",

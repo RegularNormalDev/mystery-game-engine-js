@@ -1,19 +1,28 @@
-// Cases E, I13 and I15 to I17: prototype/deliverable5/interaction2/game/game-session
+// Cases E, I13 and I15 to I17: prototype/deliverable5/interaction3/game/game-session
 // Saving a game and bringing it back.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
   exportSession,
+  markAway,
+  markPresent,
   pause,
+  reclaimSeat,
+  replaceWithBot,
   restoreSession,
   resume,
 } from "../../src/game/game-session.ts";
-import { engineRegistry } from "../../src/game/game-settings.ts";
+import { completeGame, engineRegistry } from "../../src/game/game-settings.ts";
+import { createTimeLimits } from "../../src/turn/turn.ts";
 import { copyOf } from "../../src/shared/copy.ts";
 import { Hidden } from "../../src/shared/hidden.ts";
 import { neverInvalid } from "../../src/shared/verdict.ts";
-import { GAMES, playWithCopy } from "../support/copied-games.ts";
+import {
+  GAMES,
+  nextCallWithSeats,
+  playWithCopy,
+} from "../support/copied-games.ts";
 import { Guess1 } from "../support/games.ts";
 import { Ask } from "../support/made-up-actions.ts";
 import { guessOutcomeOf } from "../support/outcomes.ts";
@@ -44,6 +53,31 @@ const comesBack = (
 /** The snapshot, written down as text and read again. */
 const writtenDown = (snapshot: Snapshot): Snapshot =>
   JSON.parse(JSON.stringify(snapshot));
+
+/**
+ * A session like this one, from its snapshot. It goes on at once, unless the
+ * given one is paused too. E10: saved again, it gives the same snapshot.
+ */
+function savedAndRestored(given: GameSession, now: number): GameSession {
+  const snapshot = writtenDown(exportSession(given, now));
+  const session = comesBack(snapshot);
+  assert.deepEqual(exportSession(session, now), snapshot);
+  if (session.isPaused && !given.isPaused) {
+    neverInvalid(resume(session, now));
+  }
+  return session;
+}
+
+/** The answers and the matches at the end are the same, in every game. */
+function assertGoOnLikeOriginals(
+  playGame: (seed: number) => ReturnType<typeof playWithCopy>,
+): void {
+  for (let seed = 1; seed <= GAMES; seed += 1) {
+    const { original, copy, answers } = playGame(seed);
+    assert.deepEqual(answers.copy, answers.originalAfterCopy, `${seed}`);
+    assert.deepEqual(copy.match, original.match, `${seed}`);
+  }
+}
 
 /** M3: `a` won. */
 function wonGame(): GameSession {
@@ -140,20 +174,50 @@ describe("saving a game and bringing it back", () => {
   });
 
   test("E9 and E10 a game that comes back goes on exactly like the original", () => {
-    for (let seed = 1; seed <= GAMES; seed += 1) {
-      const { original, copy, answers } = playWithCopy(seed, (given, now) => {
-        const snapshot = writtenDown(exportSession(given, now));
-        const session = comesBack(snapshot);
-        // E10
-        assert.deepEqual(exportSession(session, now), snapshot, `${seed}`);
-        if (session.isPaused) {
-          neverInvalid(resume(session, now));
-        }
-        return session;
-      });
-      assert.deepEqual(answers.copy, answers.originalAfterCopy, `${seed}`);
-      assert.deepEqual(copy.match, original.match, `${seed}`);
+    assertGoOnLikeOriginals((seed) => playWithCopy(seed, savedAndRestored));
+  });
+
+  test("E12 the seats come back with their states, and their players", () => {
+    const first = start(timed);
+    neverInvalid(markAway(first, "b", START));
+    neverInvalid(replaceWithBot(first, "c", START));
+    const session = comesBack(writtenDown(exportSession(first, 110)));
+    const { seatStates } = viewOf(session, "a", 110);
+    assert.deepEqual(
+      seatStates.map(({ state }) => state),
+      ["Present", "Away", "Bot"],
+    );
+    assert.deepEqual(reclaimSeat(session, "c", 200), { status: "Valid" });
+    assert.deepEqual(resume(session, 500), { status: "Valid" });
+    const view = viewOf(session, "c", 500);
+    assert.equal(view.seatStates[2]?.state, "Present");
+    assert.deepEqual([view.positionsToAct, view.timeEndsAt], [[1], 520]);
+  });
+
+  test("E13 a game that waits for everyone comes back waiting", () => {
+    const first = start(timed);
+    for (const id of ["b", "c", "a"]) {
+      neverInvalid(markAway(first, id, 110));
     }
+    const session = comesBack(exportSession(first, 110));
+    assert.equal(viewOf(session, "a", 110).isPaused, true);
+    assert.equal(invalidReason(resume(session, 200)), "every player is away");
+    neverInvalid(markPresent(session, "a", 200));
+    assert.deepEqual(resume(session, 200), { status: "Valid" });
+  });
+
+  test("E14 the same as E9 with seat calls, pauses and resumes", () => {
+    const settings = {
+      ...completeGame(["a", "b", "c"]),
+      botCount: 1,
+      timeLimits: createTimeLimits(30, 10),
+    };
+    assertGoOnLikeOriginals((seed) =>
+      playWithCopy(seed, savedAndRestored, {
+        settings,
+        nextCall: nextCallWithSeats(seed),
+      }),
+    );
   });
 
   test("E11 two sessions from one snapshot share nothing", () => {
@@ -201,9 +265,8 @@ describe("saving a game and bringing it back", () => {
 
     test("I17 a snapshot that cannot be used", () => {
       const snapshot = exportSession(start(timed), 110);
-      const { version } = snapshot;
       assert.equal(
-        refusal({ ...snapshot, version: version + 1 }),
+        refusal({ ...snapshot, version: 1 }),
         "this snapshot has another version",
       );
       const asked = start(withAsk);

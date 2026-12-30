@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable5/interaction2/turn/main-turn
+// Spec: prototype/deliverable5/interaction3/turn/main-turn
 // Plays one main action of any kind: checks its move, waits for its sub turn
 // if it has one, and applies its outcome to the match. It knows no action by
 // name: each kind says how its move is checked, what it leads to and what it
@@ -9,7 +9,6 @@ import {
   startMainAction,
 } from "../action/action.ts";
 import {
-  OutOfTime,
   RemainingPlayersOutcome,
   availableMainActions,
   currentPlayer,
@@ -34,7 +33,7 @@ import type {
   PlayerMove,
 } from "../action/action.ts";
 import type { Partition } from "../item/item-collection.ts";
-import type { MatchState } from "../match/match.ts";
+import type { LostTurnOutcome, MatchState } from "../match/match.ts";
 import type { Status } from "../shared/player-status.ts";
 import type { SubTurn } from "./sub-turn.ts";
 
@@ -94,20 +93,24 @@ export function playMainAction(
 }
 
 /**
- * The time of the current player ran out: they lose that turn, and nothing
- * else happens to them (D72). They did nothing, so no action starts.
+ * The current player does not play: they lose that turn, and nothing else
+ * happens to them (D72). They did nothing, so no action starts. The outcome
+ * says why.
  *
  * @example
- * loseMainTurn(match).playedTurns.at(-1).outcome; // "OutOfTime"
+ * loseMainTurn(match, OutOfTime).playedTurns.at(-1).outcome; // "OutOfTime"
  *
  * @param match Not changed.
  * @returns A new match.
  * @throws {Error} When the match is over or waits for a sub turn: then the
- *   time that runs is the one of its current actor.
+ *   current actor must act.
  */
-export function loseMainTurn(match: MatchState): MatchState {
+export function loseMainTurn(
+  match: MatchState,
+  outcome: LostTurnOutcome,
+): MatchState {
   assertMainTurnCanBePlayed(match);
-  return matchWithPlayedTurn(match, null, null, OutOfTime);
+  return matchWithPlayedTurn(match, null, null, outcome);
 }
 
 /**

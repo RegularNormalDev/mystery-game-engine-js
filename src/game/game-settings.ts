@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable5/interaction2/game/game-settings
+// Spec: prototype/deliverable5/interaction3/game/game-settings
 // What a client chooses before a game starts, like Lego blocks (D87): the
 // complete game, ready to play, and which settings are refused. This is the only file
 // of the Engine that names its main actions and its turn type, so a new one is

@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable5/interaction2/game/snapshot
+// Spec: prototype/deliverable5/interaction3/game/snapshot
 // A whole session as plain data, with names instead of functions, so a client
 // can write it down and bring the game back (D136). It is pure: it turns a
 // session into data and back, and checks it. game-session keeps the state
@@ -18,14 +18,16 @@ import type { MatchState, PlayedTurn } from "../match/match.ts";
 import type { Check } from "../shared/verdict.ts";
 import type { SubTurn } from "../turn/sub-turn.ts";
 import type { TurnType } from "../turn/turn.ts";
-import type { GameSession, Seat } from "./game-session.ts";
+import type { GameSession } from "./game-session.ts";
 import type { GameSettings, Registry } from "./game-settings.ts";
+import type { Seat } from "./seats.ts";
 
 /**
  * It goes up when the form of a snapshot changes, or the meaning of something
- * in it, also the generator (D136).
+ * in it, also the generator (D136). In version 1 the seats had no state, and
+ * the bots had no seat.
  */
-const SnapshotVersion = 1;
+const SnapshotVersion = 2;
 
 /** An action, with the name of its kind. */
 type NamedAction = { readonly kind: string; readonly actorPosition: number };

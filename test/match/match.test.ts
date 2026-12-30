@@ -1,4 +1,4 @@
-// Cases O, F, W, V, U and P: prototype/deliverable5/interaction2/match
+// Cases O, F, W, V, U and P: prototype/deliverable5/interaction3/match
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -12,6 +12,7 @@ import { GuessingResponseAction } from "../../src/action/guessing-response.ts";
 import { startMainAction } from "../../src/action/action.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
 import {
+  Away,
   OutOfTime,
   RemainingPlayersOutcome,
   availableMainActions,
@@ -43,7 +44,7 @@ import {
   unchangedBy,
 } from "../support/matches.ts";
 import { show, skip } from "../support/player-sets.ts";
-import { runOutOfTime } from "../../src/turn/turn.ts";
+import { playForAway, runOutOfTime } from "../../src/turn/turn.ts";
 import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.ts";
 import { playMainAction, playSubTurnMove } from "../../src/turn/main-turn.ts";
 import { Ask } from "../support/made-up-actions.ts";
@@ -247,6 +248,14 @@ describe("who knows what", () => {
       ),
       [Hidden, 7, 7],
     );
+  });
+
+  test("V20 everyone sees that a player was away", () => {
+    for (const view of views(playForAway(SequentialMainTurn, newMatch(), P))) {
+      assert.deepEqual(view.playedTurns, [
+        { position: 1, action: null, move: null, outcome: Away },
+      ]);
+    }
   });
 
   test("V9 the kind of a made-up action decides what each player sees", () => {

@@ -1,10 +1,16 @@
-// Cases S, R, V and I: prototype/deliverable5/interaction2/game/snapshot
+// Cases S, R, V and I: prototype/deliverable5/interaction3/game/snapshot
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { FinalAnswerAction } from "../../src/action/final-answer.ts";
 import { GuessAction } from "../../src/action/guess.ts";
-import { exportSession } from "../../src/game/game-session.ts";
+import {
+  exportSession,
+  markAway,
+  pause,
+  replaceWithBot,
+} from "../../src/game/game-session.ts";
+import { neverInvalid } from "../../src/shared/verdict.ts";
 import {
   completeGame,
   engineRegistry,
@@ -26,6 +32,7 @@ import { shortSeed } from "../support/random-states.ts";
 import { changeable } from "../support/changeable.ts";
 import { registryWith } from "../support/registries.ts";
 import {
+  START,
   answer,
   ask,
   guess,
@@ -67,14 +74,30 @@ function askedGame(): GameSession {
   return session;
 }
 
+/** S8: `a` is away, a bot replaced `b`, and another bot plays from the start. */
+function awayAndBotGame(): GameSession {
+  const session = start({ ...completeGame(["a", "b"]), botCount: 1 });
+  pause(session, START);
+  neverInvalid(markAway(session, "a", START));
+  neverInvalid(replaceWithBot(session, "b", START));
+  return session;
+}
+
+/** S9: position 1 was away, so their turn passed. */
+function passedTurnGame(): GameSession {
+  const session = start();
+  neverInvalid(markAway(session, "a", START));
+  return session;
+}
+
 const saved = (session: GameSession): Snapshot => snapshotOf(session, null);
 
 describe("from a session to a snapshot", () => {
   const actionNames = ["GuessAction", "FinalAnswerAction"];
 
   test("S1 a new session", () => {
-    const { version, settings, match, remainingTime } = saved(start());
-    assert.equal(version, 1);
+    const { version, settings, match, seats, remainingTime } = saved(start());
+    assert.equal(version, 2);
     assert.deepEqual(settings.mainActions, actionNames);
     assert.deepEqual(match.mainActions, actionNames);
     assert.equal(settings.turnType, "SequentialMainTurn");
@@ -82,6 +105,10 @@ describe("from a session to a snapshot", () => {
     assert.equal(match.subTurn, null);
     assert.deepEqual(match.playedTurns, []);
     assert.equal(remainingTime, null);
+    assert.deepEqual(
+      seats.map(({ state }) => state),
+      ["Present", "Present", "Present"],
+    );
   });
 
   test("S2 an open sub turn", () => {
@@ -143,6 +170,20 @@ describe("from a session to a snapshot", () => {
     assert.equal(snapshotOf(start(), 20).remainingTime, 20);
   });
 
+  test("S8 the seats have their states, and keep the ID of their player", () => {
+    assert.deepEqual(saved(awayAndBotGame()).seats, [
+      { playerId: "a", position: 1, state: "Away" },
+      { playerId: "b", position: 2, state: "Bot" },
+      { playerId: null, position: 3, state: "Bot" },
+    ]);
+  });
+
+  test("S9 a turn that passed because its player was away", () => {
+    const [turn] = saved(passedTurnGame()).match.playedTurns;
+    assert.equal(turn?.outcome, "Away");
+    assert.equal(turn.action, null);
+  });
+
   test("the example of the prototype, the whole snapshot", () => {
     const session = start(
       {
@@ -155,7 +196,7 @@ describe("from a session to a snapshot", () => {
     );
     play(session, ["b", guess([1]), 110]);
     assert.deepEqual(exportSession(session, 114), {
-      version: 1,
+      version: 2,
       settings: {
         playerIds: ["a", "b"],
         botCount: 0,
@@ -195,8 +236,8 @@ describe("from a session to a snapshot", () => {
         randomState: { seed: shortSeed(5), counter: 4 },
       },
       seats: [
-        { playerId: "a", position: 2 },
-        { playerId: "b", position: 1 },
+        { playerId: "a", position: 2, state: "Present" },
+        { playerId: "b", position: 1, state: "Present" },
       ],
       remainingTime: 6,
     });
@@ -234,12 +275,14 @@ describe("from a snapshot to the real actions", () => {
 describe("valid snapshots", () => {
   const Valid = { status: "Valid" };
 
-  test("V1 the snapshots of S1 to S4", () => {
+  test("V1 the snapshots of S1 to S4, S8 and S9", () => {
     const sessions = [
       start(),
       guessedGame(),
       threeTurnGame(),
       start(threePlayers, shortSeed(5)),
+      awayAndBotGame(),
+      passedTurnGame(),
     ];
     for (const session of sessions) {
       assert.deepEqual(validateSnapshot(saved(session), registry), Valid);
@@ -264,7 +307,7 @@ describe("invalid input", () => {
     );
 
   test("I1 another version", () => {
-    for (const version of [0, 2, null]) {
+    for (const version of [1, 3, null]) {
       assert.equal(
         // @ts-expect-error -- a snapshot comes from outside, so the version can be missing
         reasonOf({ ...fresh, version }),

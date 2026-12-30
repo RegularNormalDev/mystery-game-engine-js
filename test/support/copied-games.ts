@@ -1,11 +1,16 @@
 // Whole games played beside a copy of the session, for the cases C and E9
-// (prototype/deliverable5/interaction2/game/game-session).
+// (prototype/deliverable5/interaction3/game/game-session).
 import assert from "node:assert/strict";
 
-import type { Invalid } from "../../src/shared/verdict.ts";
 import {
   isGameOver,
+  markAway,
+  markPresent,
+  pause,
   positionOfPlayer,
+  reclaimSeat,
+  replaceWithBot,
+  resume,
   sendMove,
   viewFor,
 } from "../../src/game/game-session.ts";
@@ -13,7 +18,10 @@ import { completeGame } from "../../src/game/game-settings.ts";
 import { createTimeLimits } from "../../src/turn/turn.ts";
 import { shortSeed } from "./random-states.ts";
 import { START, answer, guess, start, viewOf } from "./sessions.ts";
-import type { GameSession, SessionView } from "../../src/game/game-session.ts";
+import { randomValueOf } from "../../src/randomness/randomness.ts";
+import { entryAt } from "../../src/shared/entry-at.ts";
+import type { GameSettings } from "../../src/game/game-settings.ts";
+import type { GameSession } from "../../src/game/game-session.ts";
 
 /** The settings of these games: 2 players of the client and 2 bots. */
 export const settings = {
@@ -27,18 +35,21 @@ const CALLS_BEFORE_COPY = 3;
 /** Far more than a game needs: a game that never ends fails the case. */
 const MOST_CALLS = 500;
 
+/** One call of the client, which can be sent to the original and to the copy. */
 type Call = {
-  readonly playerId: string;
   readonly now: number;
-  /** Left out: the client only asks for a view. */
-  readonly move?: unknown;
+  readonly send: (session: GameSession) => unknown;
 };
+/** Chooses the next call from what the original shows. */
+type NextCall = (session: GameSession, step: number, now: number) => Call;
+
+const isAt = (session: GameSession, playerId: string, position?: number) =>
+  positionOfPlayer(session, playerId) === position;
 
 /**
- * The next call of the client, chosen from what the original shows. Every
- * fourth call comes late, so the time runs out; a player of the client must
- * act at every other one: they send an allowed move, a guess of the first
- * items, or now and then a Final Answer of them.
+ * Every fourth call comes late, so the time runs out, and only asks for a
+ * view. At every other one, whoever must act sends an allowed move, a guess of
+ * the first items, or now and then a Final Answer of them.
  */
 export function nextCall(
   session: GameSession,
@@ -46,26 +57,48 @@ export function nextCall(
   now: number,
 ): Call {
   if (step % 4 === 3) {
-    return { playerId: "a", now: now + 40 };
+    const late = now + 40;
+    return { now: late, send: (each) => viewFor(each, "a", late) };
   }
-  const view = viewOf(session, "a", now);
-  const [acting] = view.positionsToAct;
-  const playerId = positionOfPlayer(session, "a") === acting ? "a" : "b";
+  const [acting] = viewOf(session, "a", now).positionsToAct;
+  const { playerIds } = session.settings;
+  const playerId = playerIds.find((id) => isAt(session, id, acting)) ?? "a";
   const { player } = viewOf(session, playerId, now);
   const firstItems = player.globalItemSet.slice(0, player.finalAnswerSetSize);
   const mainMove = step % 7 === 6 ? answer(firstItems) : guess(firstItems);
-  return { playerId, now: now + 1, move: player.allowedMoves?.[0] ?? mainMove };
+  const move = player.allowedMoves?.[0] ?? mainMove;
+  return {
+    now: now + 1,
+    send: (each) => sendMove(each, playerId, move, now + 1),
+  };
 }
 
-/** A view when the call has no move, or the answer to the move. */
-export function apply(session: GameSession, call: Call): SessionView | Invalid {
-  if (call.move === undefined) {
-    return viewFor(session, call.playerId, call.now);
-  }
-  return sendMove(session, call.playerId, call.move, call.now);
+const seatCalls = [markAway, markPresent, replaceWithBot, reclaimSeat];
+const pauseCalls = [pause, resume];
+
+/**
+ * The same calls, and between them the four seat calls, pause and resume, in
+ * an order that depends only on the seed. Some of them are refused.
+ */
+export function nextCallWithSeats(seed: number): NextCall {
+  return (session, step, now) => {
+    const value = randomValueOf({ seed: shortSeed(seed), counter: step });
+    const seatCall = seatCalls[value % 12];
+    const pauseCall = pauseCalls[(value % 12) - seatCalls.length];
+    const playerId = entryAt(
+      session.settings.playerIds,
+      Math.floor(value / 12) % session.settings.playerIds.length,
+    );
+    if (seatCall) {
+      return { now, send: (each) => seatCall(each, playerId, now) };
+    }
+    return pauseCall
+      ? { now, send: (each) => pauseCall(each, now) }
+      : nextCall(session, step, now);
+  };
 }
 
-type Answers = readonly (SessionView | Invalid)[];
+type Answers = readonly unknown[];
 
 /** Both sessions at the end, and what each one answered after the copy. */
 type PlayedWithCopy = {
@@ -85,15 +118,17 @@ type PlayedWithCopy = {
  * at the end when the bots finish the game sooner.
  *
  * @param makeCopy Gives the copy of a session at this time.
+ * @param game What is played, and how the client calls it.
  */
 export function playWithCopy(
   seed: number,
   makeCopy: (original: GameSession, now: number) => GameSession,
+  game: { settings: GameSettings; nextCall: NextCall } = { settings, nextCall },
 ): PlayedWithCopy {
-  const original = start(settings, shortSeed(seed));
+  const original = start(game.settings, shortSeed(seed));
   let copy: GameSession | null = null;
   let now = START;
-  const answers: Record<"original" | "copy", (SessionView | Invalid)[]> = {
+  const answers: Record<"original" | "copy", unknown[]> = {
     original: [],
     copy: [],
   };
@@ -101,11 +136,11 @@ export function playWithCopy(
     if (step === CALLS_BEFORE_COPY) {
       copy = makeCopy(original, now);
     }
-    const call = nextCall(original, step, now);
+    const call = game.nextCall(original, step, now);
     now = call.now;
-    answers.original.push(apply(original, call));
+    answers.original.push(call.send(original));
     if (copy !== null) {
-      answers.copy.push(apply(copy, call));
+      answers.copy.push(call.send(copy));
     }
   }
   assert.ok(isGameOver(original), `the game of the seed ${seed} does not end`);
