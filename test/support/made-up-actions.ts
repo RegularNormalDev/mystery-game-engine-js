@@ -1,5 +1,5 @@
 // Made-up action kinds, so the cases of match, sub-turn and main-turn do not
-// depend on a real action (prototype/deliverable4/interaction5).
+// depend on a real action (prototype/deliverable5/interaction4).
 import type {
   ChainedActionKind,
   MainActionKind,
@@ -55,6 +55,7 @@ const seenByEveryone = <Outcome>(outcome: Outcome): Outcome => outcome;
 
 /** Chained: `a`, `b` and `end`, which ends the sub turn. Position 4 can only submit `a`. */
 export const Reply: ChainedActionKind<string, string> = Object.freeze({
+  name: "Reply",
   origin: ActionOrigin.Chained,
   requires: null,
   allowedMoves: (_partition: Partition, position: number) =>
@@ -85,6 +86,7 @@ const statusOfDeclare: Readonly<Record<Declaration, Status>> = {
 export const Declare: MainActionKind<Declaration, Declaration> = Object.freeze<
   MainActionKind<Declaration, Declaration>
 >({
+  name: "Declare",
   origin: ActionOrigin.Main,
   requires: null,
   canEndMatch: true,
@@ -99,6 +101,7 @@ export const Declare: MainActionKind<Declaration, Declaration> = Object.freeze<
 export const Ask: MainActionKind<string, readonly unknown[]> = Object.freeze<
   MainActionKind<string, readonly unknown[]>
 >({
+  name: "Ask",
   origin: ActionOrigin.Main,
   requires: Reply,
   canEndMatch: false,
@@ -114,6 +117,7 @@ export const Ask: MainActionKind<string, readonly unknown[]> = Object.freeze<
 export const Dare: MainActionKind<string, "win" | "lose"> = Object.freeze<
   MainActionKind<string, "win" | "lose">
 >({
+  name: "Dare",
   origin: ActionOrigin.Main,
   requires: Reply,
   canEndMatch: true,

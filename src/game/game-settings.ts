@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction5/game/game-settings
+// Spec: prototype/deliverable5/interaction4/game/game-settings
 // What a client chooses before a game starts, like Lego blocks (D87): the
 // complete game, ready to play, and which settings are refused. This is the only file
 // of the Engine that names its main actions and its turn type, so a new one is
@@ -16,9 +16,15 @@ import type { SetSizes } from "../item/item-distribution.ts";
 import type { Check } from "../shared/verdict.ts";
 import type { TimeLimits, TurnType } from "../turn/turn.ts";
 
+/**
+ * What identifies a player for the client: any text or number. The rules only
+ * see positions. In a replay it is the player number (D160).
+ */
+export type PlayerId = string | number;
+
 export type GameSettings = {
   /** One for each player of the client, such as a UUID. */
-  readonly playerIds: readonly string[];
+  readonly playerIds: readonly PlayerId[];
   /** How many bots play too (D99). */
   readonly botCount: number;
   /** One for each ID, in the same order, or null for random positions. */
@@ -44,6 +50,31 @@ export type GameSettings = {
 };
 
 /**
+ * What a saved game or a replay log can have: where each name becomes the real action or turn
+ * type again (D135). It can have more than a game needs, so one is enough for
+ * all the games of a client.
+ */
+export type Registry = {
+  readonly mainActions: readonly MainActionKind[];
+  readonly turnTypes: readonly TurnType[];
+};
+
+/**
+ * Everything that the Engine has. A client with its own main actions adds them
+ * to a copy.
+ *
+ * @example
+ * const registry = engineRegistry();
+ * ({ ...registry, mainActions: [...registry.mainActions, myAction] });
+ */
+export function engineRegistry(): Registry {
+  return {
+    mainActions: [GuessAction, FinalAnswerAction],
+    turnTypes: [SequentialMainTurn],
+  };
+}
+
+/**
  * A whole match with every main action of the Engine, "I go, you go", no
  * bots, random positions, no time limit and no limit of main turns. It is the
  * shortest one for now: 2 items for each player and 2 in the Final Answer Set.
@@ -52,7 +83,7 @@ export type GameSettings = {
  * @example
  * ({ ...completeGame(["a"]), botCount: 3 }); // a whole match against 3 bots
  */
-export function completeGame(playerIds: readonly string[]): GameSettings {
+export function completeGame(playerIds: readonly PlayerId[]): GameSettings {
   return {
     playerIds: [...playerIds],
     botCount: 0,
@@ -60,7 +91,7 @@ export function completeGame(playerIds: readonly string[]): GameSettings {
     finalAnswerSetSize: 2,
     playerSetSize: 2,
     globalSize: null,
-    mainActions: [GuessAction, FinalAnswerAction],
+    mainActions: engineRegistry().mainActions,
     turnType: SequentialMainTurn,
     timeLimits: createTimeLimits(),
     mainTurnLimit: null,
@@ -144,7 +175,33 @@ function validateMainActions(mainActions: readonly MainActionKind[]): Check {
   if (mainActions.length === 0) {
     return invalid("at least one main action is needed");
   }
-  return mainActions.map(validateMainAction).find(isInvalid) ?? VALID;
+  const incomplete = mainActions.map(validateMainAction).find(isInvalid);
+  if (incomplete) {
+    return incomplete;
+  }
+  // A saved game has only the names, so each one must mean one action (D134).
+  if (hasDuplicate(mainActions.map((kind) => kind.name))) {
+    return invalid("repeated name of a main action");
+  }
+  return VALID;
+}
+
+/**
+ * Says whether a saved game can come back with this registry. Its main actions
+ * follow the same rules as the ones of the settings.
+ *
+ * @example
+ * validateRegistry(engineRegistry()).status; // "Valid"
+ */
+export function validateRegistry(registry: Registry): Check {
+  const verdict = validateMainActions(registry.mainActions);
+  if (isInvalid(verdict)) {
+    return verdict;
+  }
+  if (hasDuplicate(registry.turnTypes.map((turnType) => turnType.name))) {
+    return invalid("repeated name of a turn type");
+  }
+  return VALID;
 }
 
 /** How the turns work, and that the game can end. */

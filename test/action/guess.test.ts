@@ -1,4 +1,4 @@
-// Cases T, I and P: prototype/deliverable4/interaction5/action/guess
+// Cases T, I and P: prototype/deliverable5/interaction4/action/guess
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -36,7 +36,11 @@ import {
   threePlayerPartition,
 } from "../support/partitions.ts";
 import { show, skip } from "../support/player-sets.ts";
-import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
+import {
+  AlwaysHighest,
+  AlwaysLowest,
+  stateOfSeed,
+} from "../support/random-states.ts";
 import {
   guessOf,
   matchWith,
@@ -154,7 +158,7 @@ describe("gives the outcome", () => {
 
   test("T10 the engine's move for an eliminated player counts, with any random state", () => {
     const allowed = allowedResponses(matchingItems(P, 3, [7, 9]));
-    const automatic = automaticMove(allowed, 5).chosen;
+    const automatic = automaticMove(allowed, stateOfSeed(5)).chosen;
     const responses = [playerResponse(2, skip), playerResponse(3, automatic)];
     assert.deepEqual(outcome([7, 9], responses), outcomeT9());
   });
@@ -224,7 +228,7 @@ describe("when the Engine makes the guess", () => {
   });
 
   test("T23 the size follows the Final Answer Set, with any random state", () => {
-    const guess = GuessAction.randomMainMove(Q, 5).chosen;
+    const guess = GuessAction.randomMainMove(Q, stateOfSeed(5)).chosen;
     assert.equal(new Set(guess).size, 3);
     assert.ok(guess.every((item) => tenItems.includes(item)));
   });

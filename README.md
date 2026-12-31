@@ -12,17 +12,18 @@ The mystery game as the Node library `mystery-game-engine`: TypeScript (ES modul
 
 ## Layout
 
-| Folder of `src/` | Contents                                                                                      |
-| ---------------- | --------------------------------------------------------------------------------------------- |
-| `game/`          | What a client uses: `game-settings` (the blocks of a game) and `game-session` (the one shell) |
-| `item/`          | Item sets and partitions, and the distribution of the items                                   |
-| `action/`        | What a player does: see "Actions"                                                             |
-| `turn/`          | The main turns of a match, and the sub turn of the responses to a main action                 |
-| `match/`         | The players, the played turns, and what each player may see                                   |
-| `randomness/`    | Every random choice                                                                           |
-| `bot/`           | The moves of a player that the engine plays                                                   |
-| `scale-run/`     | Only for testing: the same game, played with many sizes                                       |
-| `shared/`        | Small helpers: verdicts, player statuses, `Hidden`, copies                                    |
+| Folder of `src/` | Contents                                                                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `game/`          | What a client uses: `game-settings` (the blocks of a game), `game-session` (the one shell), `session-view` and `seats` (what can be read from it) and `snapshot` (a saved game) |
+| `item/`          | Item sets and partitions, and the distribution of the items                                                                                                                     |
+| `action/`        | What a player does: see "Actions"                                                                                                                                               |
+| `turn/`          | The main turns of a match, and the sub turn of the responses to a main action                                                                                                   |
+| `match/`         | The players, the played turns, and what each player may see                                                                                                                     |
+| `randomness/`    | Every random choice                                                                                                                                                             |
+| `bot/`           | The moves of a player that the engine plays                                                                                                                                     |
+| `replay/`        | The replay log of a game, and playing it again                                                                                                                                  |
+| `scale-run/`     | Only for testing: the same game, played with many sizes                                                                                                                         |
+| `shared/`        | Small helpers: verdicts, player statuses, `Hidden`, copies                                                                                                                      |
 
 `src/index.ts` is the only entry. Tests in `test/` use the same folders.
 
@@ -40,7 +41,7 @@ A **main** action is picked by a player on their turn. A **chained** action is o
 
 ### `action/action.ts`: what every action shares
 
-It never looks inside a move, so a new kind of action needs no change here. A kind is a frozen object that carries its own functions: `acceptMainMove`, `outcomeOf`, `statusAfter`, `outcomeSeenBy` and `randomMainMove` for a main kind, with `canEndMatch`; `allowedMoves`, `acceptChainedMove` and `endsSubTurn` for a chained one. A client can add its own main action to the settings: `validateMainAction` says whether it is complete, and its functions must be pure. A refused move throws an `InvalidMove`, or an error that extends it.
+It never looks inside a move, so a new kind of action needs no change here. A kind is a frozen object that carries its name and its own functions: `acceptMainMove`, `outcomeOf`, `statusAfter`, `outcomeSeenBy` and `randomMainMove` for a main kind, with `canEndMatch`; `allowedMoves`, `acceptChainedMove` and `endsSubTurn` for a chained one. A client can add its own main action to the settings: `validateMainAction` says whether it is complete, and its functions must be pure. A refused move throws an `InvalidMove`, or an error that extends it.
 
 ### `action/final-answer.ts`
 
@@ -96,7 +97,7 @@ Link this repository as a git submodule, here in `engine/`, and install it from 
 { "dependencies": { "mystery-game-engine": "file:./engine" } }
 ```
 
-A client provides the input, the output, the time and the seed. The seed is a whole number from 1 to 2147483646, and every random choice of the game follows from it, so the same seed and the same moves give the same game (`validateSeed` checks one). The time is a number in the unit of the time limits.
+A client provides the input, the output, the time and the seed. The seed is a text of 64 characters, each one from `0` to `9` or from `a` to `f`, and every random choice of the game follows from it, so the same seed and the same moves give the same game (`validateSeed` checks one). Take it from the secure random source of your platform and keep it secret: whoever knows it knows every set. The time is a number in the unit of the time limits.
 
 The door is a game session (D86):
 
@@ -105,7 +106,7 @@ The door is a game session (D86):
 3. `viewFor(session, playerId, now)` gives what that player may know: their view of the match, who must act and until when, and whether the game is over.
 4. `sendMove(session, playerId, move, now)` sends a move: `{ kind, move }` on a main turn, or one of `view.player.allowedMoves` in a sub turn. It gives the new view, or `Invalid` with a reason; nothing has changed then, so ask again.
 
-The bots act inside the engine, at once, so whenever the game is not over a player of the client must act. This one runs as it is. Your input replaces `chooseMove`:
+The bots act inside the engine, at once, so whenever the game is not over or paused a player of the client must act. This one runs as it is. Your input replaces `chooseMove`:
 
 ```js
 import {
@@ -117,8 +118,10 @@ import {
   viewFor,
 } from "mystery-game-engine";
 
-// Any whole number from 1 to 2147483646; the same seed repeats the game.
-const seed = 7;
+// 32 bytes from a secure random source; the same seed repeats the game.
+const seed = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) =>
+  byte.toString(16).padStart(2, "0"),
+).join("");
 const settings = { ...completeGame(["you"]), botCount: 2 };
 
 // Replace this with your user's input.
@@ -143,7 +146,33 @@ while (!view.isGameOver) {
 console.log(view.player.players);
 ```
 
+The client may also need these:
+
+- `tick(session, now)` applies a time limit that has ended when no player asks for anything, so a client can use its own timer. It returns `true` when the session changed: ask for the views again.
+- `pause(session, now)` stops the time, and `resume(session, now)` goes on from what was left. Meanwhile the views say `isPaused` and `remainingTime`, and every move is refused. Who may pause, and for how long, is up to the client.
+- `markAway(session, playerId, now)` says that a player does not play now, for any reason: the engine knows nothing about connections. Their main turns pass at once, and the engine responds for them. `markPresent` brings them back. When every player is away the game pauses by itself, and `markPresent` does not resume it: call `resume`.
+- `replaceWithBot(session, playerId, now)` lets a bot play for a player, and `reclaimSeat` gives them their seat back. Every view has `seatStates`, one for each position: `"Present"`, `"Away"` or `"Bot"`.
+- `exportSession(session, now)` gives a snapshot: the whole session as plain data, which `JSON.stringify` can write down. `restoreSession(snapshot, registry, log)` gives a new session from it, or `Invalid` with a reason. An unfinished game comes back paused, so call `resume` when everybody is ready.
+- The registry says what each name in a snapshot means. `engineRegistry()` is enough for the actions of the engine; add your own main actions to a copy of it. Never change the name of an action, or the games already saved cannot come back.
+
+- `exportLog(session)` gives the replay log: the seed, the settings and every event, with player numbers (1 for the first ID) instead of IDs. Keep it next to the snapshot, and call `exportSession` first. Without its log a game comes back too, but it has none from there on.
+- `replay(log, registry, eventCount)` gives the session after that many events, or after all of them, to show a game step by step. In it, the player IDs are the player numbers.
+
+```js
+const saved = JSON.stringify({
+  snapshot: exportSession(session, now),
+  log: exportLog(session),
+});
+
+const { snapshot, log } = JSON.parse(saved);
+const restored = restoreSession(snapshot, engineRegistry(), log);
+
+const replayed = replay(log, engineRegistry(), 3); // after 3 events
+```
+
 Things to know:
+
+- A snapshot and a log hold the seed, so with them anybody can see every set. Share a log only when the game is over, and never use its seed again. Never show a snapshot to a player. Keep only the last one: an older one takes the game back to that moment.
 
 - The session is the only state, and only the engine changes it. A view is a copy: changing it changes nothing.
 - A view shows positions, never the ID of another player. `positionOfPlayer` gives a player's own position.

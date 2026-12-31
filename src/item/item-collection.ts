@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction5/item/item-collection
+// Spec: prototype/deliverable5/interaction4/item/item-collection
 // The sets of items of a game. It receives items; drawing them is randomness.
 import { VALID, invalid, isInvalid } from "../shared/verdict.ts";
 import type { Check, Invalid } from "../shared/verdict.ts";

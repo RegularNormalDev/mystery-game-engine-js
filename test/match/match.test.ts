@@ -1,4 +1,4 @@
-// Cases O, F, W, V, U and P: prototype/deliverable4/interaction5/match
+// Cases O, F, W, V, U and P: prototype/deliverable5/interaction4/match
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -12,6 +12,7 @@ import { GuessingResponseAction } from "../../src/action/guessing-response.ts";
 import { startMainAction } from "../../src/action/action.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
 import {
+  Away,
   OutOfTime,
   RemainingPlayersOutcome,
   availableMainActions,
@@ -32,6 +33,7 @@ import {
   AlwaysHighest,
   AlwaysLowest,
   manyCalls,
+  stateOfSeed,
 } from "../support/random-states.ts";
 import { copyOf } from "../../src/shared/copy.ts";
 import {
@@ -42,7 +44,7 @@ import {
   unchangedBy,
 } from "../support/matches.ts";
 import { show, skip } from "../support/player-sets.ts";
-import { runOutOfTime } from "../../src/turn/turn.ts";
+import { playForAway, runOutOfTime } from "../../src/turn/turn.ts";
 import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.ts";
 import { playMainAction, playSubTurnMove } from "../../src/turn/main-turn.ts";
 import { Ask } from "../support/made-up-actions.ts";
@@ -92,7 +94,8 @@ describe("the match", () => {
     assert.equal(match.subTurn, null);
     assert.equal(isMatchOver(match), false);
     assert.deepEqual(match.mainActions, mainActions);
-    assert.equal(startMatch(3, mainActions, 5).randomState, 5);
+    const state = stateOfSeed(5);
+    assert.deepEqual(startMatch(3, mainActions, state).randomState, state);
   });
 
   test("F9 only that player gets the status", () => {
@@ -247,6 +250,14 @@ describe("who knows what", () => {
     );
   });
 
+  test("V20 everyone sees that a player was away", () => {
+    for (const view of views(playForAway(SequentialMainTurn, newMatch(), P))) {
+      assert.deepEqual(view.playedTurns, [
+        { position: 1, action: null, move: null, outcome: Away },
+      ]);
+    }
+  });
+
   test("V9 the kind of a made-up action decides what each player sees", () => {
     const Secret: MainActionKind = Object.freeze({
       ...Ask,
@@ -352,7 +363,7 @@ describe("while the others respond", () => {
   });
 
   test("V19 the random state is in no view, not even when the match is over", () => {
-    const given = withRandomState(newMatch(), 123456789);
+    const given = withRandomState(newMatch(), stateOfSeed(123456789));
     const respondedTo = submitAll(given, P, guessOf([7, 9]));
     const over = submitAll(given, P, answerOf([1, 2]));
     for (const match of [given, respondedTo, over]) {
@@ -360,6 +371,7 @@ describe("while the others respond", () => {
         const seen = JSON.stringify(view);
         assert.ok(!seen.includes("123456789"), seen);
         assert.ok(!seen.includes("randomState"), seen);
+        assert.ok(!seen.includes("counter"), seen);
       }
     }
     assert.equal(isMatchOver(over), true);

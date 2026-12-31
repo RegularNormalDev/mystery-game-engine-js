@@ -1,4 +1,4 @@
-// Cases T, W, I, A, F and P: prototype/deliverable4/interaction5/action/final-answer
+// Cases T, W, I, A, F and P: prototype/deliverable5/interaction4/action/final-answer
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 

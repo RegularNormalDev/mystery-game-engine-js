@@ -1,4 +1,4 @@
-// Cases R and I: prototype/deliverable4/interaction5/scale-run
+// Cases R and I: prototype/deliverable5/interaction4/scale-run
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -16,7 +16,7 @@ import {
 } from "../../src/scale-run/scale-run.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
 import { Ask } from "../support/made-up-actions.ts";
-import { AlwaysLowest } from "../support/random-states.ts";
+import { AlwaysLowest, shortSeed } from "../support/random-states.ts";
 import { answer, ask, guess } from "../support/sessions.ts";
 import type { MainActionKind } from "../../src/action/action.ts";
 import type { GameSettings } from "../../src/game/game-settings.ts";
@@ -72,7 +72,7 @@ function run(
   settings: GameSettings,
   sizes: SizesToTry,
   clientMoveFor: ClientMoveFor,
-  seed = 5,
+  seed = shortSeed(5),
 ) {
   return runScale(settings, sizes, clientMoveFor, seed);
 }
@@ -214,13 +214,18 @@ describe("results", () => {
 
   test("R10 the same seed gives the same reports", () => {
     const twice = [1, 2].map(() =>
-      run(completeGame(["a"]), Six, guessesTheAnswer, 5),
+      run(completeGame(["a"]), Six, guessesTheAnswer, shortSeed(5)),
     );
     assert.deepEqual(twice[0], twice[1]);
   });
 
   test("R13 a game of a run can be repeated on its own", () => {
-    const reports = run(completeGame(["a"]), Six, guessesTheAnswer, 5);
+    const reports = run(
+      completeGame(["a"]),
+      Six,
+      guessesTheAnswer,
+      shortSeed(5),
+    );
     const first = entryAt(reports, 0);
     const sized = {
       ...completeGame(["a"]),
@@ -230,7 +235,7 @@ describe("results", () => {
       botCount: 1,
     };
     assert.deepEqual(first.sizes.playerCount, 2);
-    assert.deepEqual(runGame(sized, guessesTheAnswer, 5), first);
+    assert.deepEqual(runGame(sized, guessesTheAnswer, shortSeed(5)), first);
   });
 
   test("R11 a report has the sizes, every set, every full outcome and the views", () => {

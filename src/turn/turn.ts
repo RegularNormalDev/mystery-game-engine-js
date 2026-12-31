@@ -1,22 +1,28 @@
-// Spec: prototype/deliverable4/interaction5/turn/turn
+// Spec: prototype/deliverable5/interaction4/turn/turn
 // What every turn has in common: who must act now, what happens with a move,
-// what happens when the time runs out, and what comes next. A turn type gives
+// what happens when a main turn is lost, and what comes next. A turn type gives
 // the answers for the main turns (D66); the sub turn is the same in all of
 // them, so this file runs it. Whoever keeps a match only uses positionsToAct,
-// submitMove, runOutOfTime and currentTimeLimit.
+// submitMove, runOutOfTime, playForAway and currentTimeLimit. These rules do
+// not know who is away: whoever keeps the match does.
 import { InvalidMove } from "../action/action.ts";
-import { isMatchOver } from "../match/match.ts";
+import { Away, OutOfTime, isMatchOver } from "../match/match.ts";
 import { playSubTurnMove } from "./main-turn.ts";
 import { currentActor, randomChainedMove } from "./sub-turn.ts";
 import type { Partition } from "../item/item-collection.ts";
-import type { MatchState } from "../match/match.ts";
+import type { LostTurnOutcome, MatchState } from "../match/match.ts";
 
 /**
- * Four functions about the main turns. Each turn type gives its own. They are
+ * A name, and four functions about the main turns. Each turn type gives its own. They are
  * methods, not function properties, so that a turn type can say which move it
  * expects, and which extra fields its match has.
  */
 export type TurnType = {
+  /**
+   * A text that is not empty. It stands for this turn type in a saved game, so
+   * it never changes (D134).
+   */
+  readonly name: string;
   /** Who must act now. */
   positionsToAct(match: MatchState): readonly number[];
   /** The new match, after this move. */
@@ -26,8 +32,12 @@ export type TurnType = {
     position: number,
     move: unknown,
   ): MatchState;
-  /** The new match, after the time ran out for whoever must act. */
-  playOutOfTime(match: MatchState, partition: Partition): MatchState;
+  /** The new match, when whoever must act does not play. */
+  playLostTurn(
+    match: MatchState,
+    partition: Partition,
+    outcome: LostTurnOutcome,
+  ): MatchState;
   /**
    * The new match, with whoever must act next. The same match while the main
    * turn waits for someone.
@@ -130,16 +140,45 @@ export function runOutOfTime(
   match: MatchState,
   partition: Partition,
 ): MatchState {
+  return playWithoutPlayer(turnType, match, partition, OutOfTime);
+}
+
+/**
+ * Whoever must act is away. It is the same as when the time runs out, but a
+ * lost main turn has another outcome (D143).
+ *
+ * @example
+ * match = playForAway(SequentialMainTurn, match, partition);
+ *
+ * @param match Not changed. Somebody must act in it.
+ * @returns A new match.
+ * @throws {Error} When nobody must act.
+ */
+export function playForAway(
+  turnType: TurnType,
+  match: MatchState,
+  partition: Partition,
+): MatchState {
+  return playWithoutPlayer(turnType, match, partition, Away);
+}
+
+/** @param outcome Of the main turn, if it is lost. */
+function playWithoutPlayer(
+  turnType: TurnType,
+  match: MatchState,
+  partition: Partition,
+  outcome: LostTurnOutcome,
+): MatchState {
   assertSomebodyMustAct(turnType, match);
   if (match.subTurn === null) {
-    const afterTime = turnType.playOutOfTime(match, partition);
-    return continueMatch(turnType, afterTime, partition);
+    const afterTurn = turnType.playLostTurn(match, partition, outcome);
+    return continueMatch(turnType, afterTurn, partition);
   }
   // The engine acts for this player, with the random state of the match.
   const move = randomChainedMove(match.subTurn, partition, match.randomState);
   const afterChoice = { ...match, randomState: move.randomState };
-  const afterTime = playSubTurnMove(afterChoice, partition, move.chosen);
-  return continueMatch(turnType, afterTime, partition);
+  const afterTurn = playSubTurnMove(afterChoice, partition, move.chosen);
+  return continueMatch(turnType, afterTurn, partition);
 }
 
 /**
@@ -179,7 +218,7 @@ export function currentTimeLimit(
 }
 
 /**
- * After a move, or after the time ran out: nobody is next when the match is
+ * After a move, or after a player did not play: nobody is next when the match is
  * over, and the main turn waits while a sub turn is open.
  */
 function continueMatch(
@@ -198,7 +237,7 @@ function assertSomebodyMustAct(turnType: TurnType, match: MatchState): void {
     return;
   }
   throw new Error(
-    "nobody must act, so no time can run out: expected a match where somebody must act, got one that is over",
+    "nobody must act, so nobody can lose a turn: expected a match where somebody must act, got one that is over",
   );
 }
 

@@ -1,4 +1,4 @@
-// Cases T, I and P: prototype/deliverable4/interaction5/item/item-distribution
+// Cases T, I and P: prototype/deliverable5/interaction4/item/item-distribution
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -11,7 +11,12 @@ import {
 import type { Item, Partition } from "../../src/item/item-collection.ts";
 import type { SetSizes } from "../../src/item/item-distribution.ts";
 import type { RandomState } from "../../src/randomness/randomness.ts";
-import { AlwaysLowest, countsOf, manyCalls } from "../support/random-states.ts";
+import {
+  AlwaysLowest,
+  countsOf,
+  manyCalls,
+  stateOfSeed,
+} from "../support/random-states.ts";
 
 /** The partition, with the random state of a case. */
 const partitionOf = (
@@ -71,7 +76,7 @@ const tooManyPlayers: InvalidSizes = [
 
 describe("distributing the items", () => {
   test("T1 every set has its size and shares nothing", () => {
-    const partition = partitionOf(sizes, 5);
+    const partition = partitionOf(sizes, stateOfSeed(5));
     const all = itemsOf(partition).flat();
     assert.deepEqual(
       itemsOf(partition).map((items) => items.length),
@@ -125,13 +130,13 @@ describe("distributing the items", () => {
   });
 
   test("T7 the seed 5 gives the same sets in every language", () => {
-    const first = distributeItems(sizes, 5);
-    const second = distributeItems(sizes, 5);
+    const first = distributeItems(sizes, stateOfSeed(5));
+    const second = distributeItems(sizes, stateOfSeed(5));
     assert.deepEqual(itemsOf(first.chosen), [
-      [6, 5],
-      [2, 4],
-      [3, 1],
-      [10, 8],
+      [4, 9],
+      [7, 8],
+      [2, 6],
+      [5, 1],
     ]);
     assert.deepEqual(second, first);
   });

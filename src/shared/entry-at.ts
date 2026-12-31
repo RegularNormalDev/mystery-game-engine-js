@@ -1,5 +1,5 @@
-// Reading a list at a place that is known to be in it. Without this, a wrong
-// place would give undefined, and the mistake would show up somewhere else.
+// Reading a list at a place that is known to be in it. Without this, a place
+// outside it would give undefined, and the mistake would show up somewhere else.
 
 /**
  * @example

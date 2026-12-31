@@ -1,4 +1,4 @@
-// Cases M, L, U, I and P: prototype/deliverable4/interaction5/turn/main-turn
+// Cases M, L, U, I and P: prototype/deliverable5/interaction4/turn/main-turn
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -9,6 +9,7 @@ import { InvalidMove as GenericInvalidMove } from "../../src/action/action.ts";
 import { requiredActions, startMainAction } from "../../src/action/action.ts";
 import { PlayerStatus } from "../../src/shared/player-status.ts";
 import {
+  Away,
   OutOfTime,
   isMatchOver,
   matchWithStatus,
@@ -30,7 +31,7 @@ import {
   Reply,
 } from "../support/made-up-actions.ts";
 import { threePlayerPartition } from "../support/partitions.ts";
-import { AlwaysLowest } from "../support/random-states.ts";
+import { AlwaysLowest, stateOfSeed } from "../support/random-states.ts";
 import type { MainActionKind } from "../../src/action/action.ts";
 import type { MatchState, Player } from "../../src/match/match.ts";
 
@@ -170,29 +171,35 @@ describe("with a sub turn", () => {
   });
 
   test("M14 the same match gives the same new match, with the next random state", () => {
-    const given = { ...newMatch(3, 2), randomState: 5 };
+    const given = { ...newMatch(3, 2), randomState: stateOfSeed(5) };
     const [first, second] = [given, given].map((match) => act(match, Ask, "m"));
     assert.deepEqual(second, first);
-    assert.notEqual(first?.randomState, 5);
-    assert.equal(given.randomState, 5);
+    assert.notDeepEqual(first?.randomState, stateOfSeed(5));
+    assert.deepEqual(given.randomState, stateOfSeed(5));
   });
 
   test("M15 the random state stays when the players chose every move", () => {
-    const given = { ...newMatch(), randomState: 5 };
+    const given = { ...newMatch(), randomState: stateOfSeed(5) };
     const match = submit(act(given, Ask, "m"), "a", "b");
     assert.equal(match.subTurn, null);
-    assert.equal(match.randomState, 5);
+    assert.deepEqual(match.randomState, stateOfSeed(5));
   });
 });
 
 describe("a lost main turn", () => {
-  test("L1 a lost turn is kept, with no action and no move", () => {
-    const match = loseMainTurn(newMatch());
-    assert.deepEqual(match.playedTurns, [
-      { position: 1, action: null, move: null, outcome: OutOfTime },
-    ]);
-    assert.deepEqual(statusesOf(match), [Active, Active, Active]);
-  });
+  const lostTurns = [
+    ["L1 the time ran out", OutOfTime],
+    ["L2 the player is away", Away],
+  ] as const;
+  for (const [name, outcome] of lostTurns) {
+    test(`${name}: the turn is lost, and nothing else happens`, () => {
+      const match = loseMainTurn(newMatch(), outcome);
+      assert.deepEqual(match.playedTurns, [
+        { position: 1, action: null, move: null, outcome },
+      ]);
+      assert.deepEqual(statusesOf(match), [Active, Active, Active]);
+    });
+  }
 });
 
 describe("the match passed in stays as it was", () => {
@@ -236,7 +243,9 @@ describe("the match passed in stays as it was", () => {
   });
 
   test("U6 loseMainTurn gives a new match", () => {
-    const after = unchangedBy(newMatch(), loseMainTurn);
+    const after = unchangedBy(newMatch(), (given) =>
+      loseMainTurn(given, OutOfTime),
+    );
     assert.equal(after.playedTurns.length, 1);
   });
 });
@@ -295,11 +304,11 @@ describe("precondition failures", () => {
   });
 
   test("P4 no lost turn once the match is over", () => {
-    assert.throws(() => loseMainTurn(won()), alreadyOver);
+    assert.throws(() => loseMainTurn(won(), OutOfTime), alreadyOver);
   });
 
   test("P5 no lost main turn while the sub turn is open", () => {
-    assert.throws(() => loseMainTurn(asked()), waits);
+    assert.throws(() => loseMainTurn(asked(), OutOfTime), waits);
   });
 });
 

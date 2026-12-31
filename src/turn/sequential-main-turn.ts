@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction5/turn/sequential-main-turn
+// Spec: prototype/deliverable5/interaction4/turn/sequential-main-turn
 // SequentialMainTurn, "I go, you go": one player must act, their move is
 // resolved at once, and then the next player in turn order who is still in the
 // match must act. It follows the blueprint of turn, and holds no rule about
@@ -8,7 +8,7 @@ import { entryAt } from "../shared/entry-at.ts";
 import { PlayerStatus } from "../shared/player-status.ts";
 import { loseMainTurn, playMainAction } from "./main-turn.ts";
 import type { Partition } from "../item/item-collection.ts";
-import type { MatchState } from "../match/match.ts";
+import type { LostTurnOutcome, MatchState } from "../match/match.ts";
 import type { ChosenAction } from "./main-turn.ts";
 import type { TurnType } from "./turn.ts";
 
@@ -17,9 +17,10 @@ import type { TurnType } from "./turn.ts";
  * functions do not use the partition they receive.
  */
 export const SequentialMainTurn: TurnType = Object.freeze({
+  name: "SequentialMainTurn",
   positionsToAct: positionsToActInSequentialMainTurn,
   playMove: playMoveInSequentialMainTurn,
-  playOutOfTime: playOutOfTimeInSequentialMainTurn,
+  playLostTurn: playLostTurnInSequentialMainTurn,
   nextTurn: nextTurnInSequentialMainTurn,
 });
 
@@ -27,7 +28,7 @@ export const SequentialMainTurn: TurnType = Object.freeze({
  * Only the player at the current position must act.
  *
  * @example
- * positionsToActInSequentialMainTurn(startMatch(3, mainActions, 5)); // [1]
+ * positionsToActInSequentialMainTurn(startMatch(3, mainActions, AlwaysLowest)); // [1]
  */
 export function positionsToActInSequentialMainTurn(
   match: MatchState,
@@ -60,15 +61,17 @@ export function playMoveInSequentialMainTurn(
  * The player loses that turn, and nothing else happens to them.
  *
  * @example
- * playOutOfTimeInSequentialMainTurn(match).playedTurns.at(-1).outcome; // "OutOfTime"
+ * playLostTurnInSequentialMainTurn(match, partition, Away).playedTurns.at(-1).outcome; // "Away"
  *
  * @param match Not changed.
  * @returns A new match.
  */
-export function playOutOfTimeInSequentialMainTurn(
+export function playLostTurnInSequentialMainTurn(
   match: MatchState,
+  _partition: Partition,
+  outcome: LostTurnOutcome,
 ): MatchState {
-  return loseMainTurn(match);
+  return loseMainTurn(match, outcome);
 }
 
 /**
@@ -88,7 +91,7 @@ export function nextTurnInSequentialMainTurn(match: MatchState): MatchState {
  * Moves the turn to the next active player, going around (D5).
  *
  * @example
- * advanceTurn(startMatch(3, mainActions, 5)).currentPosition; // 2
+ * advanceTurn(startMatch(3, mainActions, AlwaysLowest)).currentPosition; // 2
  *
  * @param match Not changed. It is not over.
  * @returns A new match.

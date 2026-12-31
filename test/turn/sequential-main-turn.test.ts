@@ -1,4 +1,4 @@
-// Cases N, F, M, S, R, L, U, I and P: prototype/deliverable4/interaction5/turn/sequential-main-turn
+// Cases N, F, M, S, R, L, U, I and P: prototype/deliverable5/interaction4/turn/sequential-main-turn
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -22,6 +22,7 @@ import {
   InvalidActor,
   positionsToAct,
   runOutOfTime,
+  playForAway,
   submitMove,
 } from "../../src/turn/turn.ts";
 import { guessOutcomeOf } from "../support/outcomes.ts";
@@ -184,6 +185,13 @@ describe("moves", () => {
   });
 });
 
+/** Position 1 lost their turn: the turns go around, and they win. */
+function assertCanStillWin(afterLostTurn: MatchState): void {
+  const again = guessTurns(afterLostTurn, 2);
+  assert.deepEqual(mustAct(again), [1]);
+  assert.equal(submit(again, answerOf([1, 2])).players[0]?.status, Winner);
+}
+
 describe("when the time runs out", () => {
   const guessed = (guess: readonly Item[]) =>
     submit(newMatch(), guessOf(guess));
@@ -249,9 +257,39 @@ describe("when the time runs out", () => {
   });
 
   test("R7 losing a turn has no other effect", () => {
-    const again = guessTurns(timeRunsOut(newMatch()), 2);
-    assert.deepEqual(mustAct(again), [1]);
-    assert.equal(submit(again, answerOf([1, 2])).players[0]?.status, Winner);
+    assertCanStillWin(timeRunsOut(newMatch()));
+  });
+});
+
+describe("when a player is away", () => {
+  const playedForAway = (match: MatchState) =>
+    playForAway(SequentialMainTurn, match, P);
+  const guessShownByEngine = () =>
+    playedForAway(submit(newMatch(), guessOf([5, 6])));
+  const passed = { action: null, move: null, outcome: "Away" };
+
+  test("A1 the player loses that turn, and nothing else", () => {
+    const match = playedForAway(newMatch());
+    assert.deepEqual(mustAct(match), [2]);
+    assert.deepEqual(match.playedTurns, [{ position: 1, ...passed }]);
+    assert.equal(match.players[0]?.status, Active);
+  });
+
+  test("A2 in a response, the engine shows a guessed item", () => {
+    const match = guessShownByEngine();
+    assert.equal(guessOutcomeOf(entryAt(match.playedTurns, 0)).shownItem, 5);
+    assert.deepEqual(mustAct(match), [2]);
+  });
+
+  test("A3 and then their own main turn passes", () => {
+    const match = playedForAway(guessShownByEngine());
+    assert.deepEqual(mustAct(match), [3]);
+    assert.equal(match.playedTurns.length, 2);
+    assert.deepEqual(match.playedTurns[1], { position: 2, ...passed });
+  });
+
+  test("A4 having been away has no other effect", () => {
+    assertCanStillWin(playedForAway(newMatch()));
   });
 });
 

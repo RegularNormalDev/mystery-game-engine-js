@@ -30,7 +30,8 @@ Implement a delivery one interaction at a time, in order. Start only when the us
 - Name things as `prototype/vocabulary.md` says; interaction 5 of delivery 2 renamed earlier names to match it.
 - Do not build ahead for later interactions (YAGNI).
 - Turn each module's given / when / then test cases into tests.
-- Deliveries 1 to 4 are finished. The specification of delivery 4 is `prototype/deliverable4/`. The specifications of earlier deliveries are on their own branches of the prototype repository (`delivery1` to `delivery3`), not in the submodule.
+- Deliveries 1 to 4 are finished. The specification of delivery 5 is `prototype/deliverable5/`. The specifications of earlier deliveries are on their own branches of the prototype repository (`delivery1` to `delivery4`), not in the submodule.
+- Each interaction points `review/modules.json`, `review/reviewer-prompt.md` and the `Spec:` comments to its own folder, in its own commit.
 
 ## Loopholes
 

@@ -1,4 +1,4 @@
-// Cases C, V and I: prototype/deliverable4/interaction5/game/game-settings
+// Cases C, V and I: prototype/deliverable5/interaction4/game/game-settings
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -8,16 +8,19 @@ import { GuessAction } from "../../src/action/guess.ts";
 import { GuessingResponseAction } from "../../src/action/guessing-response.ts";
 import {
   completeGame,
+  engineRegistry,
   setSizesOf,
   validateGameSettings,
+  validateRegistry,
 } from "../../src/game/game-settings.ts";
 import { SequentialMainTurn } from "../../src/turn/sequential-main-turn.ts";
 import { createTimeLimits } from "../../src/turn/turn.ts";
 import { Four, Guess1 } from "../support/games.ts";
+import { registryWith } from "../support/registries.ts";
 import { Ask, Dare } from "../support/made-up-actions.ts";
 import { copyOf } from "../../src/shared/copy.ts";
 import { invalidReason } from "../support/verdicts.ts";
-import type { GameSettings } from "../../src/game/game-settings.ts";
+import type { GameSettings, Registry } from "../../src/game/game-settings.ts";
 
 const reasonOf = (settings: GameSettings) =>
   invalidReason(validateGameSettings(settings));
@@ -71,6 +74,21 @@ describe("the complete game and its sizes", () => {
       playerSetSize: 1,
     });
   });
+
+  test("C8 the registry has every main action and turn type of the Engine", () => {
+    const { mainActions, turnTypes } = engineRegistry();
+    assert.deepEqual(
+      mainActions.map(({ name, requires }) => [name, requires?.name]),
+      [
+        ["GuessAction", "GuessingResponseAction"],
+        ["FinalAnswerAction", undefined],
+      ],
+    );
+    assert.deepEqual(
+      turnTypes.map(({ name }) => name),
+      ["SequentialMainTurn"],
+    );
+  });
 });
 
 describe("valid settings", () => {
@@ -122,6 +140,10 @@ describe("valid settings", () => {
         playerSetSize: 1,
       },
     ],
+    [
+      "V13 two main actions that require the same chained action",
+      { ...Four, mainActions: [...Four.mainActions, Ask, Dare] },
+    ],
   ];
 
   for (const [name, settings] of valid) {
@@ -129,12 +151,21 @@ describe("valid settings", () => {
       assert.deepEqual(validateGameSettings(settings), { status: "Valid" });
     });
   }
+
+  test("V14 the registry of the Engine, also with the actions of a client", () => {
+    for (const registry of [engineRegistry(), registryWith(Ask, Dare)]) {
+      assert.deepEqual(validateRegistry(registry), { status: "Valid" });
+    }
+  });
 });
 
 describe("invalid input", () => {
-  const AskWithoutOutcome = Object.fromEntries(
-    Object.entries(Ask).filter(([name]) => name !== "outcomeOf"),
-  );
+  const askWithout = (property: string) =>
+    Object.fromEntries(
+      Object.entries(Ask).filter(([name]) => name !== property),
+    );
+  const AskWithoutOutcome = askWithout("outcomeOf");
+  const AskWithoutName = askWithout("name");
   const fewItems = {
     ...completeGame(["a", "b"]),
     finalAnswerSetSize: 4,
@@ -230,11 +261,65 @@ describe("invalid input", () => {
         { ...Guess1, mainTurnLimit: 0 },
         "a game has at least 1 main turn",
       ],
+      [
+        "I17 a new action without its name",
+        // @ts-expect-error -- a client without a compiler can leave out the name
+        { ...Four, mainActions: [...Four.mainActions, AskWithoutName] },
+        "the main action is incomplete",
+      ],
+      [
+        "I18 two new actions with the same name",
+        {
+          ...Four,
+          mainActions: [...Four.mainActions, Ask, { ...Dare, name: "Ask" }],
+        },
+        "repeated name of a main action",
+      ],
+      [
+        "I18 the same action twice",
+        { ...Four, mainActions: [...Four.mainActions, GuessAction] },
+        "repeated name of a main action",
+      ],
     ];
 
   for (const [name, settings, reason] of invalid) {
     test(name, () => {
       assert.equal(reasonOf(settings), reason);
+    });
+  }
+
+  const invalidRegistries: Cases<
+    [name: string, registry: Registry, reason: string]
+  > = [
+    [
+      "I19 the same action twice",
+      registryWith(Ask, Ask),
+      "repeated name of a main action",
+    ],
+    [
+      "I19 no main action",
+      { ...engineRegistry(), mainActions: [] },
+      "at least one main action is needed",
+    ],
+    [
+      "I19 an incomplete action",
+      // @ts-expect-error -- a client without a compiler can leave out a function
+      registryWith(AskWithoutOutcome),
+      "the main action is incomplete",
+    ],
+    [
+      "I20 the same turn type twice",
+      {
+        ...engineRegistry(),
+        turnTypes: [SequentialMainTurn, SequentialMainTurn],
+      },
+      "repeated name of a turn type",
+    ],
+  ];
+
+  for (const [name, registry, reason] of invalidRegistries) {
+    test(`${name} in the registry`, () => {
+      assert.equal(invalidReason(validateRegistry(registry)), reason);
     });
   }
 });

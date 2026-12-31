@@ -1,4 +1,4 @@
-// Cases T, I and P: prototype/deliverable4/interaction5/action/action
+// Cases T, I and P: prototype/deliverable5/interaction4/action/action
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -14,7 +14,11 @@ import {
 } from "../../src/action/action.ts";
 import type { ChainedAction, UncheckedKind } from "../../src/action/action.ts";
 import * as complete from "../support/made-up-actions.ts";
-import { AlwaysHighest, AlwaysLowest } from "../support/random-states.ts";
+import {
+  AlwaysHighest,
+  AlwaysLowest,
+  stateOfSeed,
+} from "../support/random-states.ts";
 import { invalidReason } from "../support/verdicts.ts";
 
 // Made-up kinds, so no case depends on a real action.
@@ -81,7 +85,7 @@ describe("who submits the move", () => {
   });
 
   test("T10 the engine submits the only allowed move, with any random state", () => {
-    for (const randomState of [AlwaysLowest, AlwaysHighest, 5]) {
+    for (const randomState of [AlwaysLowest, AlwaysHighest, stateOfSeed(5)]) {
       assert.equal(automaticMove(["a"], randomState).chosen, "a");
     }
   });
@@ -98,9 +102,9 @@ describe("who submits the move", () => {
 
   test("T12 one move or several, the next random state is the same", () => {
     const [one, several] = [["a"], ["a", "b", "c"]].map(
-      (moves) => automaticMove(moves, 5).randomState,
+      (moves) => automaticMove(moves, stateOfSeed(5)).randomState,
     );
-    assert.equal(one, several);
+    assert.deepEqual(one, several);
   });
 });
 
@@ -138,6 +142,7 @@ describe("a kind that a client wrote", () => {
 
   test("I2 a main action without one of its properties is incomplete", () => {
     const names = [
+      "name",
       "canEndMatch",
       "acceptMainMove",
       "outcomeOf",
@@ -157,7 +162,8 @@ describe("a kind that a client wrote", () => {
   });
 
   test("I4 a chained action without one of its functions is incomplete", () => {
-    for (const name of ["allowedMoves", "acceptChainedMove", "endsSubTurn"]) {
+    const names = ["name", "allowedMoves", "acceptChainedMove", "endsSubTurn"];
+    for (const name of names) {
       const kind = { ...complete.Ask, requires: without(complete.Reply, name) };
       assert.equal(reasonFor(kind), "the chained action is incomplete", name);
     }
@@ -170,6 +176,13 @@ describe("a kind that a client wrote", () => {
       reasonFor(kind),
       "a chained action cannot require another one yet",
     );
+  });
+
+  test("I6 an empty text and a number are not a name", () => {
+    for (const name of ["", 7]) {
+      const reason = reasonFor({ ...complete.Declare, name });
+      assert.equal(reason, "the main action is incomplete", `${name}`);
+    }
   });
 });
 

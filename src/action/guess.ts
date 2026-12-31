@@ -1,4 +1,4 @@
-// Spec: prototype/deliverable4/interaction5/action/guess
+// Spec: prototype/deliverable5/interaction4/action/guess
 // Checks a player's guess, asks the others to respond and says who may know
 // what. It never reads the items of the Final Answer Set or of a Player Set,
 // so an outcome cannot reveal them.
@@ -42,6 +42,7 @@ export type GuessOutcome = {
  */
 export const GuessAction: MainActionKind<readonly Item[], GuessOutcome> =
   Object.freeze({
+    name: "GuessAction",
     origin: ActionOrigin.Main,
     requires: GuessingResponseAction,
     // A match with only guesses would never end.
@@ -163,14 +164,18 @@ export function outcomeOfGuess(
  * @example
  * guessOutcomeSeenBy(outcome, 1).shownItem; // "Hidden" when 2 asked and 3 showed
  *
- * @returns A copy with the item hidden, or the outcome itself.
+ * @returns A copy, with the item hidden from the others, or the outcome itself.
  */
 export function guessOutcomeSeenBy(
   outcome: GuessOutcome,
   viewerPosition: number,
 ): GuessOutcome {
-  const { shownBy, guesserPosition } = outcome;
-  if (shownBy === null || [guesserPosition, shownBy].includes(viewerPosition)) {
+  // A saved game can leave out what is null.
+  const shownBy = outcome.shownBy ?? null;
+  if (shownBy === null) {
+    return { ...outcome, shownBy, shownItem: null };
+  }
+  if ([outcome.guesserPosition, shownBy].includes(viewerPosition)) {
     return outcome;
   }
   return { ...outcome, shownItem: Hidden };
